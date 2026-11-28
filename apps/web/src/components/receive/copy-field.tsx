@@ -9,7 +9,7 @@ import type { ReceiveDict } from "@/lib/receive/i18n";
 interface CopyFieldProps {
   label: string;
   value: unknown;
-  dict: ReceiveDict;
+  dict: Pick<ReceiveDict, "copy" | "copied" | "pending">;
   emphasize?: boolean;
   /** Wrap onto multiple lines instead of truncating — for long free-text values (addresses). */
   wrap?: boolean;
@@ -41,10 +41,10 @@ export function CopyField({ label, value, dict, emphasize, wrap }: CopyFieldProp
         emphasize ? "bg-primary/5 ring-1 ring-primary/20" : "bg-muted/50",
       )}
     >
-      <div className="min-w-0">
+      <div className="min-w-0 flex-1">
         <p className="text-xs text-muted-foreground">{label}</p>
         {pending ? (
-          <p className="text-sm font-medium text-amber-600 dark:text-amber-400">
+          <p className="text-sm font-medium text-warning">
             {dict.pending}
           </p>
         ) : (
@@ -63,7 +63,10 @@ export function CopyField({ label, value, dict, emphasize, wrap }: CopyFieldProp
           type="button"
           onClick={copy}
           aria-label={dict.copy}
-          className="flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-primary hover:bg-primary/10"
+          className={cn(
+            "flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors hover:bg-primary/10",
+            copied ? "text-success" : "text-primary",
+          )}
         >
           {copied ? (
             <>

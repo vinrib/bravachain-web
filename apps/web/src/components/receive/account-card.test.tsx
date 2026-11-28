@@ -3,12 +3,19 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import ptMessages from "@/locales/pt.json";
+import enMessages from "@/locales/en.json";
+import esMessages from "@/locales/es.json";
 import { AccountCard } from "./account-card";
 import type { DedicatedAccount } from "@/lib/receive/types";
 
-function renderCard(account: DedicatedAccount) {
+function renderCard(
+  account: DedicatedAccount,
+  locale: "pt" | "en" | "es" = "pt",
+) {
+  const messages =
+    locale === "en" ? enMessages : locale === "es" ? esMessages : ptMessages;
   return render(
-    <NextIntlClientProvider locale="pt" messages={ptMessages}>
+    <NextIntlClientProvider locale={locale} messages={messages}>
       <AccountCard account={account} />
     </NextIntlClientProvider>,
   );
@@ -89,7 +96,7 @@ describe("AccountCard", () => {
     expect(screen.getByText("JOINT")).toBeTruthy();
   });
 
-  it("'Copiar todos' includes the new fields in the clipboard text", async () => {
+  it("'Copiar tudo' includes the new fields in the clipboard text", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.assign(navigator, { clipboard: { writeText } });
 
@@ -101,7 +108,7 @@ describe("AccountCard", () => {
       paymentRail: "ACH / Wire",
     });
 
-    fireEvent.click(screen.getByRole("button", { name: /Copiar todos/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Copiar tudo/i }));
 
     expect(writeText).toHaveBeenCalledWith(
       expect.stringContaining("Endereço do banco: 123 Main St, New York, NY 10001, USA"),
@@ -122,5 +129,32 @@ describe("AccountCard", () => {
     expect(valueEl.className).toContain("whitespace-normal");
     expect(valueEl.className).toContain("break-words");
     expect(valueEl.className).not.toContain("truncate");
+  });
+
+  it("reads copy labels and chrome from I18nProvider locale instead of hardcoded DICT.pt", () => {
+    renderCard(
+      {
+        currency: "USD",
+        beneficiaryName: "ACME LTDA",
+        accountNumber: "3123456789",
+      },
+      "en",
+    );
+
+    expect(screen.getByRole("button", { name: /Copy all/i })).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: /^Copy$/i }).length).toBeGreaterThan(0);
+
+    cleanup();
+
+    renderCard(
+      {
+        currency: "EUR",
+        beneficiaryName: "ACME LTDA",
+        iban: "DE89 3704 0044 0532 0130 00",
+      },
+      "es",
+    );
+
+    expect(screen.getByRole("button", { name: /Copiar todo/i })).toBeTruthy();
   });
 });
