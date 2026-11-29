@@ -37,12 +37,12 @@ export const navItems: NavItem[] = [
     ? [{ href: "/deposito", label: "Depósito", icon: DepositCardIcon }]
     : []),
   // Behind NEXT_PUBLIC_FEATURE_RECEBIMENTOS (default off). "Recebimentos" foi
-  // removido; o recebimento acontece via "Instruções de recebimento".
+  // removido; o recebimento acontece via "Receber" (/instrucoes-de-recebimento).
   ...(featureFlags.recebimentos
     ? [
         {
           href: "/instrucoes-de-recebimento",
-          label: "Instruções de recebimento",
+          label: "Receber",
           icon: ReceiveIcon,
         },
       ]

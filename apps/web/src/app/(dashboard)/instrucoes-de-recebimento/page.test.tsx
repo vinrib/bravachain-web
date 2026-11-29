@@ -302,7 +302,7 @@ describe("InstrucoesPage — redesigned frame, states, and constraints", () => {
     await waitFor(() => {
       expect(screen.getByTestId("account-card")).toBeTruthy();
     });
-    expect(screen.getByText("Receiving instructions")).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Receive" })).toBeTruthy();
     expect(screen.getByText("Summary details")).toBeTruthy();
     expect(
       screen.getByTestId("exclusive-account-notice").textContent,
@@ -317,7 +317,7 @@ describe("InstrucoesPage — redesigned frame, states, and constraints", () => {
     await waitFor(() => {
       expect(screen.getByTestId("account-card")).toBeTruthy();
     });
-    expect(screen.getByText("Instrucciones de recepción")).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Recibir" })).toBeTruthy();
     expect(screen.getByText("Información resumida")).toBeTruthy();
     expect(
       screen.getByTestId("exclusive-account-notice").textContent,
