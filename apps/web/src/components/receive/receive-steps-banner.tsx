@@ -1,7 +1,6 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { Card, CardContent } from "@/components/ui/card";
 
 export function ReceiveStepsBanner() {
   const t = useTranslations("receiveInstructions");
@@ -15,33 +14,28 @@ export function ReceiveStepsBanner() {
   return (
     <>
       {/* TODO-ADVOGADO */}
-      <Card data-testid="receive-steps-banner">
-        <CardContent className="pt-5">
-          <p className="mb-3 font-mono text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-            {t("howItWorksTitle")}
-          </p>
-          <ol className="grid grid-cols-1 gap-3 md:grid-cols-3">
-            {steps.map((step) => (
-              <li
-                key={step.num}
-                className="flex flex-col gap-1.5 rounded-xl border border-border/80 bg-muted/40 p-3.5"
-              >
-                <div className="flex items-center gap-2">
-                  <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/15 font-mono text-[11px] font-semibold text-primary">
-                    {step.num}
-                  </span>
-                  <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-foreground">
-                    {step.label}
-                  </span>
-                </div>
-                <p className="text-xs leading-relaxed text-muted-foreground">
+      <section className="space-y-3" data-testid="receive-steps-banner">
+        <h2 className="font-serif text-lg font-bold text-foreground">
+          {t("howItWorksTitle")}
+        </h2>
+        <ol className="divide-y divide-border rounded-2xl border border-border bg-card shadow-2xs">
+          {steps.map((step) => (
+            <li key={step.num} className="flex items-start gap-3 px-4 py-3">
+              <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/15 font-mono text-[11px] font-semibold text-primary">
+                {step.num}
+              </span>
+              <div className="min-w-0">
+                <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  {step.label}
+                </p>
+                <p className="mt-0.5 text-xs leading-relaxed text-foreground">
                   {step.body}
                 </p>
-              </li>
-            ))}
-          </ol>
-        </CardContent>
-      </Card>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
     </>
   );
 }

@@ -110,6 +110,7 @@ async function maybeSaveScreenshot(page: Page, name: string) {
   await page.screenshot({
     path: path.join(SCREENSHOT_DIR, `${name}.png`),
     fullPage: true,
+    animations: "disabled",
   });
   if (prev && fullHeight > prev.height) {
     await page.setViewportSize(prev);
@@ -183,7 +184,10 @@ for (const viewport of [
     await maybeSaveScreenshot(page, `usd-${viewport.label}`);
 
     // Switch to EUR tab
-    await page.getByRole("tab", { name: /EUR/i }).click();
+    await page
+      .getByRole("tablist", { name: /Selecionar moeda/i })
+      .getByRole("tab", { name: /EUR/i })
+      .click();
     const eurLabels = await page
       .getByTestId("account-fields-list")
       .locator("> div p:first-child")
@@ -216,7 +220,10 @@ for (const viewport of [
     await mockReceiveBackend(page, "pending");
     await page.goto("/instrucoes-de-recebimento", { waitUntil: "networkidle" });
 
-    await page.getByRole("tab", { name: /EUR/i }).click();
+    await page
+      .getByRole("tablist", { name: /Selecionar moeda/i })
+      .getByRole("tab", { name: /EUR/i })
+      .click();
     await expect(page.getByTestId("pending-account-card")).toBeVisible();
     await expect(page.getByTestId("account-card")).toHaveCount(0);
 

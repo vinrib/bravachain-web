@@ -159,7 +159,7 @@ describe("InstrucoesPage — critical account fields regression", () => {
 });
 
 describe("InstrucoesPage — redesigned frame, states, and constraints", () => {
-  it("renders neutral 3-step banner, currency tabs only, rail summary, exclusive notice, single action, and /extrato link", async () => {
+  it("renders neutral 3-step block, real currency pills only, summary pills, availability, exclusive notice, single action, and /extrato link", async () => {
     mockedGetAccounts.mockResolvedValueOnce(ACCOUNTS_FIXTURE);
     renderPage("pt");
 
@@ -167,7 +167,7 @@ describe("InstrucoesPage — redesigned frame, states, and constraints", () => {
       expect(screen.getByTestId("account-card")).toBeTruthy();
     });
 
-    // 1. Neutral 3-step banner
+    // 1. Neutral 3-step block
     const banner = screen.getByTestId("receive-steps-banner");
     expect(banner.textContent).toContain(
       "Pagador no exterior envia em dólar ou euro para a sua conta dedicada.",
@@ -180,21 +180,39 @@ describe("InstrucoesPage — redesigned frame, states, and constraints", () => {
     );
     expect(banner.textContent).not.toMatch(/em minutos|poucas horas|chave PIX automática/i);
 
-    // 2. Currency tabs strictly from API (USD, EUR) — no Wire/ACH tabs, no SWIFT em breve
-    const tabs = screen.getAllByRole("tab");
-    expect(tabs.map((el) => el.textContent?.trim())).toEqual(["USD", "EUR"]);
-    expect(screen.queryByText(/SWIFT em breve/i)).toBeNull();
+    // 2. Currency selector strictly from API (USD, EUR) — no BRL, no Wire/ACH tabs, no SWIFT em breve
+    const currencyTablist = screen.getByRole("tablist", {
+      name: /Selecionar moeda/i,
+    });
+    const currencyTabs = within(currencyTablist).getAllByRole("tab");
+    expect(currencyTabs.map((el) => el.textContent?.trim())).toEqual([
+      "USD",
+      "EUR",
+    ]);
+    expect(screen.queryByText(/SWIFT.*em breve/i)).toBeNull();
+    expect(screen.queryByText(/SEPA Instant/i)).toBeNull();
 
-    // 3. Rail summary reuses settlementFor() and shows commission without fee numbers
+    // 3. Summary details pills ("Prazo" -> "Quem pode pagar" -> "Comissão") with real data only
     const summary = screen.getByTestId("rail-summary-card");
     const usdSettlement = settlementFor("USD")!;
-    expect(summary.textContent).toContain("Resumo do trilho");
+    expect(summary.textContent).toContain("Informações resumidas");
     expect(summary.textContent).toContain(usdSettlement.lines[0]!.time);
     expect(summary.textContent).toContain(usdSettlement.lines[1]!.time);
-    expect(summary.textContent).toContain("Quem pode pagar");
+
+    fireEvent.click(within(summary).getByRole("tab", { name: "Quem pode pagar" }));
+    expect(summary.textContent).toContain("Dólar americano (USD)");
+    expect(summary.textContent).toContain("Wire ou ACH");
+
+    fireEvent.click(within(summary).getByRole("tab", { name: "Comissão" }));
     expect(summary.textContent).toContain("Comissão Bravachain");
     expect(summary.textContent).toContain("Conforme proposta comercial");
-    expect(summary.textContent).not.toMatch(/US\$\s*\d|R\$\s*\d|\d+%/);
+    expect(summary.textContent).not.toMatch(/US\$\s*\d|R\$\s*\d|\d+%|Sem tarifa Bravachain/i);
+
+    // Availability shows only real rails for USD
+    const availability = screen.getByTestId("rail-availability-card");
+    expect(availability.textContent).toContain("Wire doméstico (Fedwire)");
+    expect(availability.textContent).toContain("ACH");
+    expect(availability.textContent).not.toMatch(/SWIFT/i);
 
     // 4. Exclusive company notice
     expect(screen.getByTestId("exclusive-account-notice").textContent).toContain(
@@ -235,6 +253,7 @@ describe("InstrucoesPage — redesigned frame, states, and constraints", () => {
     const summary = screen.getByTestId("rail-summary-card");
     expect(summary.textContent).toContain("SEPA");
     expect(summary.textContent).toContain("1 a 2 dias úteis");
+    expect(summary.textContent).not.toMatch(/SEPA Instant|SWIFT/i);
   });
 
   it("renders the current empty state when accounts and pendingCurrencies are both empty", async () => {
@@ -284,8 +303,10 @@ describe("InstrucoesPage — redesigned frame, states, and constraints", () => {
       expect(screen.getByTestId("account-card")).toBeTruthy();
     });
     expect(screen.getByText("Receiving instructions")).toBeTruthy();
-    expect(screen.getByText("Rail summary")).toBeTruthy();
-    expect(screen.getByText("This account is exclusive to your company")).toBeTruthy();
+    expect(screen.getByText("Summary details")).toBeTruthy();
+    expect(
+      screen.getByTestId("exclusive-account-notice").textContent,
+    ).toContain("This account is exclusive to your company");
     expect(screen.getByRole("button", { name: /Copy all/i })).toBeTruthy();
 
     cleanup();
@@ -297,8 +318,10 @@ describe("InstrucoesPage — redesigned frame, states, and constraints", () => {
       expect(screen.getByTestId("account-card")).toBeTruthy();
     });
     expect(screen.getByText("Instrucciones de recepción")).toBeTruthy();
-    expect(screen.getByText("Resumen de la vía")).toBeTruthy();
-    expect(screen.getByText("Esta cuenta es exclusiva de tu empresa")).toBeTruthy();
+    expect(screen.getByText("Información resumida")).toBeTruthy();
+    expect(
+      screen.getByTestId("exclusive-account-notice").textContent,
+    ).toContain("Esta cuenta es exclusiva de tu empresa");
     expect(screen.getByRole("button", { name: /Copiar todo/i })).toBeTruthy();
   });
 });

@@ -3,9 +3,8 @@
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Check, Copy, Clock } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { CurrencyFlag } from "@/components/ui/flags";
 import { CopyField } from "./copy-field";
 import {
   accountFields,
@@ -15,6 +14,14 @@ import {
 } from "@/lib/receive/account-content";
 import type { DedicatedAccount } from "@/lib/receive/types";
 
+const MONO_FIELD_KEYS = new Set([
+  "accountNumber",
+  "routingNumber",
+  "iban",
+  "swift",
+  "reference",
+]);
+
 function dateLocaleFor(locale: string): string {
   if (locale === "en") return "en-US";
   if (locale === "es") return "es-ES";
@@ -23,11 +30,7 @@ function dateLocaleFor(locale: string): string {
 
 interface AccountCardProps {
   account: DedicatedAccount;
-  /**
-   * Renders the settlement block inside the card. Defaults to true for
-   * standalone callers; the redesigned instructions page renders settlement
-   * in the companion RailSummaryCard instead.
-   */
+  /** Renders the soft green settlement banner below the account fields card. */
   showSettlement?: boolean;
 }
 
@@ -45,12 +48,13 @@ export function AccountCard({ account, showSettlement = true }: AccountCardProps
   });
   const settlement = showSettlement ? settlementFor(account.currency) : null;
 
-  const title =
+  const receiveHeading = t("receiveHeading", { currency: account.currency });
+  const receiveSubtitle =
     account.currency === "USD"
-      ? t("currencyTitleUSD")
+      ? t("receiveSubtitleUSD")
       : account.currency === "EUR"
-        ? t("currencyTitleEUR")
-        : t("currencyTitleOther", { currency: account.currency });
+        ? t("receiveSubtitleEUR")
+        : t("receiveSubtitleOther", { currency: account.currency });
 
   const fieldDict = {
     copy: t("copy"),
@@ -69,79 +73,88 @@ export function AccountCard({ account, showSettlement = true }: AccountCardProps
   }
 
   return (
-    <Card data-testid="account-card">
-      <CardContent className="space-y-4 pt-6">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div className="flex min-w-0 items-center gap-3">
-            <CurrencyFlag currency={account.currency} size={32} />
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-base font-semibold text-foreground">
-                  {title}
-                </h2>
-                <span className="inline-flex items-center rounded-full bg-success/10 px-2 py-0.5 font-mono text-[11px] font-medium text-success ring-1 ring-inset ring-success/25">
-                  {t("activeBadge")}
-                </span>
-              </div>
-              {account.confirmedAt && (
-                <p className="mt-0.5 text-xs text-muted-foreground">
-                  {t("confirmedAt", {
-                    date: new Date(account.confirmedAt).toLocaleDateString(
-                      dateLocaleFor(locale),
-                    ),
-                  })}
-                </p>
-              )}
-            </div>
-          </div>
-          {fields.length > 0 && (
-            <Button
-              type="button"
-              size="sm"
-              variant="secondary"
-              onClick={copyAll}
-              className="w-full gap-1.5 sm:w-auto sm:shrink-0"
-            >
-              {copied ? (
-                <Check className="h-3.5 w-3.5 text-success" />
-              ) : (
-                <Copy className="h-3.5 w-3.5" />
-              )}
-              {copied ? t("copiedAll") : t("copyAll")}
-            </Button>
-          )}
+    <div className="space-y-4" data-testid="account-card">
+      {/* Section heading + primary pill CTA (stacks full-width on mobile) */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <h2 className="font-serif text-xl font-bold text-foreground">
+            {receiveHeading}
+          </h2>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            {receiveSubtitle}
+            {account.confirmedAt && (
+              <>
+                {" · "}
+                {t("confirmedAt", {
+                  date: new Date(account.confirmedAt).toLocaleDateString(
+                    dateLocaleFor(locale),
+                  ),
+                })}
+              </>
+            )}
+          </p>
         </div>
 
-        <div className="space-y-2" data-testid="account-fields-list">
+        {fields.length > 0 && (
+          <Button
+            type="button"
+            size="sm"
+            variant="accent"
+            onClick={copyAll}
+            className="w-full gap-2 rounded-full px-5 sm:w-auto sm:shrink-0"
+          >
+            {copied ? (
+              <Check className="h-4 w-4" />
+            ) : (
+              <Copy className="h-4 w-4" />
+            )}
+            {copied ? t("copiedAll") : t("copyAll")}
+          </Button>
+        )}
+      </div>
+
+      {/* Clean single card with hairline dividers */}
+      <Card className="overflow-hidden">
+        <div className="divide-y divide-border" data-testid="account-fields-list">
           {fields.map((f) => (
             <CopyField
               key={f.key}
               label={f.label}
               value={f.value}
               dict={fieldDict}
+              variant="row"
+              mono={MONO_FIELD_KEYS.has(f.key)}
               emphasize={f.key === "reference"}
               wrap={(WRAPPING_FIELD_KEYS as readonly string[]).includes(f.key)}
             />
           ))}
         </div>
+      </Card>
 
-        {settlement && settlement.lines.length > 0 && (
-          <div className="flex items-start gap-2 text-sm text-muted-foreground">
-            <Clock className="mt-0.5 h-4 w-4 shrink-0" />
-            <div className="space-y-1">
-              <p className="font-medium text-foreground">{t("settlementTitle")}</p>
-              {settlement.lines.map((s) => (
-                <p key={s.method}>
-                  {s.method}: {s.time}
-                </p>
-              ))}
-              {settlement.note && (
-                <p className="text-xs text-muted-foreground/80">{settlement.note}</p>
-              )}
+      {/* Soft green settlement callout reusing settlementFor() as-is */}
+      {settlement && settlement.lines.length > 0 && (
+        <div
+          data-testid="account-settlement-banner"
+          className="space-y-2 rounded-2xl border border-primary/20 bg-primary/[0.07] px-4 py-3.5 text-xs leading-relaxed text-foreground"
+        >
+          {settlement.lines.map((s) => (
+            <div key={s.method} className="flex items-start gap-2.5">
+              <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+              <p>
+                <span className="font-semibold">
+                  {t("settlementTitle")} {s.method}:
+                </span>{" "}
+                {s.time}
+              </p>
             </div>
-          </div>
-        )}
-      </CardContent>
-    </Card>
+          ))}
+          {settlement.note && (
+            <p className="pl-6 text-[11px] text-muted-foreground">
+              {settlement.note}
+            </p>
+          )}
+        </div>
+      )}
+    </div>
   );
 }

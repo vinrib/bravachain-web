@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { ArrowRight, ShieldCheck } from "lucide-react";
+import { ArrowRight, ChevronLeft, ShieldCheck } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
@@ -79,134 +79,175 @@ export default function InstrucoesPage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
+      {/* Discreet breadcrumb back to Início */}
       <div>
-        <h1 className="font-serif text-[30px] font-bold tracking-tight text-foreground">
-          {t("title")}
-        </h1>
-        <p className="mt-1 text-sm text-muted-foreground">{t("subtitle")}</p>
+        <Link
+          href="/"
+          className="inline-flex min-h-[36px] items-center gap-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <ChevronLeft className="h-3.5 w-3.5" />
+          <span>{t("backHome")}</span>
+        </Link>
       </div>
 
-      <ReceiveStepsBanner />
-
       {loading ? (
-        <div
-          className="flex justify-center py-12"
-          role="status"
-          aria-label={t("loadingLabel")}
-        >
-          <Spinner size="lg" />
+        <div className="space-y-6">
+          <div>
+            <h1 className="font-serif text-[28px] font-bold tracking-tight text-foreground">
+              {t("title")}
+            </h1>
+            <p className="mt-1 text-sm text-muted-foreground">{t("subtitle")}</p>
+          </div>
+          <div
+            className="flex justify-center py-12"
+            role="status"
+            aria-label={t("loadingLabel")}
+          >
+            <Spinner size="lg" />
+          </div>
         </div>
       ) : error ? (
-        <Card data-testid="receive-error-card">
-          <CardContent className="py-8 text-center">
-            <p className="text-sm text-muted-foreground">{t("errorMessage")}</p>
-            <Button
-              type="button"
-              variant="secondary"
-              className="mt-4"
-              onClick={() => setNonce((n) => n + 1)}
-            >
-              {t("retry")}
-            </Button>
-          </CardContent>
-        </Card>
+        <div className="space-y-6">
+          <div>
+            <h1 className="font-serif text-[28px] font-bold tracking-tight text-foreground">
+              {t("title")}
+            </h1>
+            <p className="mt-1 text-sm text-muted-foreground">{t("subtitle")}</p>
+          </div>
+          <Card data-testid="receive-error-card">
+            <CardContent className="py-8 text-center">
+              <p className="text-sm text-muted-foreground">{t("errorMessage")}</p>
+              <Button
+                type="button"
+                variant="secondary"
+                className="mt-4"
+                onClick={() => setNonce((n) => n + 1)}
+              >
+                {t("retry")}
+              </Button>
+            </CardContent>
+          </Card>
+          <ReceiveStepsBanner />
+        </div>
       ) : isEmpty || !activeItem ? (
-        <Card data-testid="receive-empty-card">
-          <CardContent className="py-10 text-center text-sm text-muted-foreground">
-            {t("emptyMessage")}
-          </CardContent>
-        </Card>
+        <div className="space-y-6">
+          <div>
+            <h1 className="font-serif text-[28px] font-bold tracking-tight text-foreground">
+              {t("title")}
+            </h1>
+            <p className="mt-1 text-sm text-muted-foreground">{t("subtitle")}</p>
+          </div>
+          <Card data-testid="receive-empty-card">
+            <CardContent className="py-10 text-center text-sm text-muted-foreground">
+              {t("emptyMessage")}
+            </CardContent>
+          </Card>
+          <ReceiveStepsBanner />
+        </div>
       ) : (
-        <div className="space-y-5">
-          {/* Currency selector (only real currencies from accounts / pendingCurrencies) */}
-          <div
-            role="tablist"
-            aria-label={t("currencyTabsLabel")}
-            className="flex items-center gap-6 overflow-x-auto border-b border-border"
-          >
-            {currencyTabs.map((item) => {
-              const isSelected = item.currency === activeItem.currency;
-              return (
-                <button
-                  key={item.currency}
-                  id={`receive-tab-${item.currency}`}
-                  type="button"
-                  role="tab"
-                  aria-selected={isSelected}
-                  aria-controls={`receive-panel-${item.currency}`}
-                  onClick={() => setSelectedCurrency(item.currency)}
-                  className={cn(
-                    "relative flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap pb-3 pt-1 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                    isSelected
-                      ? "font-semibold text-foreground"
-                      : "font-medium text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  <CurrencyFlag currency={item.currency} size={20} />
-                  <span className="font-mono">{item.currency}</span>
-                  {item.isPending ? (
-                    <span className="inline-flex items-center rounded-full bg-warning/15 px-2 py-0.5 font-mono text-[11px] font-medium text-warning">
-                      {tAccount("pendingBadge")}
-                    </span>
-                  ) : (
-                    <span
-                      aria-hidden="true"
-                      className="h-2 w-2 rounded-full bg-success"
-                    />
-                  )}
-                  {isSelected && (
-                    <span
-                      aria-hidden="true"
-                      className="absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-foreground"
-                    />
-                  )}
-                </button>
-              );
-            })}
+        <div className="space-y-6">
+          {/* Top currency pill switcher (scrollable on mobile; only real API currencies) */}
+          <div className="flex items-center gap-3 overflow-x-auto pb-1">
+            <span className="shrink-0 text-xs font-medium text-muted-foreground">
+              {t("receiveIn")}
+            </span>
+            <div
+              role="tablist"
+              aria-label={t("currencyTabsLabel")}
+              className="flex items-center gap-2"
+            >
+              {currencyTabs.map((item) => {
+                const isSelected = item.currency === activeItem.currency;
+                return (
+                  <button
+                    key={item.currency}
+                    id={`receive-tab-${item.currency}`}
+                    type="button"
+                    role="tab"
+                    aria-selected={isSelected}
+                    aria-controls={`receive-panel-${item.currency}`}
+                    onClick={() => setSelectedCurrency(item.currency)}
+                    className={cn(
+                      "flex min-h-[40px] shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      isSelected
+                        ? "bg-foreground text-card shadow-xs"
+                        : "border border-border bg-card text-foreground hover:bg-muted/60",
+                    )}
+                  >
+                    <CurrencyFlag currency={item.currency} size={20} />
+                    <span>{item.currency}</span>
+                    {item.isPending && (
+                      <span
+                        className={cn(
+                          "inline-flex items-center rounded-full px-2 py-0.5 font-mono text-[10px] font-medium",
+                          isSelected
+                            ? "bg-warning/25 text-card"
+                            : "bg-warning/15 text-warning",
+                        )}
+                      >
+                        {tAccount("pendingBadge")}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
+          {/* Currency hero */}
+          <div className="flex items-center gap-3.5">
+            <CurrencyFlag currency={activeItem.currency} size={48} />
+            <div className="min-w-0">
+              <p className="font-serif text-[28px] font-bold leading-none text-foreground sm:text-[32px]">
+                {activeItem.currency}
+              </p>
+              <h1 className="mt-1 font-sans text-sm font-normal text-muted-foreground">
+                {t("title")}
+              </h1>
+            </div>
+          </div>
+
+          {/* Main 2-column content */}
           <div
             id={`receive-panel-${activeItem.currency}`}
             role="tabpanel"
             aria-labelledby={`receive-tab-${activeItem.currency}`}
-            className="grid grid-cols-1 gap-6 lg:grid-cols-12"
+            className="grid grid-cols-1 gap-8 lg:grid-cols-12"
           >
-            {/* Primary column: Exclusive notice + AccountCard or PendingAccountCard */}
-            <div className="min-w-0 space-y-4 lg:col-span-8">
+            {/* Primary column: AccountCard (with settlement callout) + discreet exclusive notice, or PendingAccountCard */}
+            <div className="min-w-0 space-y-4 lg:col-span-7">
               {activeItem.account ? (
                 <>
+                  <AccountCard account={activeItem.account} />
+
                   <div
                     data-testid="exclusive-account-notice"
-                    className="flex items-start gap-2.5 rounded-xl border border-success/25 bg-success/5 px-3.5 py-3"
+                    className="flex items-start gap-2 px-1 pt-0.5 text-xs text-muted-foreground"
                   >
                     <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-success" />
-                    <div className="min-w-0 space-y-0.5">
-                      <p className="text-xs font-semibold text-foreground">
-                        {t("exclusiveTitle")}
-                      </p>
-                      <p className="text-xs leading-relaxed text-muted-foreground">
-                        {t("exclusiveBody")}
-                      </p>
-                    </div>
+                    <p className="leading-relaxed">
+                      <span className="font-semibold text-foreground">
+                        {t("exclusiveTitle")}.
+                      </span>{" "}
+                      {t("exclusiveBody")}
+                    </p>
                   </div>
-                  <AccountCard
-                    account={activeItem.account}
-                    showSettlement={false}
-                  />
                 </>
               ) : (
                 <PendingAccountCard currency={activeItem.currency} />
               )}
             </div>
 
-            {/* Secondary column: Rail summary + Track payments link (stacks below card on mobile) */}
-            <div className="min-w-0 space-y-4 lg:col-span-4">
+            {/* Secondary column: Informações resumidas + Disponibilidade + discreet 3 steps + /extrato link */}
+            <div className="min-w-0 space-y-6 lg:col-span-5">
               <RailSummaryCard currency={activeItem.currency} />
+
+              <ReceiveStepsBanner />
 
               <Link
                 href="/extrato"
                 data-testid="track-payments-link"
-                className="group flex min-h-[44px] items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm transition-colors hover:border-primary/40 hover:bg-muted/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="group flex min-h-[44px] items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-3.5 shadow-2xs transition-colors hover:border-primary/40 hover:bg-muted/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-foreground">
