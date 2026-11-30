@@ -32,6 +32,7 @@ describe("navItems — Enviar gating (NEXT_PUBLIC_FEATURE_ENVIAR)", () => {
     expect(instr).toBeGreaterThan(-1);
     expect(instr).toBeLessThan(enviar);
     expect(enviar).toBeLessThan(saque);
+    expect(items.find((i) => i.href === "/instrucoes-de-recebimento")?.label).toBe("Receber");
     expect(items.find((i) => i.href === "/enviar")?.label).toBe("Enviar");
   });
 });
