@@ -31,6 +31,13 @@ pnpm dev            # sobe apps/web em http://localhost:3000
 Copie `apps/web/.env.example` para `apps/web/.env.local` e ajuste
 `BACKEND_API_URL` se necessário (default: API de produção no Railway).
 
+### Variáveis de ambiente opcionais
+
+- `NEXT_PUBLIC_TURNSTILE_SITE_KEY` (opcional): chave pública (site key) do Cloudflare
+  Turnstile. Quando definida, exibe o widget de verificação nos formulários de cadastro
+  e reenvio de confirmação de e-mail e envia `captchaToken` para a API. Quando ausente,
+  o widget não é renderizado e o campo não é enviado (compatível com a flag desligada na API).
+
 ## Autenticação (BFF)
 
 O `apps/web` usa o padrão **Backend for Frontend**: as rotas de API do Next

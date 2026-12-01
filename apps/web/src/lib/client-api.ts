@@ -9,6 +9,7 @@ import type {
   ResetPasswordRequest,
   MfaChallengeResponse,
 } from "@bravachain/api-client";
+import { endpoints } from "@bravachain/api-client";
 import { MFA_ENROLLMENT_PATH } from "@/lib/mfa/routes";
 import { shouldEnrollRedirect } from "@/lib/mfa/interceptor";
 
@@ -130,6 +131,34 @@ export function signup(payload: Record<string, unknown>) {
     "signup",
     payload,
   );
+}
+
+export interface VerifyEmailResponse {
+  verified: true;
+  emailVerifiedAt?: string;
+  message?: string;
+}
+
+export function verifyEmail(token: string) {
+  return authAction<VerifyEmailResponse>("verify-email", { token });
+}
+
+export function resendVerification(email: string, captchaToken?: string) {
+  const payload = captchaToken ? { email, captchaToken } : { email };
+  return authAction<{ message: string }>("resend-verification", payload);
+}
+
+export interface AuthMeResponse {
+  id?: string;
+  email?: string;
+  name?: string;
+  emailVerified?: boolean;
+  emailVerifiedAt?: string | null;
+  kycStatus?: string;
+}
+
+export function getMe() {
+  return apiFetch<AuthMeResponse>(endpoints.auth.meV1);
 }
 
 export function logout() {

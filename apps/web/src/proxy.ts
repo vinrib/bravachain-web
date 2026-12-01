@@ -17,6 +17,8 @@ const PUBLIC_PAGES = new Set([
   "/register",
   "/forgot-password",
   "/reset-password",
+  "/verify-email",
+  "/confirmar-email",
 ]);
 
 // Public pages a signed-in user has no reason to see → bounce to the dashboard.

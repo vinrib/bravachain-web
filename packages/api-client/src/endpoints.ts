@@ -34,10 +34,16 @@ export const endpoints = {
      * NOTE: same stale-schema caveat as `forgotPassword` above.
      */
     resetPassword: "/v1/auth/reset-password",
+    /** POST { token } (optional Bearer) -> { verified: true, emailVerifiedAt, message } */
+    verifyEmail: "/v1/auth/verify-email",
+    /** POST { email, captchaToken? } -> 200 { message } ALWAYS (no enumeration) */
+    resendVerification: "/v1/auth/resend-verification",
     /** POST (Bearer) -> { message } — invalidates the stored refresh token */
     logout: "/v1/auth/logout",
     /** GET (Bearer) -> { id, email, name, kycStatus, role } */
     me: "/auth/me",
+    /** GET (Bearer) -> { id, email, name, emailVerified, emailVerifiedAt, kycStatus } */
+    meV1: "/v1/auth/me",
     /**
      * TOTP two-step login (ADMIN accounts with MFA active). Added by backend
      * PR #84 (in production). Field names follow the contract in `mfa-types.ts`;

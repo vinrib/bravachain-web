@@ -3,19 +3,28 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { signup, ApiError } from "@/lib/client-api";
+import { signup } from "@/lib/client-api";
 import { isValidEmail, isValidCNPJ, formatCNPJ, onlyDigits } from "@bravachain/shared";
 import { KYB_LINKS_STORAGE_KEY } from "@/lib/kyb-handoff";
+import {
+  getTurnstileSiteKey,
+  mapAuthError,
+  savePendingVerificationEmail,
+} from "@/lib/auth/email-verification";
+import { TurnstileWidget } from "@/components/auth/turnstile-widget";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 
 export function RegisterForm() {
   const router = useRouter();
+  const hasTurnstile = Boolean(getTurnstileSiteKey());
   const [companyName, setCompanyName] = useState("");
   const [cnpj, setCnpj] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [captchaResetKey, setCaptchaResetKey] = useState(0);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -34,19 +43,34 @@ export function RegisterForm() {
     e.preventDefault();
     setFormError(null);
     if (!validate()) return;
+    if (hasTurnstile && !captchaToken) {
+      setFormError("Complete a verificação de segurança antes de continuar.");
+      return;
+    }
     setLoading(true);
     try {
-      // Exporter company = pessoa jurídica → accountType COMPANY. The backend starts
-      // the Avenia KYB during signup and returns the verification links.
-      const res = await signup({
+      const payload: Record<string, unknown> = {
         name: companyName,
         documentNumber: onlyDigits(cnpj),
         accountType: "COMPANY",
         email,
         password,
-      });
-      // Hand the returned Avenia links to the verification screen.
+      };
+      if (hasTurnstile && captchaToken) {
+        payload.captchaToken = captchaToken;
+      }
+
+      const res = await signup(payload);
       const data = (res.data ?? {}) as Record<string, unknown>;
+
+      if (data.emailVerificationRequired === true) {
+        savePendingVerificationEmail(email);
+        router.replace("/confirmar-email");
+        router.refresh();
+        return;
+      }
+
+      // Hand the returned Avenia links to the verification screen.
       const links = {
         basicCompanyDataUrl: data.basicCompanyDataUrl ?? null,
         authorizedRepresentativeUrl: data.authorizedRepresentativeUrl ?? null,
@@ -58,9 +82,11 @@ export function RegisterForm() {
       router.replace("/cadastro");
       router.refresh();
     } catch (err) {
-      setFormError(
-        err instanceof ApiError ? err.message : "Não foi possível criar a conta.",
-      );
+      const mapped = mapAuthError(err, "Não foi possível criar a conta.");
+      setFormError(mapped.message);
+      if (mapped.shouldResetCaptcha) {
+        setCaptchaResetKey((k) => k + 1);
+      }
     } finally {
       setLoading(false);
     }
@@ -112,8 +138,15 @@ export function RegisterForm() {
             autoComplete="new-password"
           />
 
+          {hasTurnstile && (
+            <TurnstileWidget
+              onTokenChange={setCaptchaToken}
+              resetKey={captchaResetKey}
+            />
+          )}
+
           {formError && (
-            <div className="rounded-lg bg-destructive/10 px-3 py-2">
+            <div role="alert" className="rounded-lg bg-destructive/10 px-3 py-2">
               <p className="text-sm text-destructive">{formError}</p>
             </div>
           )}
