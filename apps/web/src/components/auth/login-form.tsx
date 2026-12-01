@@ -3,8 +3,9 @@
 import { useCallback, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { login, isMfaRequired, ApiError } from "@/lib/client-api";
+import { login, isMfaRequired, getMe, ApiError } from "@/lib/client-api";
 import { isValidEmail } from "@bravachain/shared";
+import { savePendingVerificationEmail } from "@/lib/auth/email-verification";
 import { MfaStep } from "./mfa-step";
 
 const FIELD =
@@ -42,11 +43,22 @@ export function LoginForm() {
   // Second-factor challenge token (ADMIN + MFA). Memory only — never stored.
   const [mfaToken, setMfaToken] = useState<string | null>(null);
 
-  const goToDestination = useCallback(() => {
+  const goToDestination = useCallback(async () => {
+    try {
+      const me = await getMe();
+      if (me?.emailVerified === false) {
+        savePendingVerificationEmail(me.email ?? email);
+        router.replace("/confirmar-email");
+        router.refresh();
+        return;
+      }
+    } catch {
+      // Do not block login if /v1/auth/me is unavailable.
+    }
     const next = params.get("next");
     router.replace(next && next.startsWith("/") ? next : "/");
     router.refresh();
-  }, [params, router]);
+  }, [email, params, router]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -64,7 +76,7 @@ export function LoginForm() {
         setMfaToken(result.mfaToken);
         return;
       }
-      goToDestination();
+      await goToDestination();
     } catch (err) {
       setError(
         err instanceof ApiError && err.status === 429

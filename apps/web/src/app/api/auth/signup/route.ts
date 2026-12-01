@@ -20,9 +20,12 @@ export async function POST(request: Request) {
   const { ok, status, body } = await backendSignup(payload);
 
   if (!ok) {
-    const message =
-      (body as { message?: string } | null)?.message ?? "Não foi possível criar a conta.";
-    return NextResponse.json({ message }, { status: status || 400 });
+    const errBody = body as { message?: string; code?: string } | null;
+    const message = errBody?.message ?? "Não foi possível criar a conta.";
+    return NextResponse.json(
+      errBody?.code ? { message, code: errBody.code } : { message },
+      { status: status || 400 },
+    );
   }
 
   const tokens = extractTokens(body);

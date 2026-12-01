@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ArrowRight, Users, RefreshCw } from "lucide-react";
 import { endpoints } from "@bravachain/api-client";
 import type { KycState } from "@/lib/models";
@@ -20,6 +21,7 @@ import { ErrorState } from "@/components/ui/state";
 /** The KYB onboarding flow (status + Avenia links). Lives under
  *  /configuracoes/verificacao. */
 export function VerificationPanel() {
+  const router = useRouter();
   const kyc = useKycState();
   const [override, setOverride] = useState<KycState | null>(null);
   const [starting, setStarting] = useState(false);
@@ -49,6 +51,10 @@ export function VerificationPanel() {
       });
       setOverride(normalizeKycState(res));
     } catch (err) {
+      if (err instanceof ApiError && err.status === 403 && err.code === "EMAIL_NOT_VERIFIED") {
+        router.replace("/confirmar-email?reason=email_not_verified");
+        return;
+      }
       setStartError(
         err instanceof ApiError ? err.message : "Não foi possível iniciar a verificação.",
       );
@@ -107,7 +113,7 @@ export function VerificationPanel() {
       {(status === "not_started" || status === "rejected") && (
         <div className="space-y-3">
           {startError && (
-            <div className="rounded-lg bg-destructive/10 px-3 py-2">
+            <div role="alert" className="rounded-lg bg-destructive/10 px-3 py-2">
               <p className="text-sm text-destructive">{startError}</p>
             </div>
           )}
@@ -117,7 +123,7 @@ export function VerificationPanel() {
             ) : (
               <>
                 {status === "rejected" ? <RefreshCw className="h-4 w-4" /> : null}
-                {status === "rejected" ? "Tentar novamente" : "Iniciar verificação"}
+                {status === "rejected" ? "Tentar novamente" : "Iniciar verificação da conta"}
               </>
             )}
           </Button>

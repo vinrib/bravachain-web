@@ -45,10 +45,21 @@ export interface BackendCallResult {
   body: unknown;
 }
 
-async function postJson(path: string, payload: unknown): Promise<BackendCallResult> {
+async function postJson(
+  path: string,
+  payload: unknown,
+  accessToken?: string,
+): Promise<BackendCallResult> {
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    Accept: "application/json",
+  };
+  if (accessToken) {
+    headers.Authorization = `Bearer ${accessToken}`;
+  }
   const res = await fetch(backendUrl(path), {
     method: "POST",
-    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    headers,
     body: JSON.stringify(payload),
     cache: "no-store",
   });
@@ -93,6 +104,29 @@ export function backendResetPassword(
   newPassword: string,
 ): Promise<BackendCallResult> {
   return postJson(endpoints.auth.resetPassword, { token, newPassword });
+}
+
+/**
+ * Confirms an e-mail verification token. Sends Bearer when a session exists.
+ * The token is treated as a secret and never logged.
+ */
+export function backendVerifyEmail(
+  token: string,
+  accessToken?: string,
+): Promise<BackendCallResult> {
+  return postJson(endpoints.auth.verifyEmail, { token }, accessToken);
+}
+
+/**
+ * Requests a new e-mail verification link. The backend always answers 200 with
+ * a uniform message to prevent account enumeration (except captcha / rate limit).
+ */
+export function backendResendVerification(
+  email: string,
+  captchaToken?: string,
+): Promise<BackendCallResult> {
+  const payload = captchaToken ? { email, captchaToken } : { email };
+  return postJson(endpoints.auth.resendVerification, payload);
 }
 
 /** Exchanges a refresh token for a rotated token pair. */
