@@ -1,16 +1,20 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { QRCodeSVG } from "qrcode.react";
-import { Check, Clock, Copy, Home, Receipt } from "lucide-react";
+import { Check, Clock, Copy, Home, Info, Receipt, Zap } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { AmountInput } from "@/components/ui/amount-input";
-import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
+import { cn } from "@/lib/utils";
 import { createPixQrCode } from "@/lib/deposit/api";
+import {
+  DEPOSIT_COPY,
+  DEPOSIT_PAYER_OWNERSHIP_NOTICE,
+  DEPOSIT_PRESET_CHIPS,
+} from "@/lib/deposit/copy";
 import { mapCreateError } from "@/lib/deposit/errors";
 import { usePixStatus } from "@/lib/deposit/use-pix-status";
 import {
@@ -20,10 +24,10 @@ import {
 import { formatBrlDecimal } from "@/lib/deposit/money";
 import type { PixQrCode } from "@/lib/deposit/types";
 
-const DEFAULT_DESC = "Depósito Bravachain";
-
-function parseAmount(input: string): number | null {
-  const cleaned = input.trim().replace(/[^\d.,]/g, "");
+export function parseDepositAmount(input: string): number | null {
+  const trimmed = input.trim();
+  if (!trimmed || trimmed.includes("-")) return null;
+  const cleaned = trimmed.replace(/[^\d.,]/g, "");
   if (!cleaned) return null;
   const normalized = cleaned.includes(",")
     ? cleaned.replace(/\./g, "").replace(",", ".")
@@ -32,19 +36,34 @@ function parseAmount(input: string): number | null {
   return Number.isFinite(n) && n > 0 ? n : null;
 }
 
-export function DepositFlow() {
+export function DepositFlow({
+  ownershipNotice = DEPOSIT_PAYER_OWNERSHIP_NOTICE,
+}: {
+  /** Override for tests; defaults to DEPOSIT_PAYER_OWNERSHIP_NOTICE (empty). */
+  ownershipNotice?: string;
+} = {}) {
   const [qr, setQr] = useState<PixQrCode | null>(null);
   if (qr) return <PixGenerated qr={qr} onReset={() => setQr(null)} />;
-  return <DepositForm onGenerated={setQr} />;
+  return <DepositForm onGenerated={setQr} ownershipNotice={ownershipNotice} />;
 }
 
-function DepositForm({ onGenerated }: { onGenerated: (qr: PixQrCode) => void }) {
+function DepositForm({
+  onGenerated,
+  ownershipNotice,
+}: {
+  onGenerated: (qr: PixQrCode) => void;
+  ownershipNotice: string;
+}) {
+  const inputId = useId();
   const [amountInput, setAmountInput] = useState("");
-  const [descricao, setDescricao] = useState("");
   const [errors, setErrors] = useState<{ amount?: string; form?: string }>({});
   const [submitting, setSubmitting] = useState(false);
   // Idempotency-Key: one per attempt (same body → same key on re-click).
   const idemRef = useRef<{ sig: string; key: string } | null>(null);
+
+  const parsedAmount = useMemo(() => parseDepositAmount(amountInput), [amountInput]);
+  const isDisabled = submitting || parsedAmount === null;
+  const trimmedOwnershipNotice = ownershipNotice.trim();
 
   function keyFor(sig: string): string {
     if (idemRef.current?.sig === sig) return idemRef.current.key;
@@ -55,13 +74,13 @@ function DepositForm({ onGenerated }: { onGenerated: (qr: PixQrCode) => void }) 
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const valor = parseAmount(amountInput);
+    const valor = parseDepositAmount(amountInput);
     if (valor === null) {
-      setErrors({ amount: "Informe um valor válido." });
+      setErrors({ amount: DEPOSIT_COPY.amountInvalidError });
       return;
     }
     setErrors({});
-    const desc = descricao.trim() || DEFAULT_DESC;
+    const desc = DEPOSIT_COPY.defaultDescription;
     const sig = `${valor}|${desc}`;
     setSubmitting(true);
     try {
@@ -75,37 +94,132 @@ function DepositForm({ onGenerated }: { onGenerated: (qr: PixQrCode) => void }) 
   }
 
   return (
-    <Card>
-      <CardContent className="pt-6">
+    <Card className="min-w-0">
+      <CardContent className="p-6 sm:p-7">
         <form onSubmit={handleSubmit} className="space-y-5" noValidate>
           <div>
-            <label className="text-[13.5px] font-semibold text-foreground">Valor do depósito</label>
-            <AmountInput
-              value={amountInput}
-              onChange={(v) => {
-                setAmountInput(v);
-                setErrors((p) => ({ ...p, amount: undefined }));
+            <label
+              htmlFor={inputId}
+              className="block text-[13.5px] font-semibold text-foreground"
+            >
+              {DEPOSIT_COPY.amountLabel}
+            </label>
+            <div
+              className={cn(
+                "mt-3 flex items-baseline gap-2.5 border-b-2 pb-2 transition-colors",
+                errors.amount
+                  ? "border-destructive"
+                  : parsedAmount !== null
+                    ? "border-foreground"
+                    : "border-border focus-within:border-foreground",
+              )}
+              style={{
+                borderBottomColor: errors.amount
+                  ? "var(--destructive)"
+                  : parsedAmount !== null
+                    ? "var(--foreground)"
+                    : undefined,
               }}
-              error={errors.amount}
-              className="mt-1.5"
-            />
+            >
+              <span
+                aria-hidden="true"
+                className="select-none font-serif text-2xl font-bold text-muted-foreground"
+              >
+                R$
+              </span>
+              <input
+                id={inputId}
+                value={amountInput}
+                onChange={(e) => {
+                  setAmountInput(e.target.value);
+                  setErrors((p) => ({ ...p, amount: undefined }));
+                }}
+                inputMode="decimal"
+                placeholder={DEPOSIT_COPY.amountPlaceholder}
+                aria-invalid={Boolean(errors.amount)}
+                className="min-w-0 w-full bg-transparent font-serif text-4xl font-bold leading-none tabular-nums text-foreground outline-none placeholder:text-muted-foreground/40 sm:text-[42px]"
+              />
+            </div>
+            {errors.amount && (
+              <p className="mt-1.5 text-sm text-destructive" role="alert">
+                {errors.amount}
+              </p>
+            )}
           </div>
 
-          <Input
-            label="Descrição (opcional)"
-            value={descricao}
-            onChange={(e) => setDescricao(e.target.value)}
-            placeholder={DEFAULT_DESC}
-          />
+          {/* Preset amount chips: fill the input only, never submit directly. */}
+          <div className="flex flex-wrap gap-2.5" role="group" aria-label="Valores sugeridos">
+            {DEPOSIT_PRESET_CHIPS.map((chip) => {
+              const selected = parsedAmount === chip.value;
+              return (
+                <button
+                  key={chip.value}
+                  type="button"
+                  aria-label={chip.ariaLabel}
+                  aria-pressed={selected}
+                  onClick={() => {
+                    setAmountInput(chip.inputValue);
+                    setErrors((p) => ({ ...p, amount: undefined }));
+                  }}
+                  className={cn(
+                    "inline-flex min-h-[40px] items-center justify-center whitespace-nowrap rounded-full border px-4 py-1.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+                    selected
+                      ? "border-[#011a0f] bg-[#011a0f] text-white dark:border-primary dark:bg-primary dark:text-primary-foreground"
+                      : "border-border bg-card text-foreground hover:bg-muted",
+                  )}
+                >
+                  {chip.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Credit confirmation info line */}
+          <div className="flex items-start gap-2 text-xs font-medium text-[#0b6b4f] dark:text-[#7be0b0] sm:text-[13px]">
+            <Zap
+              className="mt-0.5 h-4 w-4 shrink-0 text-[#12a46b] dark:text-[#7be0b0]"
+              aria-hidden="true"
+            />
+            <span>{DEPOSIT_COPY.creditNotice}</span>
+          </div>
+
+          {/* Payer ownership notice: only rendered when configured (non-empty). */}
+          {trimmedOwnershipNotice.length > 0 && (
+            <div
+              data-testid="deposit-ownership-notice"
+              className="flex items-start gap-2.5 rounded-xl bg-muted px-3.5 py-3 text-xs text-muted-foreground"
+            >
+              <Info
+                className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground"
+                aria-hidden="true"
+              />
+              <p className="min-w-0 leading-relaxed">
+                <span className="font-semibold text-foreground">
+                  {DEPOSIT_COPY.ownershipNoticeLabel}
+                </span>{" "}
+                {trimmedOwnershipNotice}
+              </p>
+            </div>
+          )}
 
           {errors.form && (
-            <div className="rounded-lg bg-destructive/10 px-3 py-2">
+            <div className="rounded-lg bg-destructive/10 px-3 py-2" role="alert">
               <p className="text-sm text-destructive">{errors.form}</p>
             </div>
           )}
 
-          <Button type="submit" size="lg" className="w-full" disabled={submitting}>
-            {submitting ? <Spinner size="sm" /> : "Gerar PIX"}
+          <Button
+            type="submit"
+            size="lg"
+            className={cn(
+              "w-full text-sm font-semibold",
+              isDisabled &&
+                "bg-[#d6d3cb] text-[#6d7470] shadow-none disabled:opacity-100 dark:bg-muted dark:text-muted-foreground",
+            )}
+            disabled={isDisabled}
+            aria-disabled={isDisabled}
+          >
+            {submitting ? <Spinner size="sm" /> : DEPOSIT_COPY.submitCta}
           </Button>
         </form>
       </CardContent>
