@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import * as fs from "node:fs";
+import * as path from "node:path";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/react";
 import { PurposeCodeSelector } from "./purpose-code-selector";
@@ -183,5 +185,128 @@ describe("PurposeCodeSelector", () => {
     fireEvent.change(search, { target: { value: "72409" } });
     fireEvent.click(screen.getByRole("option", { name: /72409/ }));
     expect(onSelect).toHaveBeenCalledWith("72409");
+  });
+
+  it("supports ArrowUp wrap-around, keyboard drill-down on ABOVE_50K, and updates aria-live region", () => {
+    const onSelect = vi.fn();
+    const { container } = render(
+      <PurposeCodeSelector
+        items={FIXTURE_ABOVE_50K}
+        band="ABOVE_50K"
+        selectedCode={null}
+        onSelect={onSelect}
+      />,
+    );
+
+    const trigger = screen.getByRole("combobox");
+    fireEvent.keyDown(trigger, { key: "ArrowUp" });
+    expect(trigger.getAttribute("aria-expanded")).toBe("true");
+
+    const liveRegion = container.querySelector('[aria-live="polite"]');
+    expect(liveRegion?.textContent).toMatch(/3 categorias disponíveis/i);
+
+    const search = screen.getByLabelText(/buscar por categoria/i);
+    const categoryOptions = screen.getAllByRole("option");
+    expect(categoryOptions).toHaveLength(3);
+    expect(search.getAttribute("aria-activedescendant")).toBe(
+      categoryOptions[0]?.id,
+    );
+
+    // ArrowUp wraps from first (0) to last (2: Capitais estrangeiros)
+    fireEvent.keyDown(search, { key: "ArrowUp" });
+    expect(search.getAttribute("aria-activedescendant")).toBe(
+      categoryOptions[2]?.id,
+    );
+    expect(trigger.getAttribute("aria-activedescendant")).toBe(
+      categoryOptions[2]?.id,
+    );
+
+    // ArrowUp moves to index 1 (Serviços diversos)
+    fireEvent.keyDown(search, { key: "ArrowUp" });
+    expect(search.getAttribute("aria-activedescendant")).toBe(
+      categoryOptions[1]?.id,
+    );
+
+    // Enter drills into category 1
+    fireEvent.keyDown(search, { key: "Enter" });
+    expect(liveRegion?.textContent).toMatch(/1 código encontrado/i);
+
+    // Enter selects the code inside that category
+    fireEvent.keyDown(search, { key: "Enter" });
+    expect(onSelect).toHaveBeenCalledWith("47025");
+
+    // Reopen and verify aria-live announcements during search filtering
+    fireEvent.click(trigger);
+    const searchAgain = screen.getByLabelText(/buscar por categoria/i);
+    fireEvent.change(searchAgain, { target: { value: "12005" } });
+    expect(container.querySelector('[aria-live="polite"]')?.textContent).toMatch(
+      /1 código encontrado/i,
+    );
+
+    fireEvent.change(searchAgain, { target: { value: "nao-existe-xyz" } });
+    expect(container.querySelector('[aria-live="polite"]')?.textContent).toMatch(
+      /nenhum código encontrado/i,
+    );
+  });
+
+  it("renders empty state with zero fallback codes when API catalog is empty", () => {
+    render(
+      <PurposeCodeSelector
+        items={[]}
+        band="UP_TO_50K"
+        selectedCode={null}
+        onSelect={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("combobox"));
+    expect(screen.queryAllByRole("option")).toHaveLength(0);
+    expect(
+      screen.getAllByText(/nenhum código disponível na lista da avenia/i).length,
+    ).toBeGreaterThan(0);
+  });
+
+  it("never hardcodes any BCB purpose code or catalog description in production source files", () => {
+    const prodFiles = [
+      path.join(__dirname, "purpose-code-selector.tsx"),
+      path.join(__dirname, "inform-purpose-drawer.tsx"),
+      path.join(__dirname, "purpose-codes-view.tsx"),
+      path.join(__dirname, "..", "..", "lib", "receive", "purpose-copy.ts"),
+      path.join(__dirname, "..", "..", "lib", "receive", "purpose-format.ts"),
+    ];
+    const knownCodes = [
+      "12995",
+      "46002",
+      "46978",
+      "46992",
+      "32999",
+      "37994",
+      "67995",
+      "91992",
+      "12005",
+      "12012",
+      "12029",
+      "47025",
+      "72409",
+    ];
+    const knownDescriptions = [
+      "Compra ou venda de mercadoria",
+      "Exportação de mercadorias",
+      "Operações de back to back",
+    ];
+
+    for (const file of prodFiles) {
+      const src = fs.readFileSync(file, "utf8");
+      for (const code of knownCodes) {
+        expect(src, `${path.basename(file)} must not hardcode ${code}`).not.toContain(
+          code,
+        );
+      }
+      for (const desc of knownDescriptions) {
+        expect(src, `${path.basename(file)} must not hardcode "${desc}"`).not.toContain(
+          desc,
+        );
+      }
+    }
   });
 });
