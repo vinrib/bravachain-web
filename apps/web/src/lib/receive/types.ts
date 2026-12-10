@@ -103,6 +103,75 @@ export interface ReceiveStatus {
   depositInstructions?: unknown;
   estimatedBrl?: string;
   providerStatus?: string;
+  /** ACAM (API 24/25) — always returned by GET /v1/receive/:ticketId/status. */
+  purposeCode?: PurposeCodeInfo;
+}
+
+/** ACAM value band determined exclusively by Avenia (never computed on the frontend). */
+export type PurposeCodeBand = "UP_TO_50K" | "ABOVE_50K";
+
+/** Derived client-facing status for an operation's BCB purpose code. */
+export type PurposeCodeStatus = "AWAITING" | "INFORMED" | "NOT_APPLICABLE";
+
+/** Valid query-filter values accepted by GET /v1/receive/purpose-codes. */
+export type PurposeCodeQueueStatus = "AWAITING" | "INFORMED";
+
+export interface PurposeCodeInfo {
+  status: PurposeCodeStatus;
+  code: string | null;
+  description: string | null;
+  band: PurposeCodeBand | string | null;
+  informedAt: string | null;
+}
+
+export interface PurposeCodeLocalizedText {
+  pt?: string;
+  en?: string;
+  es?: string;
+}
+
+/** One entry returned verbatim by GET /v1/purpose-codes (Avenia catalog). */
+export interface PurposeCodeCatalogItem {
+  code: string;
+  group: PurposeCodeLocalizedText;
+  description: PurposeCodeLocalizedText;
+  bands: string[];
+}
+
+export interface PurposeCodeCatalogResponse {
+  purposeCodes: PurposeCodeCatalogItem[];
+}
+
+/** One row returned by GET /v1/receive/purpose-codes. */
+export interface ReceivePurposeCodeItem {
+  ticketId: string;
+  currency: string | null;
+  usdAmount: number | null;
+  createdAt: string;
+  purposeCode: PurposeCodeInfo;
+}
+
+export interface ReceivePagination {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
+export interface ReceivePurposeCodeListResponse {
+  items: ReceivePurposeCodeItem[];
+  pagination: ReceivePagination;
+}
+
+export interface InformPurposeCodeBody {
+  purposeCode: string;
+}
+
+export interface InformPurposeCodeResponse {
+  ticketId: string;
+  status: "INFORMED";
+  purposeCode: PurposeCodeInfo;
+  ticket: Record<string, unknown>;
 }
 
 export interface PixKeyResponse {

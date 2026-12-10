@@ -452,6 +452,108 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/auth/mfa/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Status do MFA do próprio admin: { enabled, enabledAt, recoveryCodesRemaining }. */
+        get: operations["MfaController_status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/mfa/enroll/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Inicia o cadastro de MFA (gera segredo pendente + QR). */
+        post: operations["MfaController_enrollStart"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/mfa/enroll/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirma o primeiro código, ativa o MFA e retorna os códigos de recuperação. */
+        post: operations["MfaController_enrollConfirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/mfa/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Segundo passo do login: troca mfaToken + código (ou código de recuperação) por tokens. */
+        post: operations["MfaController_verify"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/mfa/recovery-codes/regenerate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Gera novos códigos de recuperação e invalida os anteriores. */
+        post: operations["MfaController_regenerate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/users/{userId}/mfa/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reseta o MFA de outro admin (motivo obrigatório). */
+        post: operations["MfaAdminController_reset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/accounts/admin-only": {
         parameters: {
             query?: never;
@@ -804,22 +906,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/pix/mock/simular-pagamento": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["PixController_simularPagamento"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/webhooks/pix": {
         parameters: {
             query?: never;
@@ -980,7 +1066,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/admin/avenia/kyc/sandbox-approve": {
+    "/admin/avenia/kyc/sandbox-submit-test-data": {
         parameters: {
             query?: never;
             header?: never;
@@ -989,7 +1075,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["AveniaController_sandboxApproveKyc"];
+        post: operations["AveniaController_sandboxSubmitTestDataKyc"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1060,6 +1146,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/balance-shadow/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Saldo Avenia vs ledger por subconta, somente leitura (ADR 0008 Fase 2). Gated por BALANCE_SHADOW_ENABLED. */
+        get: operations["BalanceShadowAdminController_getReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/pricing/{userId}/fx": {
         parameters: {
             query?: never;
@@ -1092,7 +1195,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/onboarding/company": {
+    "/admin/treasury/alerts/{id}/resolve": {
         parameters: {
             query?: never;
             header?: never;
@@ -1100,6 +1203,24 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
+        put?: never;
+        /** Resolver (acknowledge) um TreasuryAlert com auditoria — não apaga a linha nem toca no ledger */
+        post: operations["TreasuryController_resolveAlert"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/onboarding/company": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Retorna os dados cadastrais da própria empresa (razão social, CNPJ, CNAE) */
+        get: operations["OnboardingController_getCompanyProfile"];
         put?: never;
         /** Submete dados da empresa para o processo de KYB */
         post: operations["OnboardingController_submitCompanyData"];
@@ -1407,7 +1528,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Autenticar usuário — retorna access + refresh token */
+        /**
+         * Autenticar usuário — retorna access + refresh token
+         * @description Fluxo normal: retorna `{ user, accessToken, refreshToken }`. Se o usuário for ADMIN com MFA ativo, NÃO retorna tokens; retorna `{ mfaRequired: true, mfaToken }` (JWT de 5 min, propósito MFA, NÃO é access token). O cliente deve então chamar `POST /v1/auth/mfa/verify` com `{ mfaToken, code }` (ou `{ mfaToken, recoveryCode }`) para obter os tokens reais.
+         */
         post: operations["PublicAuthController_login"];
         delete?: never;
         options?: never;
@@ -1443,6 +1567,40 @@ export interface paths {
         put?: never;
         /** Encerrar sessão — invalida refresh token */
         post: operations["PublicAuthController_logout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/forgot-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Solicitar redefinição de senha. Sempre responde 200 com a mesma mensagem (sem enumeração). */
+        post: operations["PublicAuthController_forgotPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/reset-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Redefinir senha usando o token enviado por e-mail */
+        post: operations["PublicAuthController_resetPassword"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1620,6 +1778,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/receive/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Contas dedicadas do usuário para recebimento internacional
+         * @description Retorna, somente leitura, os dados das contas bancárias dedicadas (USD/EUR) que a operação já registrou para a subconta Avenia do usuário autenticado. Nunca cria subconta, nunca chama a Avenia e nunca expõe a conta mestra/pool. As moedas sem conta registrada aparecem em pendingCurrencies.
+         */
+        get: operations["ReceiveController_getAccounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/receive/pix-key": {
         parameters: {
             query?: never;
@@ -1634,6 +1812,66 @@ export interface paths {
         post?: never;
         /** Remover chave PIX padrão */
         delete: operations["ReceiveController_removePixKey"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/receive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listar recebimentos do usuário autenticado (paginado)
+         * @description Lista paginada dos recebimentos (InboundRemittance) do próprio usuário, ordenada por createdAt desc. Não expõe depositInstructions crus.
+         */
+        get: operations["ReceiveController_listInbound"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/receive/purpose-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listar recebimentos por ticket com situação do código de finalidade (ACAM, paginado)
+         * @description Lê diretamente de TicketPurposeCodePending pela subconta do usuário autenticado, chaveado por ticketId (não exige InboundRemittance). Suporta filtro opcional ?purposeCodeStatus=AWAITING|INFORMED e paginação (?page=&limit=, máx. 100). Retorna lista vazia quando não há registros (nunca 404).
+         */
+        get: operations["ReceiveController_listPurposeCodes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/receive/purpose-code-pending": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Recebimentos aguardando código de finalidade (ACAM)
+         * @description Lista, somente leitura, os depósitos internacionais da subconta do usuário que a Avenia creditou e que aguardam o código de finalidade (ACAM). Sem PII e sem recomendar código. Informe o código em PATCH /v1/receive/:ticketId/purpose-code. Lista vazia quando não há pendência (nunca 404).
+         */
+        get: operations["ReceiveController_purposeCodePending"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1656,6 +1894,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/receive/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pré-cotação de recebimento USD/EUR (faixa ACAM + valor em USD)
+         * @description Cotação somente leitura: não cria ticket nem persiste nada. Devolve a faixa de valor (purposeCodeBand) e o valor em USD que a Avenia calculou, para o cliente escolher o código de finalidade em GET /v1/purpose-codes?band= antes de solicitar o recebimento. A Avenia decide a faixa e valida o código; a Bravachain apenas repassa.
+         */
+        post: operations["ReceiveController_quote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/receive/{id}/renew-token": {
         parameters: {
             query?: never;
@@ -1667,6 +1925,26 @@ export interface paths {
         put?: never;
         /** Renovar link compartilhável expirado (reseta para +30 dias) */
         post: operations["ReceiveController_renewToken"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/receive/ticket/{ticketId}/renew-token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Renovar link compartilhável pelo ticketId (mesma regra da rota por id)
+         * @description Variante da rota por id, endereçada pelo ticketId (providerTicketId). Mesma checagem de dono (404) e de status terminal da rota por id.
+         */
+        post: operations["ReceiveController_renewTokenByTicketId"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1705,6 +1983,26 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/v1/receive/{ticketId}/purpose-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Informar o código de finalidade (ACAM) de um recebimento
+         * @description Repassa à Avenia o código de finalidade que o cliente escolheu para um depósito internacional que a Avenia creditou sem código. Idempotente (repetir o mesmo código tem sucesso). A Avenia valida o código: 400 (inválido para a faixa), 404 (operação não encontrada) e 409 (código diferente já informado) são repassados. Só o dono da operação pode informar o código.
+         */
+        patch: operations["ReceiveController_informPurposeCode"];
         trace?: never;
     };
     "/v1/receive/pay/{shareToken}": {
@@ -1747,6 +2045,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/purpose-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Catálogo de códigos de finalidade (ACAM) da Avenia
+         * @description Repasse fino do catálogo público da Avenia (GET /v2/purpose-codes), em cache curto. Opcionalmente filtra por faixa (?band=UP_TO_50K|ABOVE_50K). Sem tradução, sem ordenação e sem marcar código recomendado — a Avenia é a fonte da verdade e valida o código.
+         */
+        get: operations["PurposeCodesController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/rates": {
         parameters: {
             query?: never;
@@ -1754,7 +2072,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Cotações de câmbio. ?from=USD&to=BRL retorna taxa live da Avenia; sem parâmetros retorna todas as cotações. */
+        /** Cotações indicativas (USD/EUR→BRL), informativas e sujeitas a atualização. ?from=&to= retorna a cotação informada de um par; sem parâmetros, todas. */
         get: operations["RatesController_getCotacao"];
         put?: never;
         post?: never;
@@ -1941,7 +2259,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Calculadora de conversão (taxa de mercado sem spread, público) */
+        /** Calculadora de conversão indicativa (valor de referência, público) */
         get: operations["LiveRatesController_calculateConversion"];
         put?: never;
         post?: never;
@@ -2191,6 +2509,26 @@ export interface paths {
         patch: operations["AccountantReportController_updateAccountant"];
         trace?: never;
     };
+    "/v1/rates/estimate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Estimativa indicativa de preço para recebimento do exterior (USD/EUR → BRL)
+         * @description Somente leitura: não cria ticket, não grava ledger. Sujeito a throttling dedicado.
+         */
+        get: operations["RatesEstimateController_getEstimate"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/statement/export": {
         parameters: {
             query?: never;
@@ -2234,6 +2572,78 @@ export interface paths {
         };
         /** Extrato financeiro consolidado do exportador */
         get: operations["StatementController_getStatement"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/limits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Limites da subconta Avenia do usuário autenticado
+         * @description Somente leitura. Limites operacionais da subconta Avenia por moeda (fiatIn/fiatOut/chainIn/chainOut) — a Bravachain não define nem aplica limites próprios de saque (pixWithdrawal é sempre null, mantido só por compatibilidade). avenia = null (com aveniaReason) quando não há subconta ou a Avenia está indisponível. Nunca expõe a conta mestra; nenhuma chamada de escrita.
+         */
+        get: operations["LimitsController_getLimits"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/withdraw/pix": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Listar saques do usuário (últimos 20) */
+        get: operations["PixWithdrawalController_listWithdrawals"];
+        put?: never;
+        /** Solicitar saque PIX (BRLA → BRL) */
+        post: operations["PixWithdrawalController_requestWithdrawal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/withdraw/pix/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Prévia de tarifa e líquido do saque PIX (não move dinheiro) */
+        post: operations["PixWithdrawalController_previewWithdrawal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/withdraw/pix/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Consultar status de um saque PIX */
+        get: operations["PixWithdrawalController_getStatus"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2290,30 +2700,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/kyc/mock-approve": {
+    "/v1/admin/compliance/clients": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get?: never;
-        put?: never;
-        post: operations["KycController_mockApprove"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/kyc/approve-all-mock": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["KycController_approveAllMock"];
+        /** Lista clientes COMPANY em revisão (filtros: q, reviewStatus, risk, pep; paginado). Sem CPF. */
+        get: operations["ComplianceClientsController_list"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2322,33 +2717,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/withdraw/pix": {
+    "/v1/admin/compliance/clients/{userId}": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Listar saques do usuário (últimos 20) */
-        get: operations["PixWithdrawalController_listWithdrawals"];
-        put?: never;
-        /** Solicitar saque PIX (BRLA → BRL) */
-        post: operations["PixWithdrawalController_requestWithdrawal"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/withdraw/pix/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Consultar status de um saque PIX */
-        get: operations["PixWithdrawalController_getStatus"];
+        /** Revisão (anotações internas), sócios e documentos KYB do cliente (sem URLs). */
+        get: operations["ComplianceReviewAdminController_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2357,7 +2734,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/withdraw/pix/preview": {
+    "/v1/admin/compliance/clients/{userId}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Cria/atualiza a revisão interna (anotações e avaliação de risco). Nunca muda o status/elegibilidade do cliente. */
+        put: operations["ComplianceReviewAdminController_upsertReview"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/compliance/clients/{userId}/owners": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Substitui a lista de sócios/beneficiários finais. */
+        put: operations["ComplianceReviewAdminController_replaceOwners"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/compliance/clients/{userId}/beneficial-owners": {
         parameters: {
             query?: never;
             header?: never;
@@ -2366,8 +2777,111 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Prévia de tarifa e líquido de um saque PIX (não executa o saque) */
-        post: operations["PixWithdrawalController_previewWithdrawal"];
+        /** Adiciona um sócio/beneficiário final. Reabre a revisão e apaga as aprovações. */
+        post: operations["ComplianceReviewAdminController_addOwner"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/compliance/clients/{userId}/beneficial-owners/{ownerId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove um sócio (motivo obrigatório). Reabre a revisão. */
+        delete: operations["ComplianceReviewAdminController_removeOwner"];
+        options?: never;
+        head?: never;
+        /** Edita um sócio. Reabre a revisão e apaga as aprovações. motivo obrigatório ao alterar isPep. */
+        patch: operations["ComplianceReviewAdminController_updateOwner"];
+        trace?: never;
+    };
+    "/v1/admin/compliance/clients/{userId}/beneficial-owners/{ownerId}/reveal-cpf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revela o CPF completo de um sócio (auditado). Cache-Control: no-store. */
+        post: operations["ComplianceReviewAdminController_revealCpf"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/compliance/clients/{userId}/documents/{documentId}/access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Gera uma URL assinada de vida curta para abrir um documento KYB (auditado). Cache-Control: no-store. */
+        post: operations["ComplianceReviewAdminController_accessDocument"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lista usuários por papel (padrão ADMIN), paginado. */
+        get: operations["AdminUsersController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/users/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Busca usuários por e-mail (mín. 3 chars, máx. 5) para o modal de promoção. */
+        get: operations["AdminUsersController_search"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/users/{userId}/role": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Altera o papel (USER/ADMIN) de um usuário. Gated por ADMIN_ROLE_MANAGEMENT_ENABLED. */
+        post: operations["AdminUsersController_changeRole"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2459,6 +2973,94 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/ptax/latest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ultimo boletim PTAX por moeda (publico) */
+        get: operations["PtaxController_getLatest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/ptax/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Serie historica PTAX por periodo (publico) */
+        get: operations["PtaxController_getHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/ptax/monthly-average": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Medias mensais da serie PTAX (publico) */
+        get: operations["PtaxController_getMonthlyAverage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/ptax/convert": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Calculo proporcional usando referencia PTAX (publico, flag-gated) */
+        get: operations["PtaxController_convert"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/revenue-sweep/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Relatório de conciliação do revenue sweep (somente leitura)
+         * @description Por subconta: saldos, receita acumulada/elegível, provisões, saques em andamento, excedente de custódia, solvência e remessas; totais e alertas (solvência violada, saldo indisponível, sweep travado > 24h). Não move dinheiro.
+         */
+        get: operations["RevenueSweepController_report"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2468,8 +3070,37 @@ export interface components {
         CreateWithdrawDto: Record<string, never>;
         CreateTransactionDto: Record<string, never>;
         AuthRefreshDto: Record<string, never>;
+        ConfirmEnrollDto: {
+            /** @example 123456 */
+            code: string;
+        };
+        VerifyMfaDto: {
+            /** @description mfaToken retornado pelo login */
+            mfaToken: string;
+            /**
+             * @description Código do autenticador
+             * @example 123456
+             */
+            code?: string;
+            /** @description Código de recuperação (uso único) */
+            recoveryCode?: string;
+        };
+        RegenerateCodesDto: {
+            /** @example 123456 */
+            code: string;
+        };
+        ResetMfaDto: {
+            reason: string;
+        };
         QuoteParams: Record<string, never>;
         TicketDto: Record<string, never>;
+        ResolveTreasuryAlertDto: {
+            /**
+             * @description Motivo da resolução (obrigatório; fica registrado na auditoria do alerta).
+             * @example legado de testes de abril/sandbox; substituído pela conciliação de custódia (Parte C)
+             */
+            reason: string;
+        };
         CompanyDataDto: {
             /** @example Acme Exportações Ltda */
             companyName: string;
@@ -2483,6 +3114,23 @@ export interface components {
             estimatedRevenue?: string;
             /** @example US */
             mainBuyerCountry?: string;
+        };
+        CompanyProfileResponseDto: {
+            /**
+             * @description Razão social cadastrada. null quando ainda não enviada.
+             * @example Acme Exportações Ltda
+             */
+            legalName: string | null;
+            /**
+             * @description CNPJ em dígitos puros (sem pontuação); a formatação é responsabilidade do cliente. null quando ainda não enviado.
+             * @example 12345678000199
+             */
+            cnpj: string | null;
+            /**
+             * @description Código CNAE cadastrado. null quando ainda não enviado.
+             * @example 4661-3
+             */
+            cnae: string | null;
         };
         CreateImporterDto: {
             /** @example Timber Global LLC */
@@ -2524,6 +3172,184 @@ export interface components {
             /** @default true */
             sendEmail: boolean;
         };
+        DashboardPeriodDto: {
+            /** Format: date-time */
+            start: string;
+            /** Format: date-time */
+            end: string;
+        };
+        DashboardTpvDto: {
+            /**
+             * @description Decimal as string
+             * @example 12000.00
+             */
+            usd: string;
+            /**
+             * @description Decimal as string
+             * @example 3000.00
+             */
+            eur: string;
+            /**
+             * @description Decimal as string
+             * @example 76500.00
+             */
+            brlEquiv: string;
+            /**
+             * @description Percent change vs previous period
+             * @example 12.5
+             */
+            vsLastPeriod: number;
+        };
+        DashboardBrlConvertedDto: {
+            /**
+             * @description Decimal as string
+             * @example 76500.00
+             */
+            total: string;
+            /** @example 12.5 */
+            vsLastPeriod: number;
+        };
+        DashboardAvgRateDto: {
+            /** @example 5.1 */
+            usdBrl: number;
+            /** @example 5.7 */
+            eurBrl: number;
+            /** @example 1.2 */
+            vsLastPeriod: number;
+        };
+        DashboardRevenueDto: {
+            /**
+             * @description Decimal as string
+             * @example 1530.00
+             */
+            total: string;
+            /** @example 2.5 */
+            avgPercent: number;
+            /** @example 8 */
+            vsLastPeriod: number;
+        };
+        DashboardWithdrawalsDto: {
+            /**
+             * @description Decimal as string
+             * @example 4998.00
+             */
+            total: string;
+            /** @example 2 */
+            count: number;
+            /**
+             * @description Decimal as string
+             * @example 2499.00
+             */
+            avgAmount: string;
+            /**
+             * @description Decimal as string
+             * @example 71502.00
+             */
+            currentBalance: string;
+        };
+        DashboardSummaryResponseDto: {
+            period: components["schemas"]["DashboardPeriodDto"];
+            tpv: components["schemas"]["DashboardTpvDto"];
+            brlConverted: components["schemas"]["DashboardBrlConvertedDto"];
+            avgRate: components["schemas"]["DashboardAvgRateDto"];
+            bravaChainRevenue: components["schemas"]["DashboardRevenueDto"];
+            withdrawals: components["schemas"]["DashboardWithdrawalsDto"];
+        };
+        DashboardTpvPointDto: {
+            /** @example 2026-10 */
+            month: string;
+            /** @example Out/26 */
+            label: string;
+            /**
+             * @description Decimal as string
+             * @example 12000.00
+             */
+            usd: string;
+            /**
+             * @description Decimal as string
+             * @example 3000.00
+             */
+            eur: string;
+            /**
+             * @description Decimal as string
+             * @example 76500.00
+             */
+            brlEquiv: string;
+            /** @example 5 */
+            count: number;
+        };
+        DashboardTpvSeriesResponseDto: {
+            series: components["schemas"]["DashboardTpvPointDto"][];
+        };
+        DashboardRatePointDto: {
+            /** @example 2026-10 */
+            month: string;
+            /** @example Out/26 */
+            label: string;
+            /** @example 5.1 */
+            usdBrl: number | null;
+            /** @example 5.7 */
+            eurBrl: number | null;
+        };
+        DashboardRateSeriesResponseDto: {
+            series: components["schemas"]["DashboardRatePointDto"][];
+        };
+        DashboardRailDto: {
+            /** @example USD_WIRE */
+            rail: string;
+            /** @example WIRE (USD) */
+            label: string;
+            /**
+             * @description Decimal as string
+             * @example 12000.00
+             */
+            amountUsd: string;
+            /**
+             * @description Decimal as string
+             * @example 61200.00
+             */
+            amountBrl: string;
+            /** @example 5 */
+            count: number;
+            /** @example 80 */
+            percentage: number;
+        };
+        DashboardRailsResponseDto: {
+            rails: components["schemas"]["DashboardRailDto"][];
+        };
+        DashboardImporterDto: {
+            importerId: string | null;
+            /** @example ACME Corp */
+            companyName: string;
+            /**
+             * @description Decimal as string
+             * @example 12000.00
+             */
+            tpvUsd: string;
+            /**
+             * @description Decimal as string
+             * @example 61200.00
+             */
+            tpvBrl: string;
+            /** @example 5 */
+            count: number;
+            /** @example 80 */
+            percentage: number;
+            /** @example 12.5 */
+            avgDays: number | null;
+        };
+        DashboardImportersResponseDto: {
+            importers: components["schemas"]["DashboardImporterDto"][];
+            /** @example 4 */
+            totalImporters: number;
+        };
+        DashboardFullResponseDto: {
+            summary: components["schemas"]["DashboardSummaryResponseDto"];
+            tpv: components["schemas"]["DashboardTpvSeriesResponseDto"];
+            rates: components["schemas"]["DashboardRateSeriesResponseDto"];
+            rails: components["schemas"]["DashboardRailsResponseDto"];
+            importers: components["schemas"]["DashboardImportersResponseDto"];
+        };
         SignupDto: {
             /** @example João Silva */
             name: string;
@@ -2548,9 +3374,25 @@ export interface components {
             email: string;
             /** @example senha_segura_123 */
             password: string;
+            /**
+             * @description Lembrar de mim. true → refresh token de 7 dias; ausente/false → 12 horas.
+             * @default false
+             * @example true
+             */
+            rememberMe: boolean;
         };
         RefreshDto: {
             refreshToken: string;
+        };
+        ForgotPasswordDto: {
+            /** @example joao@empresa.com */
+            email: string;
+        };
+        ResetPasswordDto: {
+            /** @description Token recebido por e-mail (query param do link) */
+            token: string;
+            /** @example nova_senha_segura_123 */
+            newPassword: string;
         };
         HedgeDto: {
             /**
@@ -2643,8 +3485,481 @@ export interface components {
             /** @example Pagamento Bravachain */
             descricao: string;
         };
+        PixQrCodeResponseDto: {
+            /** @example b1f2c3d4-... */
+            txid: string;
+            /** @example 10 */
+            valor: number;
+            /** @example Depósito */
+            descricao: string;
+            /** @example 00020126580014br.gov.bcb.pix... */
+            pixCopiaECola: string;
+            /** @example 2026-10-15T13:00:00.000Z */
+            expiresAt: string;
+            /** @example PENDING */
+            status: string;
+            /** @description Preview da conversão BRL→stablecoin (null se o feed estiver indisponível). */
+            previsaoConversao?: Record<string, never> | null;
+            /**
+             * @description Líquido estimado (BRL) a partir da quote da Avenia. null se a quote não trouxer.
+             * @example 9.89
+             */
+            estimatedNetAmount: number | null;
+            /**
+             * @description Tarifa estimada (BRL) a partir da quote da Avenia. null se a quote não trouxer.
+             * @example 0.11
+             */
+            estimatedFee: number | null;
+        };
+        PixStatusResponseDto: {
+            /** @example b1f2c3d4-... */
+            txid: string;
+            /** @example COMPLETED */
+            status: string;
+            /**
+             * @description Valor atual da transação (líquido após completar).
+             * @example 9.89
+             */
+            valor: number;
+            /** Format: date-time */
+            atualizadoEm: string;
+            /** @example avenia */
+            provider: string;
+            /**
+             * @description Bruto solicitado (BRL). null enquanto PENDING.
+             * @example 10
+             */
+            requestedAmount: number | null;
+            /**
+             * @description Líquido creditado (BRL). null enquanto PENDING.
+             * @example 9.89
+             */
+            creditedAmount: number | null;
+            /**
+             * @description Tarifa (BRL) = requestedAmount - creditedAmount. null enquanto PENDING.
+             * @example 0.11
+             */
+            feeBrl: number | null;
+        };
+        DedicatedAccountDto: {
+            /**
+             * @example USD
+             * @enum {string}
+             */
+            currency: "USD" | "EUR";
+            /** @example Community Federal Savings Bank */
+            bankName?: string;
+            /** @example Bravachain LTDA */
+            beneficiaryName?: string;
+            /** @example 1234567890 */
+            accountNumber?: string;
+            /** @example 084106768 */
+            routingNumber?: string;
+            /** @example DE89370400440532013000 */
+            iban?: string;
+            /** @example CMFGUS33 */
+            swift?: string;
+            /** @example BRAVA-REF-001 */
+            reference?: string;
+            /** @example 2026-09-27T00:00:00.000Z */
+            confirmedAt?: string;
+            /**
+             * @description Tipo da conta bancária: CHECKING ou SAVINGS.
+             * @example CHECKING
+             * @enum {string}
+             */
+            accountType?: "CHECKING" | "SAVINGS";
+            /**
+             * @description Endereço do banco.
+             * @example 123 Main St, New York, NY 10001, USA
+             */
+            bankAddress?: string;
+            /**
+             * @description Endereço do beneficiário/titular da conta.
+             * @example Av. Paulista, 1000, São Paulo, SP, Brasil
+             */
+            beneficiaryAddress?: string;
+            /**
+             * @description Trilho(s) de transferência suportado(s), ex.: "ACH / Wire" (USD) ou "SEPA" (EUR).
+             * @example ACH / Wire
+             */
+            paymentRail?: string;
+        };
+        ReceiveAccountsResponseDto: {
+            /** @description Contas dedicadas registradas. Vazio quando nenhuma foi provisionada ainda. */
+            accounts: components["schemas"]["DedicatedAccountDto"][];
+            /**
+             * @description Moedas sem conta dedicada registrada.
+             * @example [
+             *       "USD",
+             *       "EUR"
+             *     ]
+             */
+            pendingCurrencies: ("USD" | "EUR")[];
+        };
         SavePixKeyDto: Record<string, never>;
-        RequestPaymentDto: Record<string, never>;
+        PurposeCodeStatusDto: {
+            /**
+             * @description Estado derivado (ACAM): AWAITING = aguarda o código; INFORMED = já informado à Avenia; NOT_APPLICABLE = recebimento sem exigência de código.
+             * @example AWAITING
+             * @enum {string}
+             */
+            status: "AWAITING" | "INFORMED" | "NOT_APPLICABLE";
+            /**
+             * @description Código de finalidade informado pelo cliente (presente só quando INFORMED).
+             * @example 12029
+             */
+            code: string | null;
+            /**
+             * @description Descrição do código obtida do catálogo público da Avenia (presente quando disponível).
+             * @example Operações back to back
+             */
+            description: string | null;
+            /**
+             * @example UP_TO_50K
+             * @enum {string|null}
+             */
+            band: "UP_TO_50K" | "ABOVE_50K" | null;
+            /**
+             * Format: date-time
+             * @description Quando o cliente informou o código (presente só quando INFORMED).
+             */
+            informedAt: string | null;
+        };
+        ReceivePurposeCodeItemDto: {
+            /** @example avenia-ticket-uuid */
+            ticketId: string;
+            /** @example USD */
+            currency: string | null;
+            /**
+             * @description Valor em USD que determinou a faixa (pela Avenia).
+             * @example 1000
+             */
+            usdAmount: number | null;
+            /** Format: date-time */
+            createdAt: string;
+            purposeCode: components["schemas"]["PurposeCodeStatusDto"];
+        };
+        ReceivePurposeCodeListResponseDto: {
+            items: components["schemas"]["ReceivePurposeCodeItemDto"][];
+            pagination: components["schemas"]["ReceiveListPaginationDto"];
+        };
+        ReceiveListItemDto: {
+            /**
+             * @description InboundRemittance.id
+             * @example ckxyz...
+             */
+            id: string;
+            /**
+             * @description Provider (Avenia) ticket id
+             * @example avenia-ticket-uuid
+             */
+            ticketId: string;
+            /**
+             * @example USD_WIRE
+             * @enum {string}
+             */
+            method: "USD_WIRE" | "USD_ACH" | "USDT_TRON" | "USDT_EVM" | "USDC_EVM" | "USDC_TRON" | "EUR_SEPA";
+            /** @example PENDING_DEPOSIT */
+            status: string;
+            /**
+             * @description Input amount in `currency`
+             * @example 1000
+             */
+            amount: number;
+            /** @example USD */
+            currency: string;
+            /**
+             * @description Expected BRL output when known (absent for two-hop before hop 2).
+             * @example 5100
+             */
+            estimatedBrl?: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            shareTokenExpiresAt: string;
+            /** @description ACAM (API 25): sempre presente; retorna status NOT_APPLICABLE com demais campos null quando não há linha em TicketPurposeCodePending. */
+            purposeCode: components["schemas"]["PurposeCodeStatusDto"];
+        };
+        ReceiveListPaginationDto: {
+            /** @example 1 */
+            page: number;
+            /**
+             * @description Itens por página (máx. 100).
+             * @example 20
+             */
+            limit: number;
+            /** @example 42 */
+            total: number;
+            /** @example 3 */
+            totalPages: number;
+        };
+        WireInboundDepositInstructionsDto: {
+            /** @example Lead Bank */
+            bankName?: string;
+            /** @example 084106768 */
+            routingNumber?: string;
+            /** @example 9800123456 */
+            accountNumber?: string;
+            /** @example LEADUS33 */
+            swift?: string;
+            /** @example DE89370400440532013000 */
+            iban?: string;
+            /** @example AVENIA-REF-XYZ */
+            reference?: string;
+            /** @example Avenia Financial Services */
+            beneficiaryName?: string;
+            /** @example AVENIA-REF-XYZ */
+            depositMessage?: string;
+            /**
+             * @description On-chain network (crypto rails)
+             * @example TRON
+             */
+            chain?: string;
+            /**
+             * @description Deposit address (crypto rails)
+             * @example TXYZ...addr
+             */
+            address?: string;
+            /** @example memo-123 */
+            memo?: string;
+            /** @description Raw fallback payload when Avenia changes field names */
+            raw?: Record<string, never>;
+        };
+        WireInboundFeeBreakdownDto: {
+            /** @example 5100.00 */
+            grossBrl: string;
+            /** @example 103.02 */
+            percentChargeBrl: string;
+            /** @example 51.00 */
+            fixedChargeBrl: string;
+            /** @example 154.02 */
+            totalChargeBrl: string;
+            /** @example 4945.98 */
+            netEstimateBrl: string;
+            /**
+             * @description Taxa final na liquidação
+             * @example 4.9460
+             */
+            effectiveRate: string;
+        };
+        ReceiveListResponseDto: {
+            remittances: components["schemas"]["ReceiveListItemDto"][];
+            pagination: components["schemas"]["ReceiveListPaginationDto"];
+            /** @example USD */
+            inputCurrency: string;
+            depositInstructions: components["schemas"]["WireInboundDepositInstructionsDto"];
+            /** @example 5100 */
+            estimatedBrl?: number;
+            /** Format: date-time */
+            expiresAt?: string;
+            /** @example 0.025 */
+            markupFloatingFee: number;
+            /** @example 2.5 */
+            totalFeePercent: number;
+            /** @example share-uuid-abc */
+            shareToken: string;
+            /** Format: date-time */
+            shareTokenExpiresAt: string;
+            feeBreakdown?: components["schemas"]["WireInboundFeeBreakdownDto"];
+        };
+        ReceivePurposeCodePendingItemDto: {
+            /** @example avenia-ticket-uuid */
+            ticketId: string;
+            /** @example USD */
+            currency?: Record<string, never>;
+            /**
+             * @example UP_TO_50K
+             * @enum {string}
+             */
+            purposeCodeBand?: "UP_TO_50K" | "ABOVE_50K";
+            /**
+             * @description Valor em USD que determinou a faixa (pela Avenia).
+             * @example 1000
+             */
+            usdAmount?: Record<string, never>;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        RequestPaymentDto: {
+            /**
+             * @description Código de finalidade (ACAM) escolhido pelo cliente para a perna internacional. Opcional; obrigatório na Avenia a partir de 2026-11-15 para USD/EUR.
+             * @example 12029
+             */
+            purposeCode?: string;
+        };
+        RequestPaymentResponseDto: {
+            /** @example avenia-ticket-uuid */
+            ticketId: string;
+            /**
+             * @example USD_WIRE
+             * @enum {string}
+             */
+            method: "USD_WIRE" | "USD_ACH" | "USDT_TRON" | "USDT_EVM" | "USDC_EVM" | "USDC_TRON" | "EUR_SEPA";
+            /** @example PENDING_DEPOSIT */
+            status: string;
+            /**
+             * @description Input amount in `currency`
+             * @example 1000
+             */
+            amount: number;
+            /** @example USD */
+            currency: string;
+            /**
+             * @description Expected BRL output when known (absent for two-hop before hop 2).
+             * @example 5100
+             */
+            estimatedBrl?: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            shareTokenExpiresAt: string;
+        };
+        ReceiveQuotePreviewDto: {
+            /**
+             * @example USD_WIRE
+             * @enum {string}
+             */
+            method: "USD_WIRE" | "USD_ACH" | "USDT_TRON" | "USDT_EVM" | "USDC_EVM" | "USDC_TRON" | "EUR_SEPA";
+            /**
+             * @description Valor da operação na moeda de entrada.
+             * @example 1000
+             */
+            amount: number;
+        };
+        ReceiveQuotePreviewResponseDto: {
+            /**
+             * @example USD_WIRE
+             * @enum {string}
+             */
+            method: "USD_WIRE" | "USD_ACH" | "USDT_TRON" | "USDT_EVM" | "USDC_EVM" | "USDC_TRON" | "EUR_SEPA";
+            /** @example USD */
+            inputCurrency: string;
+            /**
+             * @description Faixa de valor (ACAM) que a Avenia calculou. Use-a para filtrar GET /v1/purpose-codes?band=. Ausente em perna doméstica.
+             * @example UP_TO_50K
+             * @enum {string}
+             */
+            purposeCodeBand?: "UP_TO_50K" | "ABOVE_50K";
+            /**
+             * @description Valor em USD que determinou a faixa (pela Avenia).
+             * @example 1000
+             */
+            usdAmount?: number;
+            /**
+             * @description Estimativa em BRL quando o corredor a fecha (ausente no fluxo em dois hops).
+             * @example 5100
+             */
+            estimatedBrl?: number;
+            /** Format: date-time */
+            expiresAt?: string;
+        };
+        WireInboundStatusResponseDto: {
+            /** @example avenia-ticket-uuid */
+            ticketId: string;
+            /**
+             * @example USD_WIRE
+             * @enum {string}
+             */
+            method: "USD_WIRE" | "USD_ACH" | "USDT_TRON" | "USDT_EVM" | "USDC_EVM" | "USDC_TRON" | "EUR_SEPA";
+            /** @example DEPOSIT_CONFIRMED */
+            status: string;
+            depositInstructions: components["schemas"]["WireInboundDepositInstructionsDto"];
+            /** @example 5100 */
+            estimatedBrl?: number;
+            /** @example PROCESSING */
+            providerStatus?: string;
+            /** @description ACAM (API 25): sempre presente; retorna status NOT_APPLICABLE com demais campos null quando não há linha em TicketPurposeCodePending. */
+            purposeCode: components["schemas"]["PurposeCodeStatusDto"];
+        };
+        PaymentInstructionsBankDetailsDto: {
+            /** @example Lead Bank */
+            bankName: string;
+            /**
+             * @description USD_WIRE / USD_ACH
+             * @example 084106768
+             */
+            routingNumber?: string;
+            /**
+             * @description USD_WIRE / USD_ACH
+             * @example 9800123456
+             */
+            accountNumber?: string;
+            /**
+             * @description USD_WIRE / USD_ACH
+             * @example LEADUS33
+             */
+            swiftCode?: string;
+            /**
+             * @description EUR_SEPA
+             * @example DE89370400440532013000
+             */
+            iban?: string;
+            /**
+             * @description EUR_SEPA
+             * @example MODRGB2L
+             */
+            bic?: string;
+            /** @example Avenia Financial Services */
+            beneficiaryName: string;
+            /** @example AVENIA-REF-XYZ */
+            wireMemo: string;
+        };
+        PaymentInstructionsResponseDto: {
+            /**
+             * @example BANK_TRANSFER
+             * @enum {string}
+             */
+            type: "CRYPTO" | "BANK_TRANSFER";
+            /**
+             * @example USD_WIRE
+             * @enum {string}
+             */
+            method: "USD_WIRE" | "USD_ACH" | "USDT_TRON" | "USDT_EVM" | "USDC_EVM" | "USDC_TRON" | "EUR_SEPA";
+            /**
+             * @description Bank-transfer rails only
+             * @example Wire Transfer (SWIFT/FEDWIRE)
+             */
+            methodLabel?: string;
+            /** @example avenia-ticket-uuid */
+            ticketId: string;
+            /** @example 1000 */
+            amount: number;
+            /** @example USD */
+            currency: string;
+            /** @description Bank-transfer rails only */
+            bankDetails?: components["schemas"]["PaymentInstructionsBankDetailsDto"];
+            /**
+             * @description Crypto rails only
+             * @example TRON
+             */
+            network?: string;
+            /**
+             * @description Crypto rails only
+             * @example TXYZ...addr
+             */
+            depositAddress?: string;
+            /**
+             * @description Crypto rails only
+             * @example null
+             */
+            memo?: string | null;
+            instructions: string[];
+            /** @example null */
+            warning: string | null;
+            /**
+             * @description USD_WIRE / USD_ACH only
+             * @example Within a few hours
+             */
+            settlementTime?: string;
+        };
+        InformPurposeCodeDto: {
+            /**
+             * @description Código de finalidade (ACAM) escolhido pelo cliente, obtido em GET /v1/purpose-codes. A Avenia valida o código; a Bravachain apenas repassa.
+             * @example 12029
+             */
+            purposeCode: string;
+        };
         WixLeadDto: {
             /** @example João Silva */
             name: string;
@@ -2666,6 +3981,140 @@ export interface components {
         };
         CreateAlertDto: Record<string, never>;
         UpdateAlertDto: Record<string, never>;
+        ReceiptListSummaryDto: {
+            /**
+             * @description Decimal as string
+             * @example 15300.00
+             */
+            totalWithdrawn30d: string;
+            /** @example 3 */
+            withdrawalCount30d: number;
+        };
+        ReceiptListItemDto: {
+            /** @example ckxyz... */
+            id: string;
+            /** @example BRV-20261011-0001 */
+            protocol: string;
+            /**
+             * @description Decimal as string
+             * @example 5100.00
+             */
+            amountBrl: string;
+            /** @example 12.345.678/0001-90 */
+            pixKey: string;
+            bankName: string | null;
+            /** Format: date-time */
+            pixSentAt: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        ReceiptListPaginationDto: {
+            /** @example 1 */
+            page: number;
+            /** @example 20 */
+            limit: number;
+            /** @example 42 */
+            total: number;
+            /** @example 3 */
+            totalPages: number;
+        };
+        ReceiptListResponseDto: {
+            summary: components["schemas"]["ReceiptListSummaryDto"];
+            receipts: components["schemas"]["ReceiptListItemDto"][];
+            pagination: components["schemas"]["ReceiptListPaginationDto"];
+        };
+        ReceiptOriginDto: {
+            payerName: string | null;
+            payerCountry: string | null;
+            /**
+             * @description Decimal as string. Present for USD origins.
+             * @example 1000.00
+             */
+            amountUsd: string | null;
+            /**
+             * @description Decimal as string. Present for EUR origins.
+             * @example 1000.00
+             */
+            amountEur: string | null;
+            /** @example USD */
+            foreignCurrency: string;
+            /** @example USD_WIRE */
+            paymentRail: string;
+            /** @example Lead Bank */
+            bankName: string;
+            /** @example AVENIA-REF-XYZ */
+            wireReference: string;
+            /** Format: date-time */
+            detectedAt: string;
+        };
+        ReceiptConversionDto: {
+            /**
+             * @description Decimal as string
+             * @example 5.1000
+             */
+            rateApplied: string;
+            /**
+             * @description Decimal as string
+             * @example 5100.00
+             */
+            grossAmountBrl: string;
+            /**
+             * @description Decimal as string; null when fee was not recorded (legacy withdrawals).
+             * @example 2.00
+             */
+            feeBrl: string | null;
+            /**
+             * @description Decimal as string
+             * @example 5098.00
+             */
+            netAmountBrl: string;
+            /** @example true */
+            feeRecorded: boolean;
+        };
+        ReceiptDestinationDto: {
+            companyName: string | null;
+            cnpj: string | null;
+            /** @example 12.345.678/0001-90 */
+            pixKey: string;
+            /** @example CPF_CNPJ */
+            pixKeyType: string;
+            bankName: string | null;
+            /** Format: date-time */
+            pixSentAt: string;
+        };
+        ReceiptFiscalDto: {
+            /** @example Exportação de bens · ACC/ACE */
+            operationNature: string;
+            /**
+             * @description Decimal as string
+             * @example 0
+             */
+            iofAmount: string;
+            /** @example Isento — exportação de bens */
+            iofNote: string;
+            /** @example 00.000.000/0001-00 */
+            bravachainCnpj: string;
+        };
+        ReceiptResponseDto: {
+            /** @example BRV-20261011-0001 */
+            protocol: string;
+            /** @example COMPLETED */
+            status: string;
+            origin: components["schemas"]["ReceiptOriginDto"] | null;
+            conversion: components["schemas"]["ReceiptConversionDto"];
+            destination: components["schemas"]["ReceiptDestinationDto"];
+            fiscal: components["schemas"]["ReceiptFiscalDto"];
+            /** Format: date-time */
+            issuedAt: string;
+            /** @example ACME Exportadora LTDA */
+            exporterName: string;
+        };
+        ReceiptSendEmailResponseDto: {
+            /** @example true */
+            sent: boolean;
+            /** @example contador@empresa.com */
+            recipientEmail: string;
+        };
         SendReportDto: {
             /** @example 2026-04 */
             period: string;
@@ -2680,7 +4129,322 @@ export interface components {
             /** @example João Silva */
             name?: string;
         };
-        SubmitKycDto: Record<string, never>;
+        RatesEstimateReferenceDto: {
+            /** @example USD/BRL */
+            pair: string;
+            /** @example 5.20 */
+            rate: string;
+            /** @example avenia_indicative */
+            source: string;
+            /** Format: date-time */
+            asOf: string;
+            /** @example true */
+            estimated: boolean;
+        };
+        RatesEstimateLineDto: {
+            /** @enum {string} */
+            code: "GROSS_BRL" | "AVENIA_FEE" | "AVENIA_RAIL_FEE" | "BRAVACHAIN_COMMISSION" | "NET_BRL";
+            /** @example 5200.00 */
+            amountBrl: string;
+            /** @example 0.48 */
+            percent?: string;
+            /** @example 10.00 */
+            amountForeign?: string;
+            /** @example true */
+            estimated?: boolean;
+        };
+        RatesEstimateResponseDto: {
+            /** @example true */
+            indicative: boolean;
+            /** @example RECEIVE */
+            direction: string;
+            /** @example USD */
+            currency: string;
+            /** @example WIRE */
+            rail: string;
+            /** @example 1000.00 */
+            inputAmount: string;
+            /** Format: date-time */
+            generatedAt: string;
+            /** Format: date-time */
+            expiresAt: string;
+            reference: components["schemas"]["RatesEstimateReferenceDto"];
+            lines: components["schemas"]["RatesEstimateLineDto"][];
+        };
+        RatesEstimateErrorResponseDto: {
+            /** @enum {string} */
+            code: "INVALID_PARAMETER" | "DIRECTION_NOT_AVAILABLE" | "RAIL_NOT_SUPPORTED" | "AMOUNT_BELOW_FIXED_FEES" | "RATE_SOURCE_UNAVAILABLE";
+            /** @example Combinação de moeda e trilho não suportada. */
+            message: string;
+        };
+        StatementDetailResponseDto: {
+            /**
+             * @description LedgerEntry id
+             * @example ckxyz...
+             */
+            id: string;
+            /**
+             * @description Direction class: CREDIT→INBOUND, DEBIT→WITHDRAWAL
+             * @enum {string}
+             */
+            type: "INBOUND" | "WITHDRAWAL";
+            /**
+             * @example WIRE_IN
+             * @enum {string}
+             */
+            kind: "WIRE_IN" | "PIX_DEPOSIT" | "PIX_WITHDRAWAL" | "REFUND" | "ADJUSTMENT" | "OTHER";
+            /**
+             * @description Coarse bucket driving the summary totals
+             * @example DEPOSIT
+             * @enum {string}
+             */
+            category: "DEPOSIT" | "WITHDRAWAL" | "REVERSAL" | "ADJUSTMENT";
+            /**
+             * @description Never empty; a settled/posted movement is COMPLETED. EM_ANALISE marks a wire held by the credit guard (no ledger credit yet, amountBrl 0, never in "Recebido").
+             * @example COMPLETED
+             * @enum {string}
+             */
+            status: "COMPLETED" | "PROCESSING" | "PENDING" | "FAILED" | "EM_ANALISE";
+            /**
+             * @description Withdrawal debit that was reversed (failed + estornado); excluded from "Sacado"
+             * @example false
+             */
+            reversed: boolean;
+            /**
+             * @description Links a withdrawal debit and its estorno (same withdrawal id)
+             * @example wd-123
+             */
+            linkedWithdrawalId: string | null;
+            /** @example Wire recebido */
+            label: string;
+            /** @enum {string} */
+            direction: "CREDIT" | "DEBIT";
+            /** @example Wire recebido */
+            description: string;
+            /**
+             * @description Real ledger amount of this entry
+             * @example 114
+             */
+            amountBrl: number;
+            /**
+             * @description Running balance after this entry (LedgerEntry.balanceAfter)
+             * @example 4.5
+             */
+            balanceAfter: number;
+            /**
+             * @description Alias of balanceAfter (backward compat)
+             * @example 4.5
+             */
+            runningBalance: number;
+            /** @example 1000 */
+            amountForeign: number | null;
+            /** @example USD */
+            foreignCurrency: string | null;
+            /**
+             * @description WIRE_IN only: credited BRL / foreign input (effective net rate)
+             * @example 5.1
+             */
+            rateApplied: number | null;
+            /** @example 2 */
+            feeBrl: number | null;
+            /** @example 5100 */
+            grossBrl: number | null;
+            /** @example 4998 */
+            netAmountBrl: number | null;
+            /** @example fx-ticket:abc */
+            reference: string | null;
+            /** @example exporter@pix.com */
+            counterparty: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** @example BRV-20261011-0001 */
+            internalId: string;
+            /** @description Enrichment source row (InboundRemittance / PixWithdrawal) or transaction metadata. */
+            source?: Record<string, never> | null;
+        };
+        StatementSummaryDto: {
+            /**
+             * @description Ledger balance just before the period
+             * @example 0
+             */
+            openingBalance: number;
+            /**
+             * @description Ledger balance at the end of the period
+             * @example 4.5
+             */
+            closingBalance: number;
+            /**
+             * @description "Recebido" = Σ of DEPOSIT credits (wire + PIX deposit)
+             * @example 15300
+             */
+            totalInbound: number;
+            /**
+             * @description "Sacado" = Σ of WITHDRAWAL debits that were NOT reversed (failed + estornado excluded)
+             * @example 4998
+             */
+            totalWithdrawn: number;
+            /**
+             * @description Net (signed) of REVERSAL + ADJUSTMENT rows and reversed withdrawal pairs. Reconciliation: openingBalance + totalInbound − totalWithdrawn + ajustesEEstornos = closingBalance
+             * @example -109.99
+             */
+            ajustesEEstornos: number;
+            /**
+             * @description Net rate received, weighted by foreign input, over CONFIRMED-delivered wires only; null when no confirmed delivered value (UI: "—"). Never from expectedOutput/expectedInput of undelivered rows.
+             * @example 5.1
+             */
+            averageRate: number | null;
+            /** @example Taxa média recebida (líquida de tarifas) */
+            averageRateLabel: string;
+            /** Format: date-time */
+            periodStart: string;
+            /** Format: date-time */
+            periodEnd: string;
+        };
+        StatementRowDto: {
+            /**
+             * @description LedgerEntry id
+             * @example ckxyz...
+             */
+            id: string;
+            /**
+             * @description Direction class: CREDIT→INBOUND, DEBIT→WITHDRAWAL
+             * @enum {string}
+             */
+            type: "INBOUND" | "WITHDRAWAL";
+            /**
+             * @example WIRE_IN
+             * @enum {string}
+             */
+            kind: "WIRE_IN" | "PIX_DEPOSIT" | "PIX_WITHDRAWAL" | "REFUND" | "ADJUSTMENT" | "OTHER";
+            /**
+             * @description Coarse bucket driving the summary totals
+             * @example DEPOSIT
+             * @enum {string}
+             */
+            category: "DEPOSIT" | "WITHDRAWAL" | "REVERSAL" | "ADJUSTMENT";
+            /**
+             * @description Never empty; a settled/posted movement is COMPLETED. EM_ANALISE marks a wire held by the credit guard (no ledger credit yet, amountBrl 0, never in "Recebido").
+             * @example COMPLETED
+             * @enum {string}
+             */
+            status: "COMPLETED" | "PROCESSING" | "PENDING" | "FAILED" | "EM_ANALISE";
+            /**
+             * @description Withdrawal debit that was reversed (failed + estornado); excluded from "Sacado"
+             * @example false
+             */
+            reversed: boolean;
+            /**
+             * @description Links a withdrawal debit and its estorno (same withdrawal id)
+             * @example wd-123
+             */
+            linkedWithdrawalId: string | null;
+            /** @example Wire recebido */
+            label: string;
+            /** @enum {string} */
+            direction: "CREDIT" | "DEBIT";
+            /** @example Wire recebido */
+            description: string;
+            /**
+             * @description Real ledger amount of this entry
+             * @example 114
+             */
+            amountBrl: number;
+            /**
+             * @description Running balance after this entry (LedgerEntry.balanceAfter)
+             * @example 4.5
+             */
+            balanceAfter: number;
+            /**
+             * @description Alias of balanceAfter (backward compat)
+             * @example 4.5
+             */
+            runningBalance: number;
+            /** @example 1000 */
+            amountForeign: number | null;
+            /** @example USD */
+            foreignCurrency: string | null;
+            /**
+             * @description WIRE_IN only: credited BRL / foreign input (effective net rate)
+             * @example 5.1
+             */
+            rateApplied: number | null;
+            /** @example 2 */
+            feeBrl: number | null;
+            /** @example 5100 */
+            grossBrl: number | null;
+            /** @example 4998 */
+            netAmountBrl: number | null;
+            /** @example fx-ticket:abc */
+            reference: string | null;
+            /** @example exporter@pix.com */
+            counterparty: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** @example BRV-20261011-0001 */
+            internalId: string;
+        };
+        StatementPaginationDto: {
+            /** @example 1 */
+            page: number;
+            /** @example 20 */
+            limit: number;
+            /** @example 42 */
+            total: number;
+            /** @example 3 */
+            totalPages: number;
+        };
+        StatementResponseDto: {
+            summary: components["schemas"]["StatementSummaryDto"];
+            transactions: components["schemas"]["StatementRowDto"][];
+            pagination: components["schemas"]["StatementPaginationDto"];
+        };
+        LimitModalityDto: {
+            /**
+             * @description Limite máximo; null quando a Avenia não informa.
+             * @example 6000000
+             */
+            max: number | null;
+            /**
+             * @description Usado; null quando ausente.
+             * @example 400
+             */
+            used: number | null;
+            /**
+             * @description available = max − used (≥ 0); null quando max ausente.
+             * @example 5999600
+             */
+            available: number | null;
+        };
+        LimitCurrencyDto: {
+            /**
+             * @description Moeda do limite; "*" é o limite global.
+             * @example *
+             */
+            currency: string;
+            fiatIn: components["schemas"]["LimitModalityDto"];
+            fiatOut: components["schemas"]["LimitModalityDto"];
+            chainIn: components["schemas"]["LimitModalityDto"];
+            chainOut: components["schemas"]["LimitModalityDto"];
+        };
+        AveniaLimitsDto: {
+            /** @example false */
+            blocked: boolean;
+            byCurrency: components["schemas"]["LimitCurrencyDto"][];
+        };
+        LimitsResponseDto: {
+            /** @description Limites da subconta Avenia; null quando a Avenia está indisponível ou não há subconta (ver aveniaReason). */
+            avenia: components["schemas"]["AveniaLimitsDto"] | null;
+            /**
+             * @description Motivo quando avenia é null (ex.: sem subconta, provedor indisponível). null quando avenia está presente.
+             * @example null
+             */
+            aveniaReason: string | null;
+            /**
+             * @description Removido: a Bravachain não define nem aplica limites próprios de saque — sempre null, mantido só por compatibilidade de contrato com clientes existentes.
+             * @example null
+             */
+            pixWithdrawal: null | null;
+        };
         RequestPixWithdrawalDto: {
             /**
              * @description Valor em BRLA a sacar
@@ -2705,23 +4469,75 @@ export interface components {
              */
             amountBrla: number;
             /**
-             * @description Tipo de chave PIX (opcional; pode afetar a tarifa)
+             * @description Tipo de chave PIX do destino (opcional; não altera a tarifa)
              * @enum {string}
              */
             pixKeyType?: "CPF_CNPJ" | "EMAIL" | "PHONE" | "RANDOM";
         };
-        PixWithdrawalPreviewResponseDto: {
-            /** @description Valor solicitado (BRLA) */
-            amountBrla: number;
-            /** @description Tarifa em BRL */
-            feeBrl: number;
-            /** @description Valor líquido que o beneficiário recebe em BRL */
-            netAmountBrl: number;
+        PreviewPixWithdrawalResponseDto: {
             /**
-             * @description Moeda do líquido
-             * @example BRL
+             * @description Valor bruto solicitado (debitado)
+             * @example 100
              */
+            amountBrla: number;
+            /**
+             * @description Tarifa PIX da Avenia em BRL (bruto − líquido). null quando a cotação não retornou um líquido válido.
+             * @example 0.1
+             */
+            feeBrl: number | null;
+            /**
+             * @description Valor líquido que o cliente recebe via PIX. null quando indisponível.
+             * @example 99.9
+             */
+            netAmountBrl: number | null;
+            /** @example BRL */
             currency: string;
+        };
+        SubmitKycDto: Record<string, never>;
+        UpsertReviewDto: Record<string, never>;
+        ReplaceOwnersDto: Record<string, never>;
+        CreateOwnerDto: Record<string, never>;
+        UpdateOwnerDto: Record<string, never>;
+        DeleteOwnerDto: Record<string, never>;
+        ChangeRoleDto: Record<string, never>;
+        RevenueSweepTotalsDto: {
+            /** @example 15300 */
+            grossBrl: number;
+            /** @example 120 */
+            aveniaFeeBrl: number;
+            /** @example 306 */
+            bravachainRevenueBrl: number;
+            /**
+             * @description Já repassado (RevenueSweep SUBMITTED+COMPLETED).
+             * @example 0
+             */
+            sweptBrl: number;
+            /**
+             * @description Receita elegível ainda não repassada.
+             * @example 306
+             */
+            pendingBrl: number;
+            /**
+             * @description Excedente de custódia (BRLA − obrigações).
+             * @example 306
+             */
+            custodyExcessBrl: number;
+        };
+        RevenueSweepReportDto: {
+            /**
+             * @example off
+             * @enum {string}
+             */
+            mode: "off" | "dry_run";
+            /** Format: date-time */
+            generatedAt: string;
+            /** @example 12 */
+            subAccountCount: number;
+            totals: components["schemas"]["RevenueSweepTotalsDto"];
+            /** @description Alertas: solvency_violated | balance_unavailable | sweep_stuck. */
+            alerts: Record<string, never>[];
+            /** @description Por subconta: saldos, receita acumulada/elegível, provisões, saques em andamento, excedente de custódia, solvência, remessas; em dry_run inclui wouldSweepBrl. */
+            subAccounts: Record<string, never>[];
         };
     };
     responses: never;
@@ -2735,31 +4551,106 @@ export type SchemaCreateDepositDto = components['schemas']['CreateDepositDto'];
 export type SchemaCreateWithdrawDto = components['schemas']['CreateWithdrawDto'];
 export type SchemaCreateTransactionDto = components['schemas']['CreateTransactionDto'];
 export type SchemaAuthRefreshDto = components['schemas']['AuthRefreshDto'];
+export type SchemaConfirmEnrollDto = components['schemas']['ConfirmEnrollDto'];
+export type SchemaVerifyMfaDto = components['schemas']['VerifyMfaDto'];
+export type SchemaRegenerateCodesDto = components['schemas']['RegenerateCodesDto'];
+export type SchemaResetMfaDto = components['schemas']['ResetMfaDto'];
 export type SchemaQuoteParams = components['schemas']['QuoteParams'];
 export type SchemaTicketDto = components['schemas']['TicketDto'];
+export type SchemaResolveTreasuryAlertDto = components['schemas']['ResolveTreasuryAlertDto'];
 export type SchemaCompanyDataDto = components['schemas']['CompanyDataDto'];
+export type SchemaCompanyProfileResponseDto = components['schemas']['CompanyProfileResponseDto'];
 export type SchemaCreateImporterDto = components['schemas']['CreateImporterDto'];
 export type SchemaUpdateImporterDto = components['schemas']['UpdateImporterDto'];
 export type SchemaCreateChargeForImporterDto = components['schemas']['CreateChargeForImporterDto'];
+export type SchemaDashboardPeriodDto = components['schemas']['DashboardPeriodDto'];
+export type SchemaDashboardTpvDto = components['schemas']['DashboardTpvDto'];
+export type SchemaDashboardBrlConvertedDto = components['schemas']['DashboardBrlConvertedDto'];
+export type SchemaDashboardAvgRateDto = components['schemas']['DashboardAvgRateDto'];
+export type SchemaDashboardRevenueDto = components['schemas']['DashboardRevenueDto'];
+export type SchemaDashboardWithdrawalsDto = components['schemas']['DashboardWithdrawalsDto'];
+export type SchemaDashboardSummaryResponseDto = components['schemas']['DashboardSummaryResponseDto'];
+export type SchemaDashboardTpvPointDto = components['schemas']['DashboardTpvPointDto'];
+export type SchemaDashboardTpvSeriesResponseDto = components['schemas']['DashboardTpvSeriesResponseDto'];
+export type SchemaDashboardRatePointDto = components['schemas']['DashboardRatePointDto'];
+export type SchemaDashboardRateSeriesResponseDto = components['schemas']['DashboardRateSeriesResponseDto'];
+export type SchemaDashboardRailDto = components['schemas']['DashboardRailDto'];
+export type SchemaDashboardRailsResponseDto = components['schemas']['DashboardRailsResponseDto'];
+export type SchemaDashboardImporterDto = components['schemas']['DashboardImporterDto'];
+export type SchemaDashboardImportersResponseDto = components['schemas']['DashboardImportersResponseDto'];
+export type SchemaDashboardFullResponseDto = components['schemas']['DashboardFullResponseDto'];
 export type SchemaSignupDto = components['schemas']['SignupDto'];
 export type SchemaLoginDto = components['schemas']['LoginDto'];
 export type SchemaRefreshDto = components['schemas']['RefreshDto'];
+export type SchemaForgotPasswordDto = components['schemas']['ForgotPasswordDto'];
+export type SchemaResetPasswordDto = components['schemas']['ResetPasswordDto'];
 export type SchemaHedgeDto = components['schemas']['HedgeDto'];
 export type SchemaConvertStablecoinDto = components['schemas']['ConvertStablecoinDto'];
 export type SchemaInitiateTransferDto = components['schemas']['InitiateTransferDto'];
 export type SchemaPixQrCodeDto = components['schemas']['PixQrCodeDto'];
+export type SchemaPixQrCodeResponseDto = components['schemas']['PixQrCodeResponseDto'];
+export type SchemaPixStatusResponseDto = components['schemas']['PixStatusResponseDto'];
+export type SchemaDedicatedAccountDto = components['schemas']['DedicatedAccountDto'];
+export type SchemaReceiveAccountsResponseDto = components['schemas']['ReceiveAccountsResponseDto'];
 export type SchemaSavePixKeyDto = components['schemas']['SavePixKeyDto'];
+export type SchemaPurposeCodeStatusDto = components['schemas']['PurposeCodeStatusDto'];
+export type SchemaReceivePurposeCodeItemDto = components['schemas']['ReceivePurposeCodeItemDto'];
+export type SchemaReceivePurposeCodeListResponseDto = components['schemas']['ReceivePurposeCodeListResponseDto'];
+export type SchemaReceiveListItemDto = components['schemas']['ReceiveListItemDto'];
+export type SchemaReceiveListPaginationDto = components['schemas']['ReceiveListPaginationDto'];
+export type SchemaWireInboundDepositInstructionsDto = components['schemas']['WireInboundDepositInstructionsDto'];
+export type SchemaWireInboundFeeBreakdownDto = components['schemas']['WireInboundFeeBreakdownDto'];
+export type SchemaReceiveListResponseDto = components['schemas']['ReceiveListResponseDto'];
+export type SchemaReceivePurposeCodePendingItemDto = components['schemas']['ReceivePurposeCodePendingItemDto'];
 export type SchemaRequestPaymentDto = components['schemas']['RequestPaymentDto'];
+export type SchemaRequestPaymentResponseDto = components['schemas']['RequestPaymentResponseDto'];
+export type SchemaReceiveQuotePreviewDto = components['schemas']['ReceiveQuotePreviewDto'];
+export type SchemaReceiveQuotePreviewResponseDto = components['schemas']['ReceiveQuotePreviewResponseDto'];
+export type SchemaWireInboundStatusResponseDto = components['schemas']['WireInboundStatusResponseDto'];
+export type SchemaPaymentInstructionsBankDetailsDto = components['schemas']['PaymentInstructionsBankDetailsDto'];
+export type SchemaPaymentInstructionsResponseDto = components['schemas']['PaymentInstructionsResponseDto'];
+export type SchemaInformPurposeCodeDto = components['schemas']['InformPurposeCodeDto'];
 export type SchemaWixLeadDto = components['schemas']['WixLeadDto'];
 export type SchemaWixRateRequestDto = components['schemas']['WixRateRequestDto'];
 export type SchemaCreateAlertDto = components['schemas']['CreateAlertDto'];
 export type SchemaUpdateAlertDto = components['schemas']['UpdateAlertDto'];
+export type SchemaReceiptListSummaryDto = components['schemas']['ReceiptListSummaryDto'];
+export type SchemaReceiptListItemDto = components['schemas']['ReceiptListItemDto'];
+export type SchemaReceiptListPaginationDto = components['schemas']['ReceiptListPaginationDto'];
+export type SchemaReceiptListResponseDto = components['schemas']['ReceiptListResponseDto'];
+export type SchemaReceiptOriginDto = components['schemas']['ReceiptOriginDto'];
+export type SchemaReceiptConversionDto = components['schemas']['ReceiptConversionDto'];
+export type SchemaReceiptDestinationDto = components['schemas']['ReceiptDestinationDto'];
+export type SchemaReceiptFiscalDto = components['schemas']['ReceiptFiscalDto'];
+export type SchemaReceiptResponseDto = components['schemas']['ReceiptResponseDto'];
+export type SchemaReceiptSendEmailResponseDto = components['schemas']['ReceiptSendEmailResponseDto'];
 export type SchemaSendReportDto = components['schemas']['SendReportDto'];
 export type SchemaUpdateAccountantEmailDto = components['schemas']['UpdateAccountantEmailDto'];
-export type SchemaSubmitKycDto = components['schemas']['SubmitKycDto'];
+export type SchemaRatesEstimateReferenceDto = components['schemas']['RatesEstimateReferenceDto'];
+export type SchemaRatesEstimateLineDto = components['schemas']['RatesEstimateLineDto'];
+export type SchemaRatesEstimateResponseDto = components['schemas']['RatesEstimateResponseDto'];
+export type SchemaRatesEstimateErrorResponseDto = components['schemas']['RatesEstimateErrorResponseDto'];
+export type SchemaStatementDetailResponseDto = components['schemas']['StatementDetailResponseDto'];
+export type SchemaStatementSummaryDto = components['schemas']['StatementSummaryDto'];
+export type SchemaStatementRowDto = components['schemas']['StatementRowDto'];
+export type SchemaStatementPaginationDto = components['schemas']['StatementPaginationDto'];
+export type SchemaStatementResponseDto = components['schemas']['StatementResponseDto'];
+export type SchemaLimitModalityDto = components['schemas']['LimitModalityDto'];
+export type SchemaLimitCurrencyDto = components['schemas']['LimitCurrencyDto'];
+export type SchemaAveniaLimitsDto = components['schemas']['AveniaLimitsDto'];
+export type SchemaLimitsResponseDto = components['schemas']['LimitsResponseDto'];
 export type SchemaRequestPixWithdrawalDto = components['schemas']['RequestPixWithdrawalDto'];
 export type SchemaPreviewPixWithdrawalDto = components['schemas']['PreviewPixWithdrawalDto'];
-export type SchemaPixWithdrawalPreviewResponseDto = components['schemas']['PixWithdrawalPreviewResponseDto'];
+export type SchemaPreviewPixWithdrawalResponseDto = components['schemas']['PreviewPixWithdrawalResponseDto'];
+export type SchemaSubmitKycDto = components['schemas']['SubmitKycDto'];
+export type SchemaUpsertReviewDto = components['schemas']['UpsertReviewDto'];
+export type SchemaReplaceOwnersDto = components['schemas']['ReplaceOwnersDto'];
+export type SchemaCreateOwnerDto = components['schemas']['CreateOwnerDto'];
+export type SchemaUpdateOwnerDto = components['schemas']['UpdateOwnerDto'];
+export type SchemaDeleteOwnerDto = components['schemas']['DeleteOwnerDto'];
+export type SchemaChangeRoleDto = components['schemas']['ChangeRoleDto'];
+export type SchemaRevenueSweepTotalsDto = components['schemas']['RevenueSweepTotalsDto'];
+export type SchemaRevenueSweepReportDto = components['schemas']['RevenueSweepReportDto'];
 export type $defs = Record<string, never>;
 export interface operations {
     AppController_getHello: {
@@ -3349,6 +5240,126 @@ export interface operations {
             };
         };
     };
+    MfaController_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MfaController_enrollStart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MfaController_enrollConfirm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmEnrollDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MfaController_verify: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerifyMfaDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MfaController_regenerate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegenerateCodesDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MfaAdminController_reset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResetMfaDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     AccountController_findAll: {
         parameters: {
             query?: never;
@@ -3784,23 +5795,6 @@ export interface operations {
             };
         };
     };
-    PixController_simularPagamento: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
     PixWebhookController_pixWebhook: {
         parameters: {
             query?: never;
@@ -3989,7 +5983,7 @@ export interface operations {
             };
         };
     };
-    AveniaController_sandboxApproveKyc: {
+    AveniaController_sandboxSubmitTestDataKyc: {
         parameters: {
             query?: never;
             header?: never;
@@ -4067,6 +6061,23 @@ export interface operations {
         requestBody?: never;
         responses: {
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BalanceShadowAdminController_getReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4185,6 +6196,48 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    TreasuryController_resolveAlert: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResolveTreasuryAlertDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    OnboardingController_getCompanyProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyProfileResponseDto"];
+                };
             };
         };
     };
@@ -4432,7 +6485,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["DashboardFullResponseDto"];
+                };
             };
         };
     };
@@ -4451,7 +6506,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["DashboardSummaryResponseDto"];
+                };
             };
         };
     };
@@ -4470,7 +6527,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["DashboardTpvSeriesResponseDto"];
+                };
             };
         };
     };
@@ -4489,7 +6548,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["DashboardRateSeriesResponseDto"];
+                };
             };
         };
     };
@@ -4508,7 +6569,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["DashboardRailsResponseDto"];
+                };
             };
         };
     };
@@ -4527,7 +6590,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["DashboardImportersResponseDto"];
+                };
             };
         };
     };
@@ -4657,6 +6722,48 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PublicAuthController_forgotPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ForgotPasswordDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PublicAuthController_resetPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResetPasswordDto"];
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -4859,11 +6966,13 @@ export interface operations {
             };
         };
         responses: {
-            201: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["PixQrCodeResponseDto"];
+                };
             };
         };
     };
@@ -4882,7 +6991,28 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["PixStatusResponseDto"];
+                };
+            };
+        };
+    };
+    ReceiveController_getAccounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceiveAccountsResponseDto"];
+                };
             };
         };
     };
@@ -4941,6 +7071,103 @@ export interface operations {
             };
         };
     };
+    ReceiveController_listInbound: {
+        parameters: {
+            query?: {
+                page?: number;
+                /** @description Itens por página (máx. 100). */
+                limit?: number;
+                /** @description ACAM (API 24/25): filtra pela situação do código de finalidade (AWAITING, INFORMED ou NOT_APPLICABLE). */
+                purposeCodeStatus?: "AWAITING" | "INFORMED" | "NOT_APPLICABLE";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceiveListResponseDto"];
+                };
+            };
+            /** @description Parâmetro purposeCodeStatus inválido. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example INVALID_PURPOSE_CODE_STATUS */
+                        code: string;
+                        /** @example Parâmetro purposeCodeStatus inválido. Valores aceitos: AWAITING, INFORMED, NOT_APPLICABLE. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    ReceiveController_listPurposeCodes: {
+        parameters: {
+            query?: {
+                /** @description Filtra por AWAITING (aguardando código) ou INFORMED (já informado à Avenia). */
+                purposeCodeStatus?: "AWAITING" | "INFORMED";
+                page?: number;
+                /** @description Itens por página (máx. 100). */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceivePurposeCodeListResponseDto"];
+                };
+            };
+            /** @description Parâmetro purposeCodeStatus inválido. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example INVALID_PURPOSE_CODE_STATUS */
+                        code: string;
+                        /** @example Parâmetro purposeCodeStatus inválido. Valores aceitos: AWAITING, INFORMED. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    ReceiveController_purposeCodePending: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceivePurposeCodePendingItemDto"][];
+                };
+            };
+        };
+    };
     ReceiveController_requestPayment: {
         parameters: {
             query?: never;
@@ -4954,11 +7181,49 @@ export interface operations {
             };
         };
         responses: {
-            201: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["RequestPaymentResponseDto"];
+                };
+            };
+            /** @description Conta dedicada (USD/EUR) não disponível para recebimento. Corpo { code, message } com code: `WIRE_IN_DEDICATED_ACCOUNT_MISSING` (conta ainda não registrada) ou `WIRE_IN_DEDICATED_ACCOUNT_USE_FIXED` (conta registrada: receba direto na conta fixa). */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        code?: "WIRE_IN_DEDICATED_ACCOUNT_MISSING" | "WIRE_IN_DEDICATED_ACCOUNT_USE_FIXED";
+                        message?: string;
+                    };
+                };
+            };
+        };
+    };
+    ReceiveController_quote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReceiveQuotePreviewDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceiveQuotePreviewResponseDto"];
+                };
             };
         };
     };
@@ -4968,6 +7233,25 @@ export interface operations {
             header?: never;
             path: {
                 id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ReceiveController_renewTokenByTicketId: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticketId: string;
             };
             cookie?: never;
         };
@@ -4996,7 +7280,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["WireInboundStatusResponseDto"];
+                };
             };
         };
     };
@@ -5012,6 +7298,66 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentInstructionsResponseDto"];
+                };
+            };
+        };
+    };
+    ReceiveController_informPurposeCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticketId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InformPurposeCodeDto"];
+            };
+        };
+        responses: {
+            /** @description Código aceito pela Avenia e persistido com status INFORMED (idempotente ao repetir o mesmo código). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example avenia-ticket-uuid */
+                        ticketId: string;
+                        /**
+                         * @example INFORMED
+                         * @enum {string}
+                         */
+                        status: "INFORMED";
+                        purposeCode: components["schemas"]["PurposeCodeStatusDto"];
+                        /** @description Payload do ticket retornado pela Avenia. */
+                        ticket: Record<string, never>;
+                    };
+                };
+            };
+            /** @description Código ausente (PURPOSE_CODE_REQUIRED) ou rejeitado pela Avenia para a faixa (PURPOSE_CODE_INVALID). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Operação não encontrada ou não pertence ao usuário autenticado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Esta operação já possui um código de finalidade diferente informado (PURPOSE_CODE_CONFLICT). */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5056,6 +7402,36 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    PurposeCodesController_list: {
+        parameters: {
+            query?: {
+                /** @description Filtra o catálogo pelos códigos cuja faixa inclui o valor informado (ex.: a faixa devolvida por POST /v1/receive/quote). Ausente = catálogo completo. */
+                band?: "UP_TO_50K" | "ABOVE_50K";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        purposeCodes?: {
+                            /** @example 12029 */
+                            code?: string;
+                            group?: Record<string, never>;
+                            description?: Record<string, never>;
+                            bands?: ("UP_TO_50K" | "ABOVE_50K")[];
+                        }[];
+                    };
+                };
             };
         };
     };
@@ -5411,7 +7787,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ReceiptListResponseDto"];
+                };
             };
         };
     };
@@ -5430,7 +7808,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ReceiptResponseDto"];
+                };
             };
         };
     };
@@ -5464,11 +7844,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            201: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ReceiptSendEmailResponseDto"];
+                };
             };
         };
     };
@@ -5611,6 +7993,66 @@ export interface operations {
             };
         };
     };
+    RatesEstimateController_getEstimate: {
+        parameters: {
+            query: {
+                /** @description Direção da operação. Somente RECEIVE está disponível nesta versão. */
+                direction: "RECEIVE" | "SEND";
+                currency: "USD" | "EUR";
+                rail: "WIRE" | "ACH" | "SEPA";
+                /** @description Valor na moeda de entrada, decimal positivo em string. */
+                amount: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RatesEstimateResponseDto"];
+                };
+            };
+            /** @description Parâmetro inválido, direção indisponível ou trilho não suportado. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RatesEstimateErrorResponseDto"];
+                };
+            };
+            /** @description Endpoint desativado (flag off). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Valor não cobre as tarifas fixas do trilho. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RatesEstimateErrorResponseDto"];
+                };
+            };
+            /** @description Fonte de cotação indisponível. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RatesEstimateErrorResponseDto"];
+                };
+            };
+        };
+    };
     StatementController_export: {
         parameters: {
             query?: {
@@ -5653,7 +8095,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["StatementDetailResponseDto"];
+                };
             };
         };
     };
@@ -5670,6 +8114,115 @@ export interface operations {
             };
             header?: never;
             path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatementResponseDto"];
+                };
+            };
+        };
+    };
+    LimitsController_getLimits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LimitsResponseDto"];
+                };
+            };
+        };
+    };
+    PixWithdrawalController_listWithdrawals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PixWithdrawalController_requestWithdrawal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestPixWithdrawalDto"];
+            };
+        };
+        responses: {
+            /** @description Saque em andamento (status=PROCESSING). */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Saque aceito e em processamento (status=PENDING): o desfecho do provedor ainda não é conhecido. Consulte GET /v1/withdraw/pix/:id com o withdrawalId. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PixWithdrawalController_previewWithdrawal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreviewPixWithdrawalDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviewPixWithdrawalResponseDto"];
+                };
+            };
+        };
+    };
+    PixWithdrawalController_getStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
             cookie?: never;
         };
         requestBody?: never;
@@ -5739,9 +8292,18 @@ export interface operations {
             };
         };
     };
-    KycController_mockApprove: {
+    ComplianceClientsController_list: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Busca por razão social ou CNPJ (mín. 2 chars) */
+                q?: string;
+                reviewStatus?: "NOT_STARTED" | "IN_REVIEW" | "APPROVED" | "REJECTED";
+                risk?: "LOW" | "MEDIUM" | "HIGH";
+                /** @description true → apenas PEP (cliente ou sócio) */
+                pep?: boolean;
+                page?: number;
+                pageSize?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -5756,11 +8318,13 @@ export interface operations {
             };
         };
     };
-    KycController_approveAllMock: {
+    ComplianceReviewAdminController_get: {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                userId: string;
+            };
             cookie?: never;
         };
         requestBody?: never;
@@ -5773,33 +8337,64 @@ export interface operations {
             };
         };
     };
-    PixWithdrawalController_listWithdrawals: {
+    ComplianceReviewAdminController_upsertReview: {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
+            path: {
+                userId: string;
             };
-        };
-    };
-    PixWithdrawalController_requestWithdrawal: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["RequestPixWithdrawalDto"];
+                "application/json": components["schemas"]["UpsertReviewDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ComplianceReviewAdminController_replaceOwners: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplaceOwnersDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ComplianceReviewAdminController_addOwner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateOwnerDto"];
             };
         };
         responses: {
@@ -5811,12 +8406,61 @@ export interface operations {
             };
         };
     };
-    PixWithdrawalController_getStatus: {
+    ComplianceReviewAdminController_removeOwner: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                id: string;
+                userId: string;
+                ownerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeleteOwnerDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ComplianceReviewAdminController_updateOwner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+                ownerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateOwnerDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ComplianceReviewAdminController_revealCpf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+                ownerId: string;
             };
             cookie?: never;
         };
@@ -5830,26 +8474,87 @@ export interface operations {
             };
         };
     };
-    PixWithdrawalController_previewWithdrawal: {
+    ComplianceReviewAdminController_accessDocument: {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                userId: string;
+                documentId: string;
+            };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PreviewPixWithdrawalDto"];
-            };
-        };
+        requestBody?: never;
         responses: {
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["PixWithdrawalPreviewResponseDto"];
+                content?: never;
+            };
+        };
+    };
+    AdminUsersController_list: {
+        parameters: {
+            query?: {
+                role?: "USER" | "ADMIN";
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
                 };
+                content?: never;
+            };
+        };
+    };
+    AdminUsersController_search: {
+        parameters: {
+            query?: {
+                /** @description Trecho do e-mail (mín. 3 chars) */
+                email?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminUsersController_changeRole: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeRoleDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -5944,6 +8649,107 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    PtaxController_getLatest: {
+        parameters: {
+            query?: {
+                /** @description CSV de moedas suportadas (USD,EUR) */
+                currencies?: unknown;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PtaxController_getHistory: {
+        parameters: {
+            query: {
+                period: "1D" | "1W" | "1M" | "3M" | "1Y";
+                currency: "USD" | "EUR";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PtaxController_getMonthlyAverage: {
+        parameters: {
+            query: {
+                /** @description Numero de meses (1..24, padrao 12) */
+                months?: number;
+                currency: "USD" | "EUR";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PtaxController_convert: {
+        parameters: {
+            query: {
+                amount: string;
+                to: "BRL" | "USD" | "EUR";
+                from: "BRL" | "USD" | "EUR";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RevenueSweepController_report: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RevenueSweepReportDto"];
+                };
             };
         };
     };

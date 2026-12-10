@@ -162,9 +162,30 @@ export const endpoints = {
   limits: {
     root: "/v1/limits",
   },
+  /**
+   * ACAM (BCB international-transfer) purpose-code catalog (Avenia passthrough).
+   * Optional `?band=UP_TO_50K|ABOVE_50K`. Never hardcoded on the frontend.
+   */
+  purposeCodes: {
+    /** GET (Bearer) ?band=UP_TO_50K|ABOVE_50K -> { purposeCodes: [...] } */
+    catalog: "/v1/purpose-codes",
+  },
   receive: {
+    /** GET (Bearer + KYB) ?page&limit&purposeCodeStatus -> paginated InboundRemittance list */
+    list: "/v1/receive",
     /** GET (Bearer + KYB) -> { accounts: DedicatedAccount[], pendingCurrencies } */
     accounts: "/v1/receive/accounts",
+    /**
+     * GET (Bearer + KYB) ?purposeCodeStatus=AWAITING|INFORMED&page&limit
+     * -> { items: ReceivePurposeCodeItem[], pagination }.
+     */
+    purposeCodes: "/v1/receive/purpose-codes",
+    /**
+     * PATCH (Bearer + KYB + Idempotency-Key) { purposeCode } -> { ticketId, status: "INFORMED", purposeCode, ticket }.
+     * Avenia validates the code (400/404/409 repassed).
+     */
+    informPurposeCode: (ticketId: string) =>
+      `/v1/receive/${encodeURIComponent(ticketId)}/purpose-code`,
     /** POST (Idempotency-Key) { method, amount, pixKey? } -> CreateReceiveResponse */
     requestPayment: "/v1/receive/request-payment",
     /** GET -> { pixKey }; PUT { pixKey } -> { pixKey, message }; DELETE -> { pixKey:null, message } */
