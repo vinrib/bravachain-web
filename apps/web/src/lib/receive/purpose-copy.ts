@@ -11,7 +11,9 @@
  */
 export const RECEIVE_PURPOSE_COPY = {
   nav: {
-    menuLabel: "Finalidade",
+    menuLabel: "Recebimentos",
+    pendingBadgeSingular: "1 depósito aguardando finalidade",
+    pendingBadgePluralSuffix: "depósitos aguardando finalidade",
     shortcutTitle: "Finalidade dos recebimentos",
     shortcutDesc:
       "Consulte depósitos internacionais e informe o código de finalidade exigido pela Avenia.",

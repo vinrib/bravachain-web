@@ -88,6 +88,7 @@ export function InformPurposeDrawer({
   const drawerRef = useRef<HTMLDivElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const idemRef = useRef<{ sig: string; key: string } | null>(null);
+  const inFlightRef = useRef(false);
 
   const ticketId = item?.ticketId ?? null;
   const band = item?.purposeCode.band ?? null;
@@ -204,7 +205,8 @@ export function InformPurposeDrawer({
   );
 
   const submitAttempt = useCallback(async () => {
-    if (!item || !chosenCode) return;
+    if (!item || !chosenCode || inFlightRef.current) return;
+    inFlightRef.current = true;
     const key = getIdempotencyKeyForAttempt(item.ticketId, chosenCode);
     setSubmitOutcome("submitting");
     try {
@@ -239,6 +241,8 @@ export function InformPurposeDrawer({
         }
       }
       setSubmitOutcome("unavailable");
+    } finally {
+      inFlightRef.current = false;
     }
   }, [
     item,

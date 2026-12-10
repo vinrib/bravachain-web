@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { ApiError } from "@/lib/client-api";
 import { listReceivePurposeCodes } from "@/lib/receive/api";
+import { notifyPurposeCodesUpdated } from "@/lib/receive/use-purpose-pending-count";
 import { RECEIVE_PURPOSE_COPY } from "@/lib/receive/purpose-copy";
 import {
   formatPurposeBand,
@@ -158,6 +159,7 @@ export function PurposeCodesView() {
   }
 
   const handleRefreshAfterMutation = useCallback(async () => {
+    notifyPurposeCodesUpdated();
     try {
       const { listRes, awaitingRes } = await loadSnapshot(filter, page);
       setListData(listRes);

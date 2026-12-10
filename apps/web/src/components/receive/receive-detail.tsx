@@ -15,6 +15,7 @@ import { DICT } from "@/lib/receive/i18n";
 import { RECEIVE_PURPOSE_COPY } from "@/lib/receive/purpose-copy";
 import { formatPurposeDateTime } from "@/lib/receive/purpose-format";
 import { getInstructions, getStatus } from "@/lib/receive/api";
+import { notifyPurposeCodesUpdated } from "@/lib/receive/use-purpose-pending-count";
 import { getRecentReceives } from "@/lib/receive/recent";
 import type {
   Instructions,
@@ -220,8 +221,14 @@ export function ReceiveDetail({ ticketId }: { ticketId: string }) {
               nextPendingItem={null}
               onClose={() => setPurposeDrawerOpen(false)}
               onSelectNext={() => setPurposeDrawerOpen(false)}
-              onSubmittedSuccess={refreshStatus}
-              onConflictDetected={refreshStatus}
+              onSubmittedSuccess={async () => {
+                notifyPurposeCodesUpdated();
+                await refreshStatus();
+              }}
+              onConflictDetected={async () => {
+                notifyPurposeCodesUpdated();
+                await refreshStatus();
+              }}
               onKybRequired={() => setKybRequired(true)}
             />
           )}
