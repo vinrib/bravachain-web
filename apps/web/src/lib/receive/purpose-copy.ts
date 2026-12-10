@@ -22,14 +22,14 @@ export const RECEIVE_PURPOSE_COPY = {
     backLabel: "Receber",
     title: "Finalidade do recebimento",
     subtitle:
-      "Depósitos recebidos na sua conta e a situação da finalidade de cada operação.",
+      "Informe a finalidade dos recebimentos do exterior que exigem esse dado.",
     loadingLabel: "Carregando recebimentos…",
     errorTitle: "Não foi possível carregar os recebimentos",
     errorBody: "Tente carregar a lista novamente em instantes.",
     retryAction: "Tentar novamente",
     emptyAll:
-      "Nenhum recebimento ainda. Os depósitos do exterior aparecem aqui.",
-    emptyAwaiting: "Nenhum depósito aguardando finalidade.",
+      "Nenhum recebimento com finalidade a informar ou informada no momento.",
+    emptyAwaiting: "Nenhum recebimento aguardando finalidade.",
     emptyInformed: "Nenhuma finalidade informada ainda.",
     emptyFilter: "Nenhum recebimento encontrado para este filtro.",
     listRegionLabel: "Lista de recebimentos e finalidade",

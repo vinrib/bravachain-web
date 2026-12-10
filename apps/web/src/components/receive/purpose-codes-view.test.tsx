@@ -474,4 +474,31 @@ describe("PurposeCodesView", () => {
     });
     expect(link.getAttribute("href")).toBe("/configuracoes/verificacao");
   });
+
+  it("renders scoped empty-state copy for Todos, Aguardando finalidade, and Informadas", async () => {
+    listReceivePurposeCodesMock.mockResolvedValue(makeListResponse([], 0));
+
+    render(<PurposeCodesView />);
+
+    const emptyAll = await screen.findByTestId("purpose-empty-state");
+    expect(emptyAll.textContent).toBe(
+      "Nenhum recebimento com finalidade a informar ou informada no momento.",
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /aguardando finalidade/i }),
+    );
+    await waitFor(() => {
+      expect(screen.getByTestId("purpose-empty-state").textContent).toBe(
+        "Nenhum recebimento aguardando finalidade.",
+      );
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Informadas" }));
+    await waitFor(() => {
+      expect(screen.getByTestId("purpose-empty-state").textContent).toBe(
+        "Nenhuma finalidade informada ainda.",
+      );
+    });
+  });
 });

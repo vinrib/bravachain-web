@@ -113,4 +113,22 @@ describe("RECEIVE_PURPOSE_COPY regulatory text policy compliance", () => {
     expect(RECEIVE_PURPOSE_COPY.outcomes.conflict).toContain("Avenia");
     expect(RECEIVE_PURPOSE_COPY.drawer.intro).toContain("Avenia");
   });
+
+  it("scopes page subtitle and empty-all copy to the purpose-code queue without claiming zero account receipts", () => {
+    expect(RECEIVE_PURPOSE_COPY.page.subtitle).toBe(
+      "Informe a finalidade dos recebimentos do exterior que exigem esse dado.",
+    );
+    expect(RECEIVE_PURPOSE_COPY.page.emptyAll).toBe(
+      "Nenhum recebimento com finalidade a informar ou informada no momento.",
+    );
+    expect(RECEIVE_PURPOSE_COPY.page.emptyAll).not.toMatch(
+      /nenhum recebimento ainda/i,
+    );
+    expect(RECEIVE_PURPOSE_COPY.page.emptyAwaiting).toBe(
+      "Nenhum recebimento aguardando finalidade.",
+    );
+    expect(RECEIVE_PURPOSE_COPY.page.emptyInformed).toBe(
+      "Nenhuma finalidade informada ainda.",
+    );
+  });
 });
