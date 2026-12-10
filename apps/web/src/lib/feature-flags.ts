@@ -7,6 +7,13 @@ export const featureFlags = {
   /** Inbound remittance (Wire-In) "Recebimentos" section. */
   recebimentos: process.env.NEXT_PUBLIC_FEATURE_RECEBIMENTOS === "true",
   /**
+   * "Finalidade do recebimento" (ACAM / BCB purpose-code queue for USD/EUR
+   * inbound deposits). Default OFF. Gates `/recebimentos/finalidade`, any menu
+   * entry or shortcut, and the pending-count badge/fetch.
+   */
+  finalidadeRecebimento:
+    process.env.NEXT_PUBLIC_FEATURE_FINALIDADE_RECEBIMENTO === "true",
+  /**
    * "Renovar link" action. Blocked until the backend returns the internal
    * InboundRemittance.id needed by POST /v1/receive/:id/renew-token.
    */

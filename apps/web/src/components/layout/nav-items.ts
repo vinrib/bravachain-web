@@ -1,5 +1,6 @@
-import { LineChart, CircleArrowDown, Building2 } from "lucide-react";
+import { LineChart, CircleArrowDown, Building2, FileCheck2 } from "lucide-react";
 import { featureFlags } from "@/lib/feature-flags";
+import { RECEIVE_PURPOSE_COPY } from "@/lib/receive/purpose-copy";
 import { PixIcon } from "@/components/icons/pix-icon";
 import {
   HomeIcon,
@@ -45,6 +46,15 @@ export const navItems: NavItem[] = [
           label: "Receber",
           icon: ReceiveIcon,
         },
+        ...(featureFlags.finalidadeRecebimento
+          ? [
+              {
+                href: "/recebimentos/finalidade",
+                label: RECEIVE_PURPOSE_COPY.nav.menuLabel,
+                icon: FileCheck2,
+              },
+            ]
+          : []),
       ]
     : []),
   // Behind NEXT_PUBLIC_FEATURE_ENVIAR (default off). "Enviar" (seta para cima)

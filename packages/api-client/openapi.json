@@ -605,6 +605,170 @@
         ]
       }
     },
+    "/v1/auth/mfa/status": {
+      "get": {
+        "operationId": "MfaController_status",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Status do MFA do próprio admin: { enabled, enabledAt, recoveryCodesRemaining }.",
+        "tags": [
+          "Auth / MFA"
+        ]
+      }
+    },
+    "/v1/auth/mfa/enroll/start": {
+      "post": {
+        "operationId": "MfaController_enrollStart",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Inicia o cadastro de MFA (gera segredo pendente + QR).",
+        "tags": [
+          "Auth / MFA"
+        ]
+      }
+    },
+    "/v1/auth/mfa/enroll/confirm": {
+      "post": {
+        "operationId": "MfaController_enrollConfirm",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmEnrollDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Confirma o primeiro código, ativa o MFA e retorna os códigos de recuperação.",
+        "tags": [
+          "Auth / MFA"
+        ]
+      }
+    },
+    "/v1/auth/mfa/verify": {
+      "post": {
+        "operationId": "MfaController_verify",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyMfaDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Segundo passo do login: troca mfaToken + código (ou código de recuperação) por tokens.",
+        "tags": [
+          "Auth / MFA"
+        ]
+      }
+    },
+    "/v1/auth/mfa/recovery-codes/regenerate": {
+      "post": {
+        "operationId": "MfaController_regenerate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegenerateCodesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Gera novos códigos de recuperação e invalida os anteriores.",
+        "tags": [
+          "Auth / MFA"
+        ]
+      }
+    },
+    "/v1/admin/users/{userId}/mfa/reset": {
+      "post": {
+        "operationId": "MfaAdminController_reset",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetMfaDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Reseta o MFA de outro admin (motivo obrigatório).",
+        "tags": [
+          "Admin users / MFA"
+        ]
+      }
+    },
     "/accounts/admin-only": {
       "get": {
         "operationId": "AccountController_findAll",
@@ -1053,20 +1217,6 @@
         ]
       }
     },
-    "/pix/mock/simular-pagamento": {
-      "post": {
-        "operationId": "PixController_simularPagamento",
-        "parameters": [],
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "tags": [
-          "Pix"
-        ]
-      }
-    },
     "/webhooks/pix": {
       "post": {
         "operationId": "PixWebhookController_pixWebhook",
@@ -1270,9 +1420,9 @@
         ]
       }
     },
-    "/admin/avenia/kyc/sandbox-approve": {
+    "/admin/avenia/kyc/sandbox-submit-test-data": {
       "post": {
-        "operationId": "AveniaController_sandboxApproveKyc",
+        "operationId": "AveniaController_sandboxSubmitTestDataKyc",
         "parameters": [],
         "responses": {
           "201": {
@@ -1337,6 +1487,26 @@
         },
         "tags": [
           "AveniaWebhookHandler"
+        ]
+      }
+    },
+    "/v1/admin/balance-shadow/report": {
+      "get": {
+        "operationId": "BalanceShadowAdminController_getReport",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Saldo Avenia vs ledger por subconta, somente leitura (ADR 0008 Fase 2). Gated por BALANCE_SHADOW_ENABLED.",
+        "tags": [
+          "Balance shadow (admin)"
         ]
       }
     },
@@ -1470,6 +1640,45 @@
         ]
       }
     },
+    "/admin/treasury/alerts/{id}/resolve": {
+      "post": {
+        "operationId": "TreasuryController_resolveAlert",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveTreasuryAlertDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Resolver (acknowledge) um TreasuryAlert com auditoria — não apaga a linha nem toca no ledger",
+        "tags": [
+          "Treasury (admin)"
+        ]
+      }
+    },
     "/v1/onboarding/company": {
       "post": {
         "operationId": "OnboardingController_submitCompanyData",
@@ -1495,6 +1704,31 @@
           }
         ],
         "summary": "Submete dados da empresa para o processo de KYB",
+        "tags": [
+          "Onboarding / KYB"
+        ]
+      },
+      "get": {
+        "operationId": "OnboardingController_getCompanyProfile",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyProfileResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Retorna os dados cadastrais da própria empresa (razão social, CNPJ, CNAE)",
         "tags": [
           "Onboarding / KYB"
         ]
@@ -1881,7 +2115,14 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardFullResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1916,7 +2157,14 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardSummaryResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1950,7 +2198,14 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardTpvSeriesResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1984,7 +2239,14 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardRateSeriesResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -2019,7 +2281,14 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardRailsResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -2054,7 +2323,14 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardImportersResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -2155,6 +2431,7 @@
     },
     "/v1/auth/login": {
       "post": {
+        "description": "Fluxo normal: retorna `{ user, accessToken, refreshToken }`. Se o usuário for ADMIN com MFA ativo, NÃO retorna tokens; retorna `{ mfaRequired: true, mfaToken }` (JWT de 5 min, propósito MFA, NÃO é access token). O cliente deve então chamar `POST /v1/auth/mfa/verify` com `{ mfaToken, code }` (ou `{ mfaToken, recoveryCode }`) para obter os tokens reais.",
         "operationId": "PublicAuthController_login",
         "parameters": [],
         "requestBody": {
@@ -2213,6 +2490,56 @@
           }
         },
         "summary": "Encerrar sessão — invalida refresh token",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/v1/auth/forgot-password": {
+      "post": {
+        "operationId": "PublicAuthController_forgotPassword",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ForgotPasswordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Solicitar redefinição de senha. Sempre responde 200 com a mesma mensagem (sem enumeração).",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/v1/auth/reset-password": {
+      "post": {
+        "operationId": "PublicAuthController_resetPassword",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetPasswordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Redefinir senha usando o token enviado por e-mail",
         "tags": [
           "Auth"
         ]
@@ -2480,8 +2807,15 @@
           }
         },
         "responses": {
-          "201": {
-            "description": ""
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PixQrCodeResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -2510,7 +2844,14 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PixStatusResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -2521,6 +2862,34 @@
         "summary": "Consultar status de um pagamento PIX",
         "tags": [
           "PIX"
+        ]
+      }
+    },
+    "/v1/receive/accounts": {
+      "get": {
+        "description": "Retorna, somente leitura, os dados das contas bancárias dedicadas (USD/EUR) que a operação já registrou para a subconta Avenia do usuário autenticado. Nunca cria subconta, nunca chama a Avenia e nunca expõe a conta mestra/pool. As moedas sem conta registrada aparecem em pendingCurrencies.",
+        "operationId": "ReceiveController_getAccounts",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReceiveAccountsResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Contas dedicadas do usuário para recebimento internacional",
+        "tags": [
+          "Receive"
         ]
       }
     },
@@ -2590,6 +2959,208 @@
         ]
       }
     },
+    "/v1/receive": {
+      "get": {
+        "description": "Lista paginada dos recebimentos (InboundRemittance) do próprio usuário, ordenada por createdAt desc. Não expõe depositInstructions crus.",
+        "operationId": "ReceiveController_listInbound",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Itens por página (máx. 100).",
+            "schema": {
+              "example": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "purposeCodeStatus",
+            "required": false,
+            "in": "query",
+            "description": "ACAM (API 24/25): filtra pela situação do código de finalidade (AWAITING, INFORMED ou NOT_APPLICABLE).",
+            "schema": {
+              "enum": [
+                "AWAITING",
+                "INFORMED",
+                "NOT_APPLICABLE"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReceiveListResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetro purposeCodeStatus inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "example": "INVALID_PURPOSE_CODE_STATUS"
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Parâmetro purposeCodeStatus inválido. Valores aceitos: AWAITING, INFORMED, NOT_APPLICABLE."
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Listar recebimentos do usuário autenticado (paginado)",
+        "tags": [
+          "Receive"
+        ]
+      }
+    },
+    "/v1/receive/purpose-codes": {
+      "get": {
+        "description": "Lê diretamente de TicketPurposeCodePending pela subconta do usuário autenticado, chaveado por ticketId (não exige InboundRemittance). Suporta filtro opcional ?purposeCodeStatus=AWAITING|INFORMED e paginação (?page=&limit=, máx. 100). Retorna lista vazia quando não há registros (nunca 404).",
+        "operationId": "ReceiveController_listPurposeCodes",
+        "parameters": [
+          {
+            "name": "purposeCodeStatus",
+            "required": false,
+            "in": "query",
+            "description": "Filtra por AWAITING (aguardando código) ou INFORMED (já informado à Avenia).",
+            "schema": {
+              "enum": [
+                "AWAITING",
+                "INFORMED"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Itens por página (máx. 100).",
+            "schema": {
+              "example": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReceivePurposeCodeListResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetro purposeCodeStatus inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "example": "INVALID_PURPOSE_CODE_STATUS"
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Parâmetro purposeCodeStatus inválido. Valores aceitos: AWAITING, INFORMED."
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Listar recebimentos por ticket com situação do código de finalidade (ACAM, paginado)",
+        "tags": [
+          "Receive"
+        ]
+      }
+    },
+    "/v1/receive/purpose-code-pending": {
+      "get": {
+        "description": "Lista, somente leitura, os depósitos internacionais da subconta do usuário que a Avenia creditou e que aguardam o código de finalidade (ACAM). Sem PII e sem recomendar código. Informe o código em PATCH /v1/receive/:ticketId/purpose-code. Lista vazia quando não há pendência (nunca 404).",
+        "operationId": "ReceiveController_purposeCodePending",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ReceivePurposeCodePendingItemDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Recebimentos aguardando código de finalidade (ACAM)",
+        "tags": [
+          "Receive"
+        ]
+      }
+    },
     "/v1/receive/request-payment": {
       "post": {
         "operationId": "ReceiveController_requestPayment",
@@ -2605,8 +3176,37 @@
           }
         },
         "responses": {
-          "201": {
-            "description": ""
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestPaymentResponseDto"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Conta dedicada (USD/EUR) não disponível para recebimento. Corpo { code, message } com code: `WIRE_IN_DEDICATED_ACCOUNT_MISSING` (conta ainda não registrada) ou `WIRE_IN_DEDICATED_ACCOUNT_USE_FIXED` (conta registrada: receba direto na conta fixa).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "WIRE_IN_DEDICATED_ACCOUNT_MISSING",
+                        "WIRE_IN_DEDICATED_ACCOUNT_USE_FIXED"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -2615,6 +3215,44 @@
           }
         ],
         "summary": "Solicitar recebimento via Wire Transfer, ACH ou USDT",
+        "tags": [
+          "Receive"
+        ]
+      }
+    },
+    "/v1/receive/quote": {
+      "post": {
+        "description": "Cotação somente leitura: não cria ticket nem persiste nada. Devolve a faixa de valor (purposeCodeBand) e o valor em USD que a Avenia calculou, para o cliente escolher o código de finalidade em GET /v1/purpose-codes?band= antes de solicitar o recebimento. A Avenia decide a faixa e valida o código; a Bravachain apenas repassa.",
+        "operationId": "ReceiveController_quote",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReceiveQuotePreviewDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReceiveQuotePreviewResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Pré-cotação de recebimento USD/EUR (faixa ACAM + valor em USD)",
         "tags": [
           "Receive"
         ]
@@ -2649,6 +3287,36 @@
         ]
       }
     },
+    "/v1/receive/ticket/{ticketId}/renew-token": {
+      "post": {
+        "description": "Variante da rota por id, endereçada pelo ticketId (providerTicketId). Mesma checagem de dono (404) e de status terminal da rota por id.",
+        "operationId": "ReceiveController_renewTokenByTicketId",
+        "parameters": [
+          {
+            "name": "ticketId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Renovar link compartilhável pelo ticketId (mesma regra da rota por id)",
+        "tags": [
+          "Receive"
+        ]
+      }
+    },
     "/v1/receive/{ticketId}/status": {
       "get": {
         "operationId": "ReceiveController_getStatus",
@@ -2664,7 +3332,14 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WireInboundStatusResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -2693,7 +3368,14 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentInstructionsResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -2702,6 +3384,88 @@
           }
         ],
         "summary": "Instruções de pagamento para o cliente no exterior",
+        "tags": [
+          "Receive"
+        ]
+      }
+    },
+    "/v1/receive/{ticketId}/purpose-code": {
+      "patch": {
+        "description": "Repassa à Avenia o código de finalidade que o cliente escolheu para um depósito internacional que a Avenia creditou sem código. Idempotente (repetir o mesmo código tem sucesso). A Avenia valida o código: 400 (inválido para a faixa), 404 (operação não encontrada) e 409 (código diferente já informado) são repassados. Só o dono da operação pode informar o código.",
+        "operationId": "ReceiveController_informPurposeCode",
+        "parameters": [
+          {
+            "name": "ticketId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InformPurposeCodeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Código aceito pela Avenia e persistido com status INFORMED (idempotente ao repetir o mesmo código).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ticketId": {
+                      "type": "string",
+                      "example": "avenia-ticket-uuid"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "INFORMED"
+                      ],
+                      "example": "INFORMED"
+                    },
+                    "purposeCode": {
+                      "$ref": "#/components/schemas/PurposeCodeStatusDto"
+                    },
+                    "ticket": {
+                      "type": "object",
+                      "description": "Payload do ticket retornado pela Avenia."
+                    }
+                  },
+                  "required": [
+                    "ticketId",
+                    "status",
+                    "purposeCode",
+                    "ticket"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Código ausente (PURPOSE_CODE_REQUIRED) ou rejeitado pela Avenia para a faixa (PURPOSE_CODE_INVALID)."
+          },
+          "404": {
+            "description": "Operação não encontrada ou não pertence ao usuário autenticado."
+          },
+          "409": {
+            "description": "Esta operação já possui um código de finalidade diferente informado (PURPOSE_CODE_CONFLICT)."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Informar o código de finalidade (ACAM) de um recebimento",
         "tags": [
           "Receive"
         ]
@@ -2759,6 +3523,78 @@
         ]
       }
     },
+    "/v1/purpose-codes": {
+      "get": {
+        "description": "Repasse fino do catálogo público da Avenia (GET /v2/purpose-codes), em cache curto. Opcionalmente filtra por faixa (?band=UP_TO_50K|ABOVE_50K). Sem tradução, sem ordenação e sem marcar código recomendado — a Avenia é a fonte da verdade e valida o código.",
+        "operationId": "PurposeCodesController_list",
+        "parameters": [
+          {
+            "name": "band",
+            "required": false,
+            "in": "query",
+            "description": "Filtra o catálogo pelos códigos cuja faixa inclui o valor informado (ex.: a faixa devolvida por POST /v1/receive/quote). Ausente = catálogo completo.",
+            "schema": {
+              "enum": [
+                "UP_TO_50K",
+                "ABOVE_50K"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "purposeCodes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "code": {
+                            "type": "string",
+                            "example": "12029"
+                          },
+                          "group": {
+                            "type": "object"
+                          },
+                          "description": {
+                            "type": "object"
+                          },
+                          "bands": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "UP_TO_50K",
+                                "ABOVE_50K"
+                              ]
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Catálogo de códigos de finalidade (ACAM) da Avenia",
+        "tags": [
+          "Purpose Codes (ACAM)"
+        ]
+      }
+    },
     "/v1/rates": {
       "get": {
         "operationId": "RatesController_getCotacao",
@@ -2811,7 +3647,7 @@
             "description": ""
           }
         },
-        "summary": "Cotações de câmbio. ?from=USD&to=BRL retorna taxa live da Avenia; sem parâmetros retorna todas as cotações.",
+        "summary": "Cotações indicativas (USD/EUR→BRL), informativas e sujeitas a atualização. ?from=&to= retorna a cotação informada de um par; sem parâmetros, todas.",
         "tags": [
           "Rates"
         ]
@@ -3174,7 +4010,7 @@
             "description": ""
           }
         },
-        "summary": "Calculadora de conversão (taxa de mercado sem spread, público)",
+        "summary": "Calculadora de conversão indicativa (valor de referência, público)",
         "tags": [
           "Rates"
         ]
@@ -3337,7 +4173,14 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReceiptListResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -3366,7 +4209,14 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReceiptResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -3423,8 +4273,15 @@
           }
         ],
         "responses": {
-          "201": {
-            "description": ""
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReceiptSendEmailResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -3642,6 +4499,114 @@
         ]
       }
     },
+    "/v1/rates/estimate": {
+      "get": {
+        "description": "Somente leitura: não cria ticket, não grava ledger. Sujeito a throttling dedicado.",
+        "operationId": "RatesEstimateController_getEstimate",
+        "parameters": [
+          {
+            "name": "direction",
+            "required": true,
+            "in": "query",
+            "description": "Direção da operação. Somente RECEIVE está disponível nesta versão.",
+            "schema": {
+              "example": "RECEIVE",
+              "type": "string",
+              "enum": [
+                "RECEIVE",
+                "SEND"
+              ]
+            }
+          },
+          {
+            "name": "currency",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": "USD",
+              "type": "string",
+              "enum": [
+                "USD",
+                "EUR"
+              ]
+            }
+          },
+          {
+            "name": "rail",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": "WIRE",
+              "type": "string",
+              "enum": [
+                "WIRE",
+                "ACH",
+                "SEPA"
+              ]
+            }
+          },
+          {
+            "name": "amount",
+            "required": true,
+            "in": "query",
+            "description": "Valor na moeda de entrada, decimal positivo em string.",
+            "schema": {
+              "example": "1000.00",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RatesEstimateResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetro inválido, direção indisponível ou trilho não suportado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RatesEstimateErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Endpoint desativado (flag off)."
+          },
+          "422": {
+            "description": "Valor não cobre as tarifas fixas do trilho.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RatesEstimateErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Fonte de cotação indisponível.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RatesEstimateErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Estimativa indicativa de preço para recebimento do exterior (USD/EUR → BRL)",
+        "tags": [
+          "Rates"
+        ]
+      }
+    },
     "/v1/statement/export": {
       "get": {
         "operationId": "StatementController_export",
@@ -3752,7 +4717,14 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatementDetailResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -3826,7 +4798,14 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatementResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -3837,6 +4816,151 @@
         "summary": "Extrato financeiro consolidado do exportador",
         "tags": [
           "Statement"
+        ]
+      }
+    },
+    "/v1/limits": {
+      "get": {
+        "description": "Somente leitura. Limites operacionais da subconta Avenia por moeda (fiatIn/fiatOut/chainIn/chainOut) — a Bravachain não define nem aplica limites próprios de saque (pixWithdrawal é sempre null, mantido só por compatibilidade). avenia = null (com aveniaReason) quando não há subconta ou a Avenia está indisponível. Nunca expõe a conta mestra; nenhuma chamada de escrita.",
+        "operationId": "LimitsController_getLimits",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LimitsResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Limites da subconta Avenia do usuário autenticado",
+        "tags": [
+          "Limits"
+        ]
+      }
+    },
+    "/v1/withdraw/pix": {
+      "post": {
+        "operationId": "PixWithdrawalController_requestWithdrawal",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestPixWithdrawalDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Saque em andamento (status=PROCESSING)."
+          },
+          "202": {
+            "description": "Saque aceito e em processamento (status=PENDING): o desfecho do provedor ainda não é conhecido. Consulte GET /v1/withdraw/pix/:id com o withdrawalId."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Solicitar saque PIX (BRLA → BRL)",
+        "tags": [
+          "Withdraw"
+        ]
+      },
+      "get": {
+        "operationId": "PixWithdrawalController_listWithdrawals",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Listar saques do usuário (últimos 20)",
+        "tags": [
+          "Withdraw"
+        ]
+      }
+    },
+    "/v1/withdraw/pix/preview": {
+      "post": {
+        "operationId": "PixWithdrawalController_previewWithdrawal",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreviewPixWithdrawalDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreviewPixWithdrawalResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Prévia de tarifa e líquido do saque PIX (não move dinheiro)",
+        "tags": [
+          "Withdraw"
+        ]
+      }
+    },
+    "/v1/withdraw/pix/{id}": {
+      "get": {
+        "operationId": "PixWithdrawalController_getStatus",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Consultar status de um saque PIX",
+        "tags": [
+          "Withdraw"
         ]
       }
     },
@@ -3901,88 +5025,97 @@
         ]
       }
     },
-    "/kyc/mock-approve": {
-      "post": {
-        "operationId": "KycController_mockApprove",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "tags": [
-          "Kyc"
-        ]
-      }
-    },
-    "/kyc/approve-all-mock": {
+    "/v1/admin/compliance/clients": {
       "get": {
-        "operationId": "KycController_approveAllMock",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "tags": [
-          "Kyc"
-        ]
-      }
-    },
-    "/v1/withdraw/pix": {
-      "post": {
-        "operationId": "PixWithdrawalController_requestWithdrawal",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RequestPixWithdrawalDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Solicitar saque PIX (BRLA → BRL)",
-        "tags": [
-          "Withdraw"
-        ]
-      },
-      "get": {
-        "operationId": "PixWithdrawalController_listWithdrawals",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Listar saques do usuário (últimos 20)",
-        "tags": [
-          "Withdraw"
-        ]
-      }
-    },
-    "/v1/withdraw/pix/{id}": {
-      "get": {
-        "operationId": "PixWithdrawalController_getStatus",
+        "operationId": "ComplianceClientsController_list",
         "parameters": [
           {
-            "name": "id",
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Busca por razão social ou CNPJ (mín. 2 chars)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "reviewStatus",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "NOT_STARTED",
+                "IN_REVIEW",
+                "APPROVED",
+                "REJECTED"
+              ]
+            }
+          },
+          {
+            "name": "risk",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "LOW",
+                "MEDIUM",
+                "HIGH"
+              ]
+            }
+          },
+          {
+            "name": "pep",
+            "required": false,
+            "in": "query",
+            "description": "true → apenas PEP (cliente ou sócio)",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Lista clientes COMPANY em revisão (filtros: q, reviewStatus, risk, pep; paginado). Sem CPF.",
+        "tags": [
+          "Compliance (admin)"
+        ]
+      }
+    },
+    "/v1/admin/compliance/clients/{userId}": {
+      "get": {
+        "operationId": "ComplianceReviewAdminController_get",
+        "parameters": [
+          {
+            "name": "userId",
             "required": true,
             "in": "path",
             "schema": {
@@ -4000,36 +5133,38 @@
             "bearer": []
           }
         ],
-        "summary": "Consultar status de um saque PIX",
+        "summary": "Revisão (anotações internas), sócios e documentos KYB do cliente (sem URLs).",
         "tags": [
-          "Withdraw"
+          "Compliance (admin)"
         ]
       }
     },
-    "/v1/withdraw/pix/preview": {
-      "post": {
-        "operationId": "PixWithdrawalController_previewWithdrawal",
-        "parameters": [],
+    "/v1/admin/compliance/clients/{userId}/review": {
+      "put": {
+        "operationId": "ComplianceReviewAdminController_upsertReview",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PreviewPixWithdrawalDto"
+                "$ref": "#/components/schemas/UpsertReviewDto"
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PixWithdrawalPreviewResponseDto"
-                }
-              }
-            }
+            "description": ""
           }
         },
         "security": [
@@ -4037,9 +5172,375 @@
             "bearer": []
           }
         ],
-        "summary": "Prévia de tarifa e líquido de um saque PIX (não executa o saque)",
+        "summary": "Cria/atualiza a revisão interna (anotações e avaliação de risco). Nunca muda o status/elegibilidade do cliente.",
         "tags": [
-          "Withdraw"
+          "Compliance (admin)"
+        ]
+      }
+    },
+    "/v1/admin/compliance/clients/{userId}/owners": {
+      "put": {
+        "operationId": "ComplianceReviewAdminController_replaceOwners",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplaceOwnersDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Substitui a lista de sócios/beneficiários finais.",
+        "tags": [
+          "Compliance (admin)"
+        ]
+      }
+    },
+    "/v1/admin/compliance/clients/{userId}/beneficial-owners": {
+      "post": {
+        "operationId": "ComplianceReviewAdminController_addOwner",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateOwnerDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Adiciona um sócio/beneficiário final. Reabre a revisão e apaga as aprovações.",
+        "tags": [
+          "Compliance (admin)"
+        ]
+      }
+    },
+    "/v1/admin/compliance/clients/{userId}/beneficial-owners/{ownerId}": {
+      "patch": {
+        "operationId": "ComplianceReviewAdminController_updateOwner",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ownerId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateOwnerDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Edita um sócio. Reabre a revisão e apaga as aprovações. motivo obrigatório ao alterar isPep.",
+        "tags": [
+          "Compliance (admin)"
+        ]
+      },
+      "delete": {
+        "operationId": "ComplianceReviewAdminController_removeOwner",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ownerId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteOwnerDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remove um sócio (motivo obrigatório). Reabre a revisão.",
+        "tags": [
+          "Compliance (admin)"
+        ]
+      }
+    },
+    "/v1/admin/compliance/clients/{userId}/beneficial-owners/{ownerId}/reveal-cpf": {
+      "post": {
+        "operationId": "ComplianceReviewAdminController_revealCpf",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ownerId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Revela o CPF completo de um sócio (auditado). Cache-Control: no-store.",
+        "tags": [
+          "Compliance (admin)"
+        ]
+      }
+    },
+    "/v1/admin/compliance/clients/{userId}/documents/{documentId}/access": {
+      "post": {
+        "operationId": "ComplianceReviewAdminController_accessDocument",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "documentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Gera uma URL assinada de vida curta para abrir um documento KYB (auditado). Cache-Control: no-store.",
+        "tags": [
+          "Compliance (admin)"
+        ]
+      }
+    },
+    "/v1/admin/users": {
+      "get": {
+        "operationId": "AdminUsersController_list",
+        "parameters": [
+          {
+            "name": "role",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "ADMIN",
+              "type": "string",
+              "enum": [
+                "USER",
+                "ADMIN"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Lista usuários por papel (padrão ADMIN), paginado.",
+        "tags": [
+          "Admin users"
+        ]
+      }
+    },
+    "/v1/admin/users/search": {
+      "get": {
+        "operationId": "AdminUsersController_search",
+        "parameters": [
+          {
+            "name": "email",
+            "required": false,
+            "in": "query",
+            "description": "Trecho do e-mail (mín. 3 chars)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Busca usuários por e-mail (mín. 3 chars, máx. 5) para o modal de promoção.",
+        "tags": [
+          "Admin users"
+        ]
+      }
+    },
+    "/v1/admin/users/{userId}/role": {
+      "post": {
+        "operationId": "AdminUsersController_changeRole",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeRoleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Altera o papel (USER/ADMIN) de um usuário. Gated por ADMIN_ROLE_MANAGEMENT_ENABLED.",
+        "tags": [
+          "Admin users"
         ]
       }
     },
@@ -4193,6 +5694,187 @@
           "Notifications"
         ]
       }
+    },
+    "/v1/ptax/latest": {
+      "get": {
+        "operationId": "PtaxController_getLatest",
+        "parameters": [
+          {
+            "name": "currencies",
+            "required": false,
+            "in": "query",
+            "description": "CSV de moedas suportadas (USD,EUR)",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Ultimo boletim PTAX por moeda (publico)",
+        "tags": [
+          "PTAX"
+        ]
+      }
+    },
+    "/v1/ptax/history": {
+      "get": {
+        "operationId": "PtaxController_getHistory",
+        "parameters": [
+          {
+            "name": "period",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "1D",
+                "1W",
+                "1M",
+                "3M",
+                "1Y"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "currency",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "USD",
+                "EUR"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Serie historica PTAX por periodo (publico)",
+        "tags": [
+          "PTAX"
+        ]
+      }
+    },
+    "/v1/ptax/monthly-average": {
+      "get": {
+        "operationId": "PtaxController_getMonthlyAverage",
+        "parameters": [
+          {
+            "name": "months",
+            "required": false,
+            "in": "query",
+            "description": "Numero de meses (1..24, padrao 12)",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "currency",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "USD",
+                "EUR"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Medias mensais da serie PTAX (publico)",
+        "tags": [
+          "PTAX"
+        ]
+      }
+    },
+    "/v1/ptax/convert": {
+      "get": {
+        "operationId": "PtaxController_convert",
+        "parameters": [
+          {
+            "name": "amount",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "BRL",
+                "USD",
+                "EUR"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "BRL",
+                "USD",
+                "EUR"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Calculo proporcional usando referencia PTAX (publico, flag-gated)",
+        "tags": [
+          "PTAX"
+        ]
+      }
+    },
+    "/v1/admin/revenue-sweep/report": {
+      "get": {
+        "description": "Por subconta: saldos, receita acumulada/elegível, provisões, saques em andamento, excedente de custódia, solvência e remessas; totais e alertas (solvência violada, saldo indisponível, sweep travado > 24h). Não move dinheiro.",
+        "operationId": "RevenueSweepController_report",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevenueSweepReportDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Relatório de conciliação do revenue sweep (somente leitura)",
+        "tags": [
+          "Admin - Revenue Sweep"
+        ]
+      }
     }
   },
   "info": {
@@ -4257,6 +5939,64 @@
         "type": "object",
         "properties": {}
       },
+      "ConfirmEnrollDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "123456"
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "VerifyMfaDto": {
+        "type": "object",
+        "properties": {
+          "mfaToken": {
+            "type": "string",
+            "description": "mfaToken retornado pelo login"
+          },
+          "code": {
+            "type": "string",
+            "example": "123456",
+            "description": "Código do autenticador"
+          },
+          "recoveryCode": {
+            "type": "string",
+            "description": "Código de recuperação (uso único)"
+          }
+        },
+        "required": [
+          "mfaToken"
+        ]
+      },
+      "RegenerateCodesDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "123456"
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "ResetMfaDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
       "QuoteParams": {
         "type": "object",
         "properties": {}
@@ -4264,6 +6004,19 @@
       "TicketDto": {
         "type": "object",
         "properties": {}
+      },
+      "ResolveTreasuryAlertDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "description": "Motivo da resolução (obrigatório; fica registrado na auditoria do alerta).",
+            "example": "legado de testes de abril/sandbox; substituído pela conciliação de custódia (Parte C)"
+          }
+        },
+        "required": [
+          "reason"
+        ]
       },
       "CompanyDataDto": {
         "type": "object",
@@ -4296,6 +6049,34 @@
         "required": [
           "companyName",
           "companyCnpj"
+        ]
+      },
+      "CompanyProfileResponseDto": {
+        "type": "object",
+        "properties": {
+          "legalName": {
+            "type": "string",
+            "nullable": true,
+            "description": "Razão social cadastrada. null quando ainda não enviada.",
+            "example": "Acme Exportações Ltda"
+          },
+          "cnpj": {
+            "type": "string",
+            "nullable": true,
+            "description": "CNPJ em dígitos puros (sem pontuação); a formatação é responsabilidade do cliente. null quando ainda não enviado.",
+            "example": "12345678000199"
+          },
+          "cnae": {
+            "type": "string",
+            "nullable": true,
+            "description": "Código CNAE cadastrado. null quando ainda não enviado.",
+            "example": "4661-3"
+          }
+        },
+        "required": [
+          "legalName",
+          "cnpj",
+          "cnae"
         ]
       },
       "CreateImporterDto": {
@@ -4404,6 +6185,419 @@
           "amount"
         ]
       },
+      "DashboardPeriodDto": {
+        "type": "object",
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "start",
+          "end"
+        ]
+      },
+      "DashboardTpvDto": {
+        "type": "object",
+        "properties": {
+          "usd": {
+            "type": "string",
+            "description": "Decimal as string",
+            "example": "12000.00"
+          },
+          "eur": {
+            "type": "string",
+            "description": "Decimal as string",
+            "example": "3000.00"
+          },
+          "brlEquiv": {
+            "type": "string",
+            "description": "Decimal as string",
+            "example": "76500.00"
+          },
+          "vsLastPeriod": {
+            "type": "number",
+            "example": 12.5,
+            "description": "Percent change vs previous period"
+          }
+        },
+        "required": [
+          "usd",
+          "eur",
+          "brlEquiv",
+          "vsLastPeriod"
+        ]
+      },
+      "DashboardBrlConvertedDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "string",
+            "description": "Decimal as string",
+            "example": "76500.00"
+          },
+          "vsLastPeriod": {
+            "type": "number",
+            "example": 12.5
+          }
+        },
+        "required": [
+          "total",
+          "vsLastPeriod"
+        ]
+      },
+      "DashboardAvgRateDto": {
+        "type": "object",
+        "properties": {
+          "usdBrl": {
+            "type": "number",
+            "example": 5.1
+          },
+          "eurBrl": {
+            "type": "number",
+            "example": 5.7
+          },
+          "vsLastPeriod": {
+            "type": "number",
+            "example": 1.2
+          }
+        },
+        "required": [
+          "usdBrl",
+          "eurBrl",
+          "vsLastPeriod"
+        ]
+      },
+      "DashboardRevenueDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "string",
+            "description": "Decimal as string",
+            "example": "1530.00"
+          },
+          "avgPercent": {
+            "type": "number",
+            "example": 2.5
+          },
+          "vsLastPeriod": {
+            "type": "number",
+            "example": 8
+          }
+        },
+        "required": [
+          "total",
+          "avgPercent",
+          "vsLastPeriod"
+        ]
+      },
+      "DashboardWithdrawalsDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "string",
+            "description": "Decimal as string",
+            "example": "4998.00"
+          },
+          "count": {
+            "type": "number",
+            "example": 2
+          },
+          "avgAmount": {
+            "type": "string",
+            "description": "Decimal as string",
+            "example": "2499.00"
+          },
+          "currentBalance": {
+            "type": "string",
+            "description": "Decimal as string",
+            "example": "71502.00"
+          }
+        },
+        "required": [
+          "total",
+          "count",
+          "avgAmount",
+          "currentBalance"
+        ]
+      },
+      "DashboardSummaryResponseDto": {
+        "type": "object",
+        "properties": {
+          "period": {
+            "$ref": "#/components/schemas/DashboardPeriodDto"
+          },
+          "tpv": {
+            "$ref": "#/components/schemas/DashboardTpvDto"
+          },
+          "brlConverted": {
+            "$ref": "#/components/schemas/DashboardBrlConvertedDto"
+          },
+          "avgRate": {
+            "$ref": "#/components/schemas/DashboardAvgRateDto"
+          },
+          "bravaChainRevenue": {
+            "$ref": "#/components/schemas/DashboardRevenueDto"
+          },
+          "withdrawals": {
+            "$ref": "#/components/schemas/DashboardWithdrawalsDto"
+          }
+        },
+        "required": [
+          "period",
+          "tpv",
+          "brlConverted",
+          "avgRate",
+          "bravaChainRevenue",
+          "withdrawals"
+        ]
+      },
+      "DashboardTpvPointDto": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "example": "2026-10"
+          },
+          "label": {
+            "type": "string",
+            "example": "Out/26"
+          },
+          "usd": {
+            "type": "string",
+            "description": "Decimal as string",
+            "example": "12000.00"
+          },
+          "eur": {
+            "type": "string",
+            "description": "Decimal as string",
+            "example": "3000.00"
+          },
+          "brlEquiv": {
+            "type": "string",
+            "description": "Decimal as string",
+            "example": "76500.00"
+          },
+          "count": {
+            "type": "number",
+            "example": 5
+          }
+        },
+        "required": [
+          "month",
+          "label",
+          "usd",
+          "eur",
+          "brlEquiv",
+          "count"
+        ]
+      },
+      "DashboardTpvSeriesResponseDto": {
+        "type": "object",
+        "properties": {
+          "series": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DashboardTpvPointDto"
+            }
+          }
+        },
+        "required": [
+          "series"
+        ]
+      },
+      "DashboardRatePointDto": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "example": "2026-10"
+          },
+          "label": {
+            "type": "string",
+            "example": "Out/26"
+          },
+          "usdBrl": {
+            "type": "number",
+            "nullable": true,
+            "example": 5.1
+          },
+          "eurBrl": {
+            "type": "number",
+            "nullable": true,
+            "example": 5.7
+          }
+        },
+        "required": [
+          "month",
+          "label",
+          "usdBrl",
+          "eurBrl"
+        ]
+      },
+      "DashboardRateSeriesResponseDto": {
+        "type": "object",
+        "properties": {
+          "series": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DashboardRatePointDto"
+            }
+          }
+        },
+        "required": [
+          "series"
+        ]
+      },
+      "DashboardRailDto": {
+        "type": "object",
+        "properties": {
+          "rail": {
+            "type": "string",
+            "example": "USD_WIRE"
+          },
+          "label": {
+            "type": "string",
+            "example": "WIRE (USD)"
+          },
+          "amountUsd": {
+            "type": "string",
+            "description": "Decimal as string",
+            "example": "12000.00"
+          },
+          "amountBrl": {
+            "type": "string",
+            "description": "Decimal as string",
+            "example": "61200.00"
+          },
+          "count": {
+            "type": "number",
+            "example": 5
+          },
+          "percentage": {
+            "type": "number",
+            "example": 80
+          }
+        },
+        "required": [
+          "rail",
+          "label",
+          "amountUsd",
+          "amountBrl",
+          "count",
+          "percentage"
+        ]
+      },
+      "DashboardRailsResponseDto": {
+        "type": "object",
+        "properties": {
+          "rails": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DashboardRailDto"
+            }
+          }
+        },
+        "required": [
+          "rails"
+        ]
+      },
+      "DashboardImporterDto": {
+        "type": "object",
+        "properties": {
+          "importerId": {
+            "type": "string",
+            "nullable": true
+          },
+          "companyName": {
+            "type": "string",
+            "example": "ACME Corp"
+          },
+          "tpvUsd": {
+            "type": "string",
+            "description": "Decimal as string",
+            "example": "12000.00"
+          },
+          "tpvBrl": {
+            "type": "string",
+            "description": "Decimal as string",
+            "example": "61200.00"
+          },
+          "count": {
+            "type": "number",
+            "example": 5
+          },
+          "percentage": {
+            "type": "number",
+            "example": 80
+          },
+          "avgDays": {
+            "type": "number",
+            "nullable": true,
+            "example": 12.5
+          }
+        },
+        "required": [
+          "importerId",
+          "companyName",
+          "tpvUsd",
+          "tpvBrl",
+          "count",
+          "percentage",
+          "avgDays"
+        ]
+      },
+      "DashboardImportersResponseDto": {
+        "type": "object",
+        "properties": {
+          "importers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DashboardImporterDto"
+            }
+          },
+          "totalImporters": {
+            "type": "number",
+            "example": 4
+          }
+        },
+        "required": [
+          "importers",
+          "totalImporters"
+        ]
+      },
+      "DashboardFullResponseDto": {
+        "type": "object",
+        "properties": {
+          "summary": {
+            "$ref": "#/components/schemas/DashboardSummaryResponseDto"
+          },
+          "tpv": {
+            "$ref": "#/components/schemas/DashboardTpvSeriesResponseDto"
+          },
+          "rates": {
+            "$ref": "#/components/schemas/DashboardRateSeriesResponseDto"
+          },
+          "rails": {
+            "$ref": "#/components/schemas/DashboardRailsResponseDto"
+          },
+          "importers": {
+            "$ref": "#/components/schemas/DashboardImportersResponseDto"
+          }
+        },
+        "required": [
+          "summary",
+          "tpv",
+          "rates",
+          "rails",
+          "importers"
+        ]
+      },
       "SignupDto": {
         "type": "object",
         "properties": {
@@ -4453,6 +6647,12 @@
           "password": {
             "type": "string",
             "example": "senha_segura_123"
+          },
+          "rememberMe": {
+            "type": "boolean",
+            "example": true,
+            "default": false,
+            "description": "Lembrar de mim. true → refresh token de 7 dias; ausente/false → 12 horas."
           }
         },
         "required": [
@@ -4469,6 +6669,36 @@
         },
         "required": [
           "refreshToken"
+        ]
+      },
+      "ForgotPasswordDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "joao@empresa.com"
+          }
+        },
+        "required": [
+          "email"
+        ]
+      },
+      "ResetPasswordDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "Token recebido por e-mail (query param do link)"
+          },
+          "newPassword": {
+            "type": "string",
+            "example": "nova_senha_segura_123",
+            "minLength": 8
+          }
+        },
+        "required": [
+          "token",
+          "newPassword"
         ]
       },
       "HedgeDto": {
@@ -4628,13 +6858,956 @@
           "descricao"
         ]
       },
+      "PixQrCodeResponseDto": {
+        "type": "object",
+        "properties": {
+          "txid": {
+            "type": "string",
+            "example": "b1f2c3d4-..."
+          },
+          "valor": {
+            "type": "number",
+            "example": 10
+          },
+          "descricao": {
+            "type": "string",
+            "example": "Depósito"
+          },
+          "pixCopiaECola": {
+            "type": "string",
+            "example": "00020126580014br.gov.bcb.pix..."
+          },
+          "expiresAt": {
+            "type": "string",
+            "example": "2026-10-15T13:00:00.000Z"
+          },
+          "status": {
+            "type": "string",
+            "example": "PENDING"
+          },
+          "previsaoConversao": {
+            "type": "object",
+            "nullable": true,
+            "description": "Preview da conversão BRL→stablecoin (null se o feed estiver indisponível)."
+          },
+          "estimatedNetAmount": {
+            "type": "number",
+            "nullable": true,
+            "description": "Líquido estimado (BRL) a partir da quote da Avenia. null se a quote não trouxer.",
+            "example": 9.89
+          },
+          "estimatedFee": {
+            "type": "number",
+            "nullable": true,
+            "description": "Tarifa estimada (BRL) a partir da quote da Avenia. null se a quote não trouxer.",
+            "example": 0.11
+          }
+        },
+        "required": [
+          "txid",
+          "valor",
+          "descricao",
+          "pixCopiaECola",
+          "expiresAt",
+          "status",
+          "estimatedNetAmount",
+          "estimatedFee"
+        ]
+      },
+      "PixStatusResponseDto": {
+        "type": "object",
+        "properties": {
+          "txid": {
+            "type": "string",
+            "example": "b1f2c3d4-..."
+          },
+          "status": {
+            "type": "string",
+            "example": "COMPLETED"
+          },
+          "valor": {
+            "type": "number",
+            "description": "Valor atual da transação (líquido após completar).",
+            "example": 9.89
+          },
+          "atualizadoEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "provider": {
+            "type": "string",
+            "example": "avenia"
+          },
+          "requestedAmount": {
+            "type": "number",
+            "nullable": true,
+            "description": "Bruto solicitado (BRL). null enquanto PENDING.",
+            "example": 10
+          },
+          "creditedAmount": {
+            "type": "number",
+            "nullable": true,
+            "description": "Líquido creditado (BRL). null enquanto PENDING.",
+            "example": 9.89
+          },
+          "feeBrl": {
+            "type": "number",
+            "nullable": true,
+            "description": "Tarifa (BRL) = requestedAmount - creditedAmount. null enquanto PENDING.",
+            "example": 0.11
+          }
+        },
+        "required": [
+          "txid",
+          "status",
+          "valor",
+          "atualizadoEm",
+          "provider",
+          "requestedAmount",
+          "creditedAmount",
+          "feeBrl"
+        ]
+      },
+      "DedicatedAccountDto": {
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string",
+            "enum": [
+              "USD",
+              "EUR"
+            ],
+            "example": "USD"
+          },
+          "bankName": {
+            "type": "string",
+            "example": "Community Federal Savings Bank"
+          },
+          "beneficiaryName": {
+            "type": "string",
+            "example": "Bravachain LTDA"
+          },
+          "accountNumber": {
+            "type": "string",
+            "example": "1234567890"
+          },
+          "routingNumber": {
+            "type": "string",
+            "example": "084106768"
+          },
+          "iban": {
+            "type": "string",
+            "example": "DE89370400440532013000"
+          },
+          "swift": {
+            "type": "string",
+            "example": "CMFGUS33"
+          },
+          "reference": {
+            "type": "string",
+            "example": "BRAVA-REF-001"
+          },
+          "confirmedAt": {
+            "type": "string",
+            "example": "2026-09-27T00:00:00.000Z"
+          },
+          "accountType": {
+            "type": "string",
+            "enum": [
+              "CHECKING",
+              "SAVINGS"
+            ],
+            "example": "CHECKING",
+            "description": "Tipo da conta bancária: CHECKING ou SAVINGS."
+          },
+          "bankAddress": {
+            "type": "string",
+            "example": "123 Main St, New York, NY 10001, USA",
+            "description": "Endereço do banco."
+          },
+          "beneficiaryAddress": {
+            "type": "string",
+            "example": "Av. Paulista, 1000, São Paulo, SP, Brasil",
+            "description": "Endereço do beneficiário/titular da conta."
+          },
+          "paymentRail": {
+            "type": "string",
+            "example": "ACH / Wire",
+            "description": "Trilho(s) de transferência suportado(s), ex.: \"ACH / Wire\" (USD) ou \"SEPA\" (EUR)."
+          }
+        },
+        "required": [
+          "currency"
+        ]
+      },
+      "ReceiveAccountsResponseDto": {
+        "type": "object",
+        "properties": {
+          "accounts": {
+            "description": "Contas dedicadas registradas. Vazio quando nenhuma foi provisionada ainda.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DedicatedAccountDto"
+            }
+          },
+          "pendingCurrencies": {
+            "type": "array",
+            "example": [
+              "USD",
+              "EUR"
+            ],
+            "description": "Moedas sem conta dedicada registrada.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "USD",
+                "EUR"
+              ]
+            }
+          }
+        },
+        "required": [
+          "accounts",
+          "pendingCurrencies"
+        ]
+      },
       "SavePixKeyDto": {
         "type": "object",
         "properties": {}
       },
+      "PurposeCodeStatusDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "AWAITING",
+              "INFORMED",
+              "NOT_APPLICABLE"
+            ],
+            "example": "AWAITING",
+            "description": "Estado derivado (ACAM): AWAITING = aguarda o código; INFORMED = já informado à Avenia; NOT_APPLICABLE = recebimento sem exigência de código."
+          },
+          "code": {
+            "type": "string",
+            "nullable": true,
+            "example": "12029",
+            "description": "Código de finalidade informado pelo cliente (presente só quando INFORMED)."
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "example": "Operações back to back",
+            "description": "Descrição do código obtida do catálogo público da Avenia (presente quando disponível)."
+          },
+          "band": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "UP_TO_50K",
+              "ABOVE_50K"
+            ],
+            "example": "UP_TO_50K"
+          },
+          "informedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time",
+            "description": "Quando o cliente informou o código (presente só quando INFORMED)."
+          }
+        },
+        "required": [
+          "status",
+          "code",
+          "description",
+          "band",
+          "informedAt"
+        ]
+      },
+      "ReceivePurposeCodeItemDto": {
+        "type": "object",
+        "properties": {
+          "ticketId": {
+            "type": "string",
+            "example": "avenia-ticket-uuid"
+          },
+          "currency": {
+            "type": "string",
+            "nullable": true,
+            "example": "USD"
+          },
+          "usdAmount": {
+            "type": "number",
+            "nullable": true,
+            "example": 1000,
+            "description": "Valor em USD que determinou a faixa (pela Avenia)."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "purposeCode": {
+            "$ref": "#/components/schemas/PurposeCodeStatusDto"
+          }
+        },
+        "required": [
+          "ticketId",
+          "currency",
+          "usdAmount",
+          "createdAt",
+          "purposeCode"
+        ]
+      },
+      "ReceivePurposeCodeListResponseDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReceivePurposeCodeItemDto"
+            }
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/ReceiveListPaginationDto"
+          }
+        },
+        "required": [
+          "items",
+          "pagination"
+        ]
+      },
+      "ReceiveListItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "InboundRemittance.id",
+            "example": "ckxyz..."
+          },
+          "ticketId": {
+            "type": "string",
+            "description": "Provider (Avenia) ticket id",
+            "example": "avenia-ticket-uuid"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "USD_WIRE",
+              "USD_ACH",
+              "USDT_TRON",
+              "USDT_EVM",
+              "USDC_EVM",
+              "USDC_TRON",
+              "EUR_SEPA"
+            ],
+            "example": "USD_WIRE"
+          },
+          "status": {
+            "type": "string",
+            "example": "PENDING_DEPOSIT"
+          },
+          "amount": {
+            "type": "number",
+            "description": "Input amount in `currency`",
+            "example": 1000
+          },
+          "currency": {
+            "type": "string",
+            "example": "USD"
+          },
+          "estimatedBrl": {
+            "type": "number",
+            "description": "Expected BRL output when known (absent for two-hop before hop 2).",
+            "example": 5100
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "shareTokenExpiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "purposeCode": {
+            "description": "ACAM (API 25): sempre presente; retorna status NOT_APPLICABLE com demais campos null quando não há linha em TicketPurposeCodePending.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PurposeCodeStatusDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "ticketId",
+          "method",
+          "status",
+          "amount",
+          "currency",
+          "createdAt",
+          "shareTokenExpiresAt",
+          "purposeCode"
+        ]
+      },
+      "ReceiveListPaginationDto": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "number",
+            "example": 1
+          },
+          "limit": {
+            "type": "number",
+            "example": 20,
+            "description": "Itens por página (máx. 100)."
+          },
+          "total": {
+            "type": "number",
+            "example": 42
+          },
+          "totalPages": {
+            "type": "number",
+            "example": 3
+          }
+        },
+        "required": [
+          "page",
+          "limit",
+          "total",
+          "totalPages"
+        ]
+      },
+      "WireInboundDepositInstructionsDto": {
+        "type": "object",
+        "properties": {
+          "bankName": {
+            "type": "string",
+            "example": "Lead Bank"
+          },
+          "routingNumber": {
+            "type": "string",
+            "example": "084106768"
+          },
+          "accountNumber": {
+            "type": "string",
+            "example": "9800123456"
+          },
+          "swift": {
+            "type": "string",
+            "example": "LEADUS33"
+          },
+          "iban": {
+            "type": "string",
+            "example": "DE89370400440532013000"
+          },
+          "reference": {
+            "type": "string",
+            "example": "AVENIA-REF-XYZ"
+          },
+          "beneficiaryName": {
+            "type": "string",
+            "example": "Avenia Financial Services"
+          },
+          "depositMessage": {
+            "type": "string",
+            "example": "AVENIA-REF-XYZ"
+          },
+          "chain": {
+            "type": "string",
+            "example": "TRON",
+            "description": "On-chain network (crypto rails)"
+          },
+          "address": {
+            "type": "string",
+            "example": "TXYZ...addr",
+            "description": "Deposit address (crypto rails)"
+          },
+          "memo": {
+            "type": "string",
+            "example": "memo-123"
+          },
+          "raw": {
+            "type": "object",
+            "description": "Raw fallback payload when Avenia changes field names"
+          }
+        }
+      },
+      "WireInboundFeeBreakdownDto": {
+        "type": "object",
+        "properties": {
+          "grossBrl": {
+            "type": "string",
+            "example": "5100.00"
+          },
+          "percentChargeBrl": {
+            "type": "string",
+            "example": "103.02"
+          },
+          "fixedChargeBrl": {
+            "type": "string",
+            "example": "51.00"
+          },
+          "totalChargeBrl": {
+            "type": "string",
+            "example": "154.02"
+          },
+          "netEstimateBrl": {
+            "type": "string",
+            "example": "4945.98"
+          },
+          "effectiveRate": {
+            "type": "string",
+            "example": "4.9460",
+            "description": "Taxa final na liquidação"
+          }
+        },
+        "required": [
+          "grossBrl",
+          "percentChargeBrl",
+          "fixedChargeBrl",
+          "totalChargeBrl",
+          "netEstimateBrl",
+          "effectiveRate"
+        ]
+      },
+      "ReceiveListResponseDto": {
+        "type": "object",
+        "properties": {
+          "remittances": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReceiveListItemDto"
+            }
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/ReceiveListPaginationDto"
+          },
+          "inputCurrency": {
+            "type": "string",
+            "example": "USD"
+          },
+          "depositInstructions": {
+            "$ref": "#/components/schemas/WireInboundDepositInstructionsDto"
+          },
+          "estimatedBrl": {
+            "type": "number",
+            "example": 5100
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "markupFloatingFee": {
+            "type": "number",
+            "example": 0.025
+          },
+          "totalFeePercent": {
+            "type": "number",
+            "example": 2.5
+          },
+          "shareToken": {
+            "type": "string",
+            "example": "share-uuid-abc"
+          },
+          "shareTokenExpiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "feeBreakdown": {
+            "$ref": "#/components/schemas/WireInboundFeeBreakdownDto"
+          }
+        },
+        "required": [
+          "remittances",
+          "pagination",
+          "inputCurrency",
+          "depositInstructions",
+          "markupFloatingFee",
+          "totalFeePercent",
+          "shareToken",
+          "shareTokenExpiresAt"
+        ]
+      },
+      "ReceivePurposeCodePendingItemDto": {
+        "type": "object",
+        "properties": {
+          "ticketId": {
+            "type": "string",
+            "example": "avenia-ticket-uuid"
+          },
+          "currency": {
+            "type": "object",
+            "example": "USD"
+          },
+          "purposeCodeBand": {
+            "type": "string",
+            "enum": [
+              "UP_TO_50K",
+              "ABOVE_50K"
+            ],
+            "example": "UP_TO_50K"
+          },
+          "usdAmount": {
+            "type": "object",
+            "example": 1000,
+            "description": "Valor em USD que determinou a faixa (pela Avenia)."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "ticketId",
+          "createdAt"
+        ]
+      },
       "RequestPaymentDto": {
         "type": "object",
-        "properties": {}
+        "properties": {
+          "purposeCode": {
+            "type": "string",
+            "example": "12029",
+            "description": "Código de finalidade (ACAM) escolhido pelo cliente para a perna internacional. Opcional; obrigatório na Avenia a partir de 2026-11-15 para USD/EUR."
+          }
+        }
+      },
+      "RequestPaymentResponseDto": {
+        "type": "object",
+        "properties": {
+          "ticketId": {
+            "type": "string",
+            "example": "avenia-ticket-uuid"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "USD_WIRE",
+              "USD_ACH",
+              "USDT_TRON",
+              "USDT_EVM",
+              "USDC_EVM",
+              "USDC_TRON",
+              "EUR_SEPA"
+            ],
+            "example": "USD_WIRE"
+          },
+          "status": {
+            "type": "string",
+            "example": "PENDING_DEPOSIT"
+          },
+          "amount": {
+            "type": "number",
+            "description": "Input amount in `currency`",
+            "example": 1000
+          },
+          "currency": {
+            "type": "string",
+            "example": "USD"
+          },
+          "estimatedBrl": {
+            "type": "number",
+            "description": "Expected BRL output when known (absent for two-hop before hop 2).",
+            "example": 5100
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "shareTokenExpiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "ticketId",
+          "method",
+          "status",
+          "amount",
+          "currency",
+          "createdAt",
+          "shareTokenExpiresAt"
+        ]
+      },
+      "ReceiveQuotePreviewDto": {
+        "type": "object",
+        "properties": {
+          "method": {
+            "type": "string",
+            "enum": [
+              "USD_WIRE",
+              "USD_ACH",
+              "USDT_TRON",
+              "USDT_EVM",
+              "USDC_EVM",
+              "USDC_TRON",
+              "EUR_SEPA"
+            ],
+            "example": "USD_WIRE"
+          },
+          "amount": {
+            "type": "number",
+            "example": 1000,
+            "description": "Valor da operação na moeda de entrada."
+          }
+        },
+        "required": [
+          "method",
+          "amount"
+        ]
+      },
+      "ReceiveQuotePreviewResponseDto": {
+        "type": "object",
+        "properties": {
+          "method": {
+            "type": "string",
+            "enum": [
+              "USD_WIRE",
+              "USD_ACH",
+              "USDT_TRON",
+              "USDT_EVM",
+              "USDC_EVM",
+              "USDC_TRON",
+              "EUR_SEPA"
+            ],
+            "example": "USD_WIRE"
+          },
+          "inputCurrency": {
+            "type": "string",
+            "example": "USD"
+          },
+          "purposeCodeBand": {
+            "type": "string",
+            "enum": [
+              "UP_TO_50K",
+              "ABOVE_50K"
+            ],
+            "example": "UP_TO_50K",
+            "description": "Faixa de valor (ACAM) que a Avenia calculou. Use-a para filtrar GET /v1/purpose-codes?band=. Ausente em perna doméstica."
+          },
+          "usdAmount": {
+            "type": "number",
+            "example": 1000,
+            "description": "Valor em USD que determinou a faixa (pela Avenia)."
+          },
+          "estimatedBrl": {
+            "type": "number",
+            "example": 5100,
+            "description": "Estimativa em BRL quando o corredor a fecha (ausente no fluxo em dois hops)."
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "method",
+          "inputCurrency"
+        ]
+      },
+      "WireInboundStatusResponseDto": {
+        "type": "object",
+        "properties": {
+          "ticketId": {
+            "type": "string",
+            "example": "avenia-ticket-uuid"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "USD_WIRE",
+              "USD_ACH",
+              "USDT_TRON",
+              "USDT_EVM",
+              "USDC_EVM",
+              "USDC_TRON",
+              "EUR_SEPA"
+            ],
+            "example": "USD_WIRE"
+          },
+          "status": {
+            "type": "string",
+            "example": "DEPOSIT_CONFIRMED"
+          },
+          "depositInstructions": {
+            "$ref": "#/components/schemas/WireInboundDepositInstructionsDto"
+          },
+          "estimatedBrl": {
+            "type": "number",
+            "example": 5100
+          },
+          "providerStatus": {
+            "type": "string",
+            "example": "PROCESSING"
+          },
+          "purposeCode": {
+            "description": "ACAM (API 25): sempre presente; retorna status NOT_APPLICABLE com demais campos null quando não há linha em TicketPurposeCodePending.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PurposeCodeStatusDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "ticketId",
+          "method",
+          "status",
+          "depositInstructions",
+          "purposeCode"
+        ]
+      },
+      "PaymentInstructionsBankDetailsDto": {
+        "type": "object",
+        "properties": {
+          "bankName": {
+            "type": "string",
+            "example": "Lead Bank"
+          },
+          "routingNumber": {
+            "type": "string",
+            "example": "084106768",
+            "description": "USD_WIRE / USD_ACH"
+          },
+          "accountNumber": {
+            "type": "string",
+            "example": "9800123456",
+            "description": "USD_WIRE / USD_ACH"
+          },
+          "swiftCode": {
+            "type": "string",
+            "example": "LEADUS33",
+            "description": "USD_WIRE / USD_ACH"
+          },
+          "iban": {
+            "type": "string",
+            "example": "DE89370400440532013000",
+            "description": "EUR_SEPA"
+          },
+          "bic": {
+            "type": "string",
+            "example": "MODRGB2L",
+            "description": "EUR_SEPA"
+          },
+          "beneficiaryName": {
+            "type": "string",
+            "example": "Avenia Financial Services"
+          },
+          "wireMemo": {
+            "type": "string",
+            "example": "AVENIA-REF-XYZ"
+          }
+        },
+        "required": [
+          "bankName",
+          "beneficiaryName",
+          "wireMemo"
+        ]
+      },
+      "PaymentInstructionsResponseDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "CRYPTO",
+              "BANK_TRANSFER"
+            ],
+            "example": "BANK_TRANSFER"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "USD_WIRE",
+              "USD_ACH",
+              "USDT_TRON",
+              "USDT_EVM",
+              "USDC_EVM",
+              "USDC_TRON",
+              "EUR_SEPA"
+            ],
+            "example": "USD_WIRE"
+          },
+          "methodLabel": {
+            "type": "string",
+            "example": "Wire Transfer (SWIFT/FEDWIRE)",
+            "description": "Bank-transfer rails only"
+          },
+          "ticketId": {
+            "type": "string",
+            "example": "avenia-ticket-uuid"
+          },
+          "amount": {
+            "type": "number",
+            "example": 1000
+          },
+          "currency": {
+            "type": "string",
+            "example": "USD"
+          },
+          "bankDetails": {
+            "description": "Bank-transfer rails only",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PaymentInstructionsBankDetailsDto"
+              }
+            ]
+          },
+          "network": {
+            "type": "string",
+            "example": "TRON",
+            "description": "Crypto rails only"
+          },
+          "depositAddress": {
+            "type": "string",
+            "example": "TXYZ...addr",
+            "description": "Crypto rails only"
+          },
+          "memo": {
+            "type": "string",
+            "nullable": true,
+            "description": "Crypto rails only",
+            "example": null
+          },
+          "instructions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "warning": {
+            "type": "string",
+            "nullable": true,
+            "example": null
+          },
+          "settlementTime": {
+            "type": "string",
+            "example": "Within a few hours",
+            "description": "USD_WIRE / USD_ACH only"
+          }
+        },
+        "required": [
+          "type",
+          "method",
+          "ticketId",
+          "amount",
+          "currency",
+          "instructions",
+          "warning"
+        ]
+      },
+      "InformPurposeCodeDto": {
+        "type": "object",
+        "properties": {
+          "purposeCode": {
+            "type": "string",
+            "example": "12029",
+            "description": "Código de finalidade (ACAM) escolhido pelo cliente, obtido em GET /v1/purpose-codes. A Avenia valida o código; a Bravachain apenas repassa."
+          }
+        },
+        "required": [
+          "purposeCode"
+        ]
       },
       "WixLeadDto": {
         "type": "object",
@@ -4691,6 +7864,340 @@
         "type": "object",
         "properties": {}
       },
+      "ReceiptListSummaryDto": {
+        "type": "object",
+        "properties": {
+          "totalWithdrawn30d": {
+            "type": "string",
+            "description": "Decimal as string",
+            "example": "15300.00"
+          },
+          "withdrawalCount30d": {
+            "type": "number",
+            "example": 3
+          }
+        },
+        "required": [
+          "totalWithdrawn30d",
+          "withdrawalCount30d"
+        ]
+      },
+      "ReceiptListItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "ckxyz..."
+          },
+          "protocol": {
+            "type": "string",
+            "example": "BRV-20261011-0001"
+          },
+          "amountBrl": {
+            "type": "string",
+            "description": "Decimal as string",
+            "example": "5100.00"
+          },
+          "pixKey": {
+            "type": "string",
+            "example": "12.345.678/0001-90"
+          },
+          "bankName": {
+            "type": "string",
+            "nullable": true
+          },
+          "pixSentAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "protocol",
+          "amountBrl",
+          "pixKey",
+          "bankName",
+          "pixSentAt",
+          "createdAt"
+        ]
+      },
+      "ReceiptListPaginationDto": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "number",
+            "example": 1
+          },
+          "limit": {
+            "type": "number",
+            "example": 20
+          },
+          "total": {
+            "type": "number",
+            "example": 42
+          },
+          "totalPages": {
+            "type": "number",
+            "example": 3
+          }
+        },
+        "required": [
+          "page",
+          "limit",
+          "total",
+          "totalPages"
+        ]
+      },
+      "ReceiptListResponseDto": {
+        "type": "object",
+        "properties": {
+          "summary": {
+            "$ref": "#/components/schemas/ReceiptListSummaryDto"
+          },
+          "receipts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReceiptListItemDto"
+            }
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/ReceiptListPaginationDto"
+          }
+        },
+        "required": [
+          "summary",
+          "receipts",
+          "pagination"
+        ]
+      },
+      "ReceiptOriginDto": {
+        "type": "object",
+        "properties": {
+          "payerName": {
+            "type": "string",
+            "nullable": true
+          },
+          "payerCountry": {
+            "type": "string",
+            "nullable": true
+          },
+          "amountUsd": {
+            "type": "string",
+            "nullable": true,
+            "description": "Decimal as string. Present for USD origins.",
+            "example": "1000.00"
+          },
+          "amountEur": {
+            "type": "string",
+            "nullable": true,
+            "description": "Decimal as string. Present for EUR origins.",
+            "example": "1000.00"
+          },
+          "foreignCurrency": {
+            "type": "string",
+            "example": "USD"
+          },
+          "paymentRail": {
+            "type": "string",
+            "example": "USD_WIRE"
+          },
+          "bankName": {
+            "type": "string",
+            "example": "Lead Bank"
+          },
+          "wireReference": {
+            "type": "string",
+            "example": "AVENIA-REF-XYZ"
+          },
+          "detectedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "payerName",
+          "payerCountry",
+          "amountUsd",
+          "amountEur",
+          "foreignCurrency",
+          "paymentRail",
+          "bankName",
+          "wireReference",
+          "detectedAt"
+        ]
+      },
+      "ReceiptConversionDto": {
+        "type": "object",
+        "properties": {
+          "rateApplied": {
+            "type": "string",
+            "description": "Decimal as string",
+            "example": "5.1000"
+          },
+          "grossAmountBrl": {
+            "type": "string",
+            "description": "Decimal as string",
+            "example": "5100.00"
+          },
+          "feeBrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "Decimal as string; null when fee was not recorded (legacy withdrawals).",
+            "example": "2.00"
+          },
+          "netAmountBrl": {
+            "type": "string",
+            "description": "Decimal as string",
+            "example": "5098.00"
+          },
+          "feeRecorded": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "required": [
+          "rateApplied",
+          "grossAmountBrl",
+          "feeBrl",
+          "netAmountBrl",
+          "feeRecorded"
+        ]
+      },
+      "ReceiptDestinationDto": {
+        "type": "object",
+        "properties": {
+          "companyName": {
+            "type": "string",
+            "nullable": true
+          },
+          "cnpj": {
+            "type": "string",
+            "nullable": true
+          },
+          "pixKey": {
+            "type": "string",
+            "example": "12.345.678/0001-90"
+          },
+          "pixKeyType": {
+            "type": "string",
+            "example": "CPF_CNPJ"
+          },
+          "bankName": {
+            "type": "string",
+            "nullable": true
+          },
+          "pixSentAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "companyName",
+          "cnpj",
+          "pixKey",
+          "pixKeyType",
+          "bankName",
+          "pixSentAt"
+        ]
+      },
+      "ReceiptFiscalDto": {
+        "type": "object",
+        "properties": {
+          "operationNature": {
+            "type": "string",
+            "example": "Exportação de bens · ACC/ACE"
+          },
+          "iofAmount": {
+            "type": "string",
+            "description": "Decimal as string",
+            "example": "0"
+          },
+          "iofNote": {
+            "type": "string",
+            "example": "Isento — exportação de bens"
+          },
+          "bravachainCnpj": {
+            "type": "string",
+            "example": "00.000.000/0001-00"
+          }
+        },
+        "required": [
+          "operationNature",
+          "iofAmount",
+          "iofNote",
+          "bravachainCnpj"
+        ]
+      },
+      "ReceiptResponseDto": {
+        "type": "object",
+        "properties": {
+          "protocol": {
+            "type": "string",
+            "example": "BRV-20261011-0001"
+          },
+          "status": {
+            "type": "string",
+            "example": "COMPLETED"
+          },
+          "origin": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReceiptOriginDto"
+              }
+            ]
+          },
+          "conversion": {
+            "$ref": "#/components/schemas/ReceiptConversionDto"
+          },
+          "destination": {
+            "$ref": "#/components/schemas/ReceiptDestinationDto"
+          },
+          "fiscal": {
+            "$ref": "#/components/schemas/ReceiptFiscalDto"
+          },
+          "issuedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "exporterName": {
+            "type": "string",
+            "example": "ACME Exportadora LTDA"
+          }
+        },
+        "required": [
+          "protocol",
+          "status",
+          "origin",
+          "conversion",
+          "destination",
+          "fiscal",
+          "issuedAt",
+          "exporterName"
+        ]
+      },
+      "ReceiptSendEmailResponseDto": {
+        "type": "object",
+        "properties": {
+          "sent": {
+            "type": "boolean",
+            "example": true
+          },
+          "recipientEmail": {
+            "type": "string",
+            "example": "contador@empresa.com"
+          }
+        },
+        "required": [
+          "sent",
+          "recipientEmail"
+        ]
+      },
       "SendReportDto": {
         "type": "object",
         "properties": {
@@ -4728,9 +8235,705 @@
           "email"
         ]
       },
-      "SubmitKycDto": {
+      "RatesEstimateReferenceDto": {
         "type": "object",
-        "properties": {}
+        "properties": {
+          "pair": {
+            "type": "string",
+            "example": "USD/BRL"
+          },
+          "rate": {
+            "type": "string",
+            "example": "5.20"
+          },
+          "source": {
+            "type": "string",
+            "example": "avenia_indicative"
+          },
+          "asOf": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "estimated": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "required": [
+          "pair",
+          "rate",
+          "source",
+          "asOf",
+          "estimated"
+        ]
+      },
+      "RatesEstimateLineDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "GROSS_BRL",
+              "AVENIA_FEE",
+              "AVENIA_RAIL_FEE",
+              "BRAVACHAIN_COMMISSION",
+              "NET_BRL"
+            ]
+          },
+          "amountBrl": {
+            "type": "string",
+            "example": "5200.00"
+          },
+          "percent": {
+            "type": "string",
+            "example": "0.48"
+          },
+          "amountForeign": {
+            "type": "string",
+            "example": "10.00"
+          },
+          "estimated": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "required": [
+          "code",
+          "amountBrl"
+        ]
+      },
+      "RatesEstimateResponseDto": {
+        "type": "object",
+        "properties": {
+          "indicative": {
+            "type": "boolean",
+            "example": true
+          },
+          "direction": {
+            "type": "string",
+            "example": "RECEIVE"
+          },
+          "currency": {
+            "type": "string",
+            "example": "USD"
+          },
+          "rail": {
+            "type": "string",
+            "example": "WIRE"
+          },
+          "inputAmount": {
+            "type": "string",
+            "example": "1000.00"
+          },
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reference": {
+            "$ref": "#/components/schemas/RatesEstimateReferenceDto"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RatesEstimateLineDto"
+            }
+          }
+        },
+        "required": [
+          "indicative",
+          "direction",
+          "currency",
+          "rail",
+          "inputAmount",
+          "generatedAt",
+          "expiresAt",
+          "reference",
+          "lines"
+        ]
+      },
+      "RatesEstimateErrorResponseDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "INVALID_PARAMETER",
+              "DIRECTION_NOT_AVAILABLE",
+              "RAIL_NOT_SUPPORTED",
+              "AMOUNT_BELOW_FIXED_FEES",
+              "RATE_SOURCE_UNAVAILABLE"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "example": "Combinação de moeda e trilho não suportada."
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ]
+      },
+      "StatementDetailResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "ckxyz...",
+            "description": "LedgerEntry id"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "INBOUND",
+              "WITHDRAWAL"
+            ],
+            "description": "Direction class: CREDIT→INBOUND, DEBIT→WITHDRAWAL"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "WIRE_IN",
+              "PIX_DEPOSIT",
+              "PIX_WITHDRAWAL",
+              "REFUND",
+              "ADJUSTMENT",
+              "OTHER"
+            ],
+            "example": "WIRE_IN"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "DEPOSIT",
+              "WITHDRAWAL",
+              "REVERSAL",
+              "ADJUSTMENT"
+            ],
+            "description": "Coarse bucket driving the summary totals",
+            "example": "DEPOSIT"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "COMPLETED",
+              "PROCESSING",
+              "PENDING",
+              "FAILED",
+              "EM_ANALISE"
+            ],
+            "description": "Never empty; a settled/posted movement is COMPLETED. EM_ANALISE marks a wire held by the credit guard (no ledger credit yet, amountBrl 0, never in \"Recebido\").",
+            "example": "COMPLETED"
+          },
+          "reversed": {
+            "type": "boolean",
+            "description": "Withdrawal debit that was reversed (failed + estornado); excluded from \"Sacado\"",
+            "example": false
+          },
+          "linkedWithdrawalId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Links a withdrawal debit and its estorno (same withdrawal id)",
+            "example": "wd-123"
+          },
+          "label": {
+            "type": "string",
+            "example": "Wire recebido"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "CREDIT",
+              "DEBIT"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "example": "Wire recebido"
+          },
+          "amountBrl": {
+            "type": "number",
+            "example": 114,
+            "description": "Real ledger amount of this entry"
+          },
+          "balanceAfter": {
+            "type": "number",
+            "example": 4.5,
+            "description": "Running balance after this entry (LedgerEntry.balanceAfter)"
+          },
+          "runningBalance": {
+            "type": "number",
+            "example": 4.5,
+            "description": "Alias of balanceAfter (backward compat)"
+          },
+          "amountForeign": {
+            "type": "number",
+            "nullable": true,
+            "example": 1000
+          },
+          "foreignCurrency": {
+            "type": "string",
+            "nullable": true,
+            "example": "USD"
+          },
+          "rateApplied": {
+            "type": "number",
+            "nullable": true,
+            "example": 5.1,
+            "description": "WIRE_IN only: credited BRL / foreign input (effective net rate)"
+          },
+          "feeBrl": {
+            "type": "number",
+            "nullable": true,
+            "example": 2
+          },
+          "grossBrl": {
+            "type": "number",
+            "nullable": true,
+            "example": 5100
+          },
+          "netAmountBrl": {
+            "type": "number",
+            "nullable": true,
+            "example": 4998
+          },
+          "reference": {
+            "type": "string",
+            "nullable": true,
+            "example": "fx-ticket:abc"
+          },
+          "counterparty": {
+            "type": "string",
+            "nullable": true,
+            "example": "exporter@pix.com"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "internalId": {
+            "type": "string",
+            "example": "BRV-20261011-0001"
+          },
+          "source": {
+            "type": "object",
+            "nullable": true,
+            "description": "Enrichment source row (InboundRemittance / PixWithdrawal) or transaction metadata."
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "kind",
+          "category",
+          "status",
+          "reversed",
+          "linkedWithdrawalId",
+          "label",
+          "direction",
+          "description",
+          "amountBrl",
+          "balanceAfter",
+          "runningBalance",
+          "amountForeign",
+          "foreignCurrency",
+          "rateApplied",
+          "feeBrl",
+          "grossBrl",
+          "netAmountBrl",
+          "reference",
+          "counterparty",
+          "createdAt",
+          "internalId"
+        ]
+      },
+      "StatementSummaryDto": {
+        "type": "object",
+        "properties": {
+          "openingBalance": {
+            "type": "number",
+            "example": 0,
+            "description": "Ledger balance just before the period"
+          },
+          "closingBalance": {
+            "type": "number",
+            "example": 4.5,
+            "description": "Ledger balance at the end of the period"
+          },
+          "totalInbound": {
+            "type": "number",
+            "example": 15300,
+            "description": "\"Recebido\" = Σ of DEPOSIT credits (wire + PIX deposit)"
+          },
+          "totalWithdrawn": {
+            "type": "number",
+            "example": 4998,
+            "description": "\"Sacado\" = Σ of WITHDRAWAL debits that were NOT reversed (failed + estornado excluded)"
+          },
+          "ajustesEEstornos": {
+            "type": "number",
+            "example": -109.99,
+            "description": "Net (signed) of REVERSAL + ADJUSTMENT rows and reversed withdrawal pairs. Reconciliation: openingBalance + totalInbound − totalWithdrawn + ajustesEEstornos = closingBalance"
+          },
+          "averageRate": {
+            "type": "number",
+            "nullable": true,
+            "example": 5.1,
+            "description": "Net rate received, weighted by foreign input, over CONFIRMED-delivered wires only; null when no confirmed delivered value (UI: \"—\"). Never from expectedOutput/expectedInput of undelivered rows."
+          },
+          "averageRateLabel": {
+            "type": "string",
+            "example": "Taxa média recebida (líquida de tarifas)"
+          },
+          "periodStart": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "periodEnd": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "openingBalance",
+          "closingBalance",
+          "totalInbound",
+          "totalWithdrawn",
+          "ajustesEEstornos",
+          "averageRate",
+          "averageRateLabel",
+          "periodStart",
+          "periodEnd"
+        ]
+      },
+      "StatementRowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "ckxyz...",
+            "description": "LedgerEntry id"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "INBOUND",
+              "WITHDRAWAL"
+            ],
+            "description": "Direction class: CREDIT→INBOUND, DEBIT→WITHDRAWAL"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "WIRE_IN",
+              "PIX_DEPOSIT",
+              "PIX_WITHDRAWAL",
+              "REFUND",
+              "ADJUSTMENT",
+              "OTHER"
+            ],
+            "example": "WIRE_IN"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "DEPOSIT",
+              "WITHDRAWAL",
+              "REVERSAL",
+              "ADJUSTMENT"
+            ],
+            "description": "Coarse bucket driving the summary totals",
+            "example": "DEPOSIT"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "COMPLETED",
+              "PROCESSING",
+              "PENDING",
+              "FAILED",
+              "EM_ANALISE"
+            ],
+            "description": "Never empty; a settled/posted movement is COMPLETED. EM_ANALISE marks a wire held by the credit guard (no ledger credit yet, amountBrl 0, never in \"Recebido\").",
+            "example": "COMPLETED"
+          },
+          "reversed": {
+            "type": "boolean",
+            "description": "Withdrawal debit that was reversed (failed + estornado); excluded from \"Sacado\"",
+            "example": false
+          },
+          "linkedWithdrawalId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Links a withdrawal debit and its estorno (same withdrawal id)",
+            "example": "wd-123"
+          },
+          "label": {
+            "type": "string",
+            "example": "Wire recebido"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "CREDIT",
+              "DEBIT"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "example": "Wire recebido"
+          },
+          "amountBrl": {
+            "type": "number",
+            "example": 114,
+            "description": "Real ledger amount of this entry"
+          },
+          "balanceAfter": {
+            "type": "number",
+            "example": 4.5,
+            "description": "Running balance after this entry (LedgerEntry.balanceAfter)"
+          },
+          "runningBalance": {
+            "type": "number",
+            "example": 4.5,
+            "description": "Alias of balanceAfter (backward compat)"
+          },
+          "amountForeign": {
+            "type": "number",
+            "nullable": true,
+            "example": 1000
+          },
+          "foreignCurrency": {
+            "type": "string",
+            "nullable": true,
+            "example": "USD"
+          },
+          "rateApplied": {
+            "type": "number",
+            "nullable": true,
+            "example": 5.1,
+            "description": "WIRE_IN only: credited BRL / foreign input (effective net rate)"
+          },
+          "feeBrl": {
+            "type": "number",
+            "nullable": true,
+            "example": 2
+          },
+          "grossBrl": {
+            "type": "number",
+            "nullable": true,
+            "example": 5100
+          },
+          "netAmountBrl": {
+            "type": "number",
+            "nullable": true,
+            "example": 4998
+          },
+          "reference": {
+            "type": "string",
+            "nullable": true,
+            "example": "fx-ticket:abc"
+          },
+          "counterparty": {
+            "type": "string",
+            "nullable": true,
+            "example": "exporter@pix.com"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "internalId": {
+            "type": "string",
+            "example": "BRV-20261011-0001"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "kind",
+          "category",
+          "status",
+          "reversed",
+          "linkedWithdrawalId",
+          "label",
+          "direction",
+          "description",
+          "amountBrl",
+          "balanceAfter",
+          "runningBalance",
+          "amountForeign",
+          "foreignCurrency",
+          "rateApplied",
+          "feeBrl",
+          "grossBrl",
+          "netAmountBrl",
+          "reference",
+          "counterparty",
+          "createdAt",
+          "internalId"
+        ]
+      },
+      "StatementPaginationDto": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "number",
+            "example": 1
+          },
+          "limit": {
+            "type": "number",
+            "example": 20
+          },
+          "total": {
+            "type": "number",
+            "example": 42
+          },
+          "totalPages": {
+            "type": "number",
+            "example": 3
+          }
+        },
+        "required": [
+          "page",
+          "limit",
+          "total",
+          "totalPages"
+        ]
+      },
+      "StatementResponseDto": {
+        "type": "object",
+        "properties": {
+          "summary": {
+            "$ref": "#/components/schemas/StatementSummaryDto"
+          },
+          "transactions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatementRowDto"
+            }
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/StatementPaginationDto"
+          }
+        },
+        "required": [
+          "summary",
+          "transactions",
+          "pagination"
+        ]
+      },
+      "LimitModalityDto": {
+        "type": "object",
+        "properties": {
+          "max": {
+            "type": "number",
+            "nullable": true,
+            "description": "Limite máximo; null quando a Avenia não informa.",
+            "example": 6000000
+          },
+          "used": {
+            "type": "number",
+            "nullable": true,
+            "description": "Usado; null quando ausente.",
+            "example": 400
+          },
+          "available": {
+            "type": "number",
+            "nullable": true,
+            "description": "available = max − used (≥ 0); null quando max ausente.",
+            "example": 5999600
+          }
+        },
+        "required": [
+          "max",
+          "used",
+          "available"
+        ]
+      },
+      "LimitCurrencyDto": {
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string",
+            "description": "Moeda do limite; \"*\" é o limite global.",
+            "example": "*"
+          },
+          "fiatIn": {
+            "$ref": "#/components/schemas/LimitModalityDto"
+          },
+          "fiatOut": {
+            "$ref": "#/components/schemas/LimitModalityDto"
+          },
+          "chainIn": {
+            "$ref": "#/components/schemas/LimitModalityDto"
+          },
+          "chainOut": {
+            "$ref": "#/components/schemas/LimitModalityDto"
+          }
+        },
+        "required": [
+          "currency",
+          "fiatIn",
+          "fiatOut",
+          "chainIn",
+          "chainOut"
+        ]
+      },
+      "AveniaLimitsDto": {
+        "type": "object",
+        "properties": {
+          "blocked": {
+            "type": "boolean",
+            "example": false
+          },
+          "byCurrency": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LimitCurrencyDto"
+            }
+          }
+        },
+        "required": [
+          "blocked",
+          "byCurrency"
+        ]
+      },
+      "LimitsResponseDto": {
+        "type": "object",
+        "properties": {
+          "avenia": {
+            "nullable": true,
+            "description": "Limites da subconta Avenia; null quando a Avenia está indisponível ou não há subconta (ver aveniaReason).",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AveniaLimitsDto"
+              }
+            ]
+          },
+          "aveniaReason": {
+            "type": "string",
+            "nullable": true,
+            "description": "Motivo quando avenia é null (ex.: sem subconta, provedor indisponível). null quando avenia está presente.",
+            "example": null
+          },
+          "pixWithdrawal": {
+            "type": "null",
+            "nullable": true,
+            "description": "Removido: a Bravachain não define nem aplica limites próprios de saque — sempre null, mantido só por compatibilidade de contrato com clientes existentes.",
+            "example": null
+          }
+        },
+        "required": [
+          "avenia",
+          "aveniaReason",
+          "pixWithdrawal"
+        ]
       },
       "RequestPixWithdrawalDto": {
         "type": "object",
@@ -4778,31 +8981,35 @@
               "PHONE",
               "RANDOM"
             ],
-            "description": "Tipo de chave PIX (opcional; pode afetar a tarifa)"
+            "description": "Tipo de chave PIX do destino (opcional; não altera a tarifa)"
           }
         },
         "required": [
           "amountBrla"
         ]
       },
-      "PixWithdrawalPreviewResponseDto": {
+      "PreviewPixWithdrawalResponseDto": {
         "type": "object",
         "properties": {
           "amountBrla": {
             "type": "number",
-            "description": "Valor solicitado (BRLA)"
+            "description": "Valor bruto solicitado (debitado)",
+            "example": 100
           },
           "feeBrl": {
             "type": "number",
-            "description": "Tarifa em BRL"
+            "nullable": true,
+            "description": "Tarifa PIX da Avenia em BRL (bruto − líquido). null quando a cotação não retornou um líquido válido.",
+            "example": 0.1
           },
           "netAmountBrl": {
             "type": "number",
-            "description": "Valor líquido que o beneficiário recebe em BRL"
+            "nullable": true,
+            "description": "Valor líquido que o cliente recebe via PIX. null quando indisponível.",
+            "example": 99.9
           },
           "currency": {
             "type": "string",
-            "description": "Moeda do líquido",
             "example": "BRL"
           }
         },
@@ -4811,6 +9018,120 @@
           "feeBrl",
           "netAmountBrl",
           "currency"
+        ]
+      },
+      "SubmitKycDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "UpsertReviewDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "ReplaceOwnersDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "CreateOwnerDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "UpdateOwnerDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "DeleteOwnerDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "ChangeRoleDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "RevenueSweepTotalsDto": {
+        "type": "object",
+        "properties": {
+          "grossBrl": {
+            "type": "number",
+            "example": 15300
+          },
+          "aveniaFeeBrl": {
+            "type": "number",
+            "example": 120
+          },
+          "bravachainRevenueBrl": {
+            "type": "number",
+            "example": 306
+          },
+          "sweptBrl": {
+            "type": "number",
+            "example": 0,
+            "description": "Já repassado (RevenueSweep SUBMITTED+COMPLETED)."
+          },
+          "pendingBrl": {
+            "type": "number",
+            "example": 306,
+            "description": "Receita elegível ainda não repassada."
+          },
+          "custodyExcessBrl": {
+            "type": "number",
+            "example": 306,
+            "description": "Excedente de custódia (BRLA − obrigações)."
+          }
+        },
+        "required": [
+          "grossBrl",
+          "aveniaFeeBrl",
+          "bravachainRevenueBrl",
+          "sweptBrl",
+          "pendingBrl",
+          "custodyExcessBrl"
+        ]
+      },
+      "RevenueSweepReportDto": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "off",
+              "dry_run"
+            ],
+            "example": "off"
+          },
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "subAccountCount": {
+            "type": "number",
+            "example": 12
+          },
+          "totals": {
+            "$ref": "#/components/schemas/RevenueSweepTotalsDto"
+          },
+          "alerts": {
+            "description": "Alertas: solvency_violated | balance_unavailable | sweep_stuck.",
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "subAccounts": {
+            "description": "Por subconta: saldos, receita acumulada/elegível, provisões, saques em andamento, excedente de custódia, solvência, remessas; em dry_run inclui wouldSweepBrl.",
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        },
+        "required": [
+          "mode",
+          "generatedAt",
+          "subAccountCount",
+          "totals",
+          "alerts",
+          "subAccounts"
         ]
       }
     }

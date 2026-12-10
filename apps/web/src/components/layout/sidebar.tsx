@@ -11,6 +11,9 @@ import { Logo } from "@/components/ui/logo";
 import { Spinner } from "@/components/ui/spinner";
 import { useMe, useIsAdmin, useLogout } from "@/lib/hooks";
 import { ADMIN_HOME } from "@/lib/mfa/routes";
+import { featureFlags } from "@/lib/feature-flags";
+import { RECEIVE_PURPOSE_COPY } from "@/lib/receive/purpose-copy";
+import { usePurposePendingCount } from "@/lib/receive/use-purpose-pending-count";
 
 function initials(name: string): string {
   const parts = name.split(/\s+/).filter(Boolean);
@@ -25,6 +28,7 @@ export function Sidebar() {
   const isAdmin = useIsAdmin();
   const { signingOut, handleLogout } = useLogout();
   const tAdmin = useTranslations("admin");
+  const purposePendingCount = usePurposePendingCount();
   const name = me.data?.name?.trim() || null;
 
   return (
@@ -38,6 +42,11 @@ export function Sidebar() {
           .filter((i) => i.href !== "/configuracoes")
           .map(({ href, label, icon: Icon }) => {
             const active = isActive(pathname, href);
+            const showPurposeBadge =
+              featureFlags.finalidadeRecebimento &&
+              href === "/recebimentos/finalidade" &&
+              purposePendingCount !== null &&
+              purposePendingCount > 0;
             return (
               <Link
                 key={href}
@@ -51,6 +60,24 @@ export function Sidebar() {
               >
                 <Icon className="h-4 w-4 shrink-0" />
                 {label}
+                {showPurposeBadge && (
+                  <span
+                    data-testid="sidebar-purpose-pending-badge"
+                    aria-label={
+                      purposePendingCount === 1
+                        ? RECEIVE_PURPOSE_COPY.nav.pendingBadgeSingular
+                        : `${purposePendingCount} ${RECEIVE_PURPOSE_COPY.nav.pendingBadgePluralSuffix}`
+                    }
+                    className={cn(
+                      "ml-auto rounded-full px-2 py-0.5 font-mono text-xs font-semibold",
+                      active
+                        ? "bg-[#f4f2ec] text-[#0b3b2e] dark:bg-primary-foreground dark:text-primary"
+                        : "border border-[#b58a00] bg-[#f9f4e6] text-[#011a0f] dark:border-[#d79a3a] dark:bg-[#2a210d] dark:text-[#f7f3e8]",
+                    )}
+                  >
+                    {purposePendingCount}
+                  </span>
+                )}
               </Link>
             );
           })}
