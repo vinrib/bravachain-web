@@ -89,4 +89,11 @@ describe("company formatters", () => {
     expect(formatCnpj("12345678000199")).toBe("12.345.678/0001-99");
     expect(formatCnpj("00.000.000/0001-00")).toBe("00.000.000/0001-00");
   });
+
+  it("formats alphanumeric CNPJs and returns out-of-pattern inputs trimmed", () => {
+    expect(formatCnpj("12ABC34501DE35")).toBe("12.ABC.345/01DE-35");
+    expect(formatCnpj("12.ABC.345/01DE-35")).toBe("12.ABC.345/01DE-35");
+    expect(formatCnpj("  12345  ")).toBe("12345");
+    expect(formatCnpj("12ABC34501DEAB")).toBe("12ABC34501DEAB");
+  });
 });

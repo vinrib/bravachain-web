@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { signup } from "@/lib/client-api";
-import { isValidEmail, isValidCNPJ, formatCNPJ, onlyDigits } from "@bravachain/shared";
+import { isValidEmail, isValidCNPJ, formatCNPJ, normalizeCnpj } from "@bravachain/shared";
 import { KYB_LINKS_STORAGE_KEY } from "@/lib/kyb-handoff";
 import {
   getTurnstileSiteKey,
@@ -51,7 +51,7 @@ export function RegisterForm() {
     try {
       const payload: Record<string, unknown> = {
         name: companyName,
-        documentNumber: onlyDigits(cnpj),
+        documentNumber: normalizeCnpj(cnpj),
         accountType: "COMPANY",
         email,
         password,
@@ -116,7 +116,10 @@ export function RegisterForm() {
             value={cnpj}
             onChange={(e) => setCnpj(formatCNPJ(e.target.value))}
             placeholder="00.000.000/0000-00"
-            inputMode="numeric"
+            inputMode="text"
+            autoCapitalize="characters"
+            autoComplete="off"
+            spellCheck={false}
             error={errors.cnpj}
           />
           <Input

@@ -1,3 +1,4 @@
+import { formatCNPJDisplay } from "@bravachain/shared";
 import { COMPANY_COPY } from "./copy";
 
 const PT_BR_INTEGER_FORMATTER = new Intl.NumberFormat("pt-BR", {
@@ -174,10 +175,9 @@ export function maskCpf(raw: string): string {
 }
 
 /**
- * Formats a 14-digit CNPJ as `XX.XXX.XXX/XXXX-XX`.
+ * Formats a 14-character CNPJ (numeric or alphanumeric) as `XX.XXX.XXX/XXXX-XX`.
+ * Out-of-pattern inputs are returned trimmed and untouched.
  */
 export function formatCnpj(raw: string): string {
-  const digits = raw.replace(/\D/g, "");
-  if (digits.length !== 14) return raw.trim();
-  return `${digits.slice(0, 2)}.${digits.slice(2, 5)}.${digits.slice(5, 8)}/${digits.slice(8, 12)}-${digits.slice(12, 14)}`;
+  return formatCNPJDisplay(raw);
 }

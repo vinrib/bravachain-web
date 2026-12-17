@@ -8,6 +8,13 @@
  * No "our" minimum/maximum is validated here — only field shape. Avenia-side
  * refusals are surfaced separately as "A Avenia informou: …".
  */
+import {
+  CNPJ_CANONICAL_RE,
+  detectDocumentKind,
+  formatCNPJ,
+  formatCPF,
+  normalizeCnpj,
+} from "@bravachain/shared";
 import type { BeneficiaryFormKind } from "./types";
 
 const onlyDigits = (s: string): string => String(s ?? "").replace(/\D/g, "");
@@ -16,15 +23,8 @@ export type MaskName = "doc" | "d4" | "d5" | "d9" | "d17" | "iban" | "bic";
 
 /** Input masks (display formatting only). */
 export const MASKS: Record<MaskName, (v: string) => string> = {
-  doc: (v) => {
-    const d = onlyDigits(v).slice(0, 14);
-    return d.length <= 11
-      ? d
-          .replace(/(\d{3})(\d)/, "$1.$2")
-          .replace(/(\d{3})(\d)/, "$1.$2")
-          .replace(/(\d{3})(\d{1,2})$/, "$1-$2")
-      : d.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{0,2})/, "$1.$2.$3/$4-$5");
-  },
+  doc: (v) =>
+    detectDocumentKind(v) === "cnpj" ? formatCNPJ(v) : formatCPF(v),
   d4: (v) => onlyDigits(v).slice(0, 4),
   d5: (v) => onlyDigits(v).slice(0, 5),
   d9: (v) => onlyDigits(v).slice(0, 9),
@@ -68,8 +68,10 @@ const VALIDATORS: Record<ValidatorName, (value: string, values: Record<string, s
     return digits.length === 11 || digits.length === 14 ? null : ERR.cpfCnpj;
   },
   cpfCnpj: (value) => {
-    const d = onlyDigits(value);
-    return d.length === 11 || d.length === 14 ? null : ERR.cpfCnpj;
+    if (detectDocumentKind(value) === "cpf") {
+      return onlyDigits(value).length === 11 ? null : ERR.cpfCnpj;
+    }
+    return CNPJ_CANONICAL_RE.test(normalizeCnpj(value)) ? null : ERR.cpfCnpj;
   },
   aba: (value) => (onlyDigits(value).length === 9 ? null : ERR.aba),
   iban: (value) =>
@@ -131,7 +133,7 @@ export const FORMS: Record<BeneficiaryFormKind, FieldDef[]> = {
       required: true,
       mask: "doc",
       validate: "cpfCnpj",
-      inputMode: "numeric",
+      inputMode: "text",
       mono: true,
     },
     {

@@ -394,7 +394,7 @@
     },
     "formErr": {
       "required": "Required field.",
-      "cpfCnpj": "Enter a CPF (11 digits) or CNPJ (14).",
+      "cpfCnpj": "Enter a CPF (11 digits) or CNPJ (14 characters).",
       "email": "Enter a valid email.",
       "phone": "Enter area code and number.",
       "randomKey": "The random key has 32 characters.",

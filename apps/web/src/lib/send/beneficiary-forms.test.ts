@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { MASKS, validateForm, ERR } from "./beneficiary-forms";
+import { FORMS, MASKS, validateForm, ERR } from "./beneficiary-forms";
 
 describe("MASKS", () => {
   it("formats CPF and CNPJ", () => {
@@ -50,5 +50,29 @@ describe("validateForm — shape only, no 'our' limit", () => {
     const errors = validateForm("pix", {});
     expect(errors.nm).toBe(ERR.required);
     expect(errors.ch).toBe(ERR.required);
+  });
+
+  it("masks and validates alphanumeric CNPJ on the bank-account form while keeping Pix unchanged", () => {
+    expect(MASKS.doc("12ABC34501DE35")).toBe("12.ABC.345/01DE-35");
+    expect(MASKS.doc("12.ABC.345/01DE-35")).toBe("12.ABC.345/01DE-35");
+    expect(MASKS.doc("12A34567B8C901")).toBe("12.A34.567/B8C9-01");
+
+    expect(
+      validateForm("conta", { nm: "X", doc: "12.ABC.345/01DE-35", ag: "0412", cc: "33871-2" }),
+    ).toEqual({});
+    expect(
+      validateForm("conta", { nm: "X", doc: "12ABC34501DE35", ag: "0412", cc: "33871-2" }),
+    ).toEqual({});
+    expect(
+      validateForm("conta", { nm: "X", doc: "12ABC34501DE3A", ag: "0412", cc: "33871-2" }).doc,
+    ).toBe(ERR.cpfCnpj);
+
+    const docField = FORMS.conta.find((f) => f.id === "doc");
+    expect(docField?.inputMode).toBe("text");
+
+    // Pix key validator stays unchanged (still digits-only in this PR)
+    expect(validateForm("pix", { nm: "X", tk: "CPF/CNPJ", ch: "12ABC34501DE35" }).ch).toBe(
+      ERR.cpfCnpj,
+    );
   });
 });

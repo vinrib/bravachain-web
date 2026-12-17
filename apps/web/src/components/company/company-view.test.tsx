@@ -164,6 +164,45 @@ describe("CompanyView (/empresa)", () => {
     expect(screen.queryByText(/Declaro que/)).toBeNull();
   });
 
+  it("displays canonical alphanumeric CNPJ from GET /v1/onboarding/company masked on Perfil", async () => {
+    vi.spyOn(clientApi, "apiFetch").mockImplementation(async (path: string) => {
+      if (path === "/v1/onboarding/company") {
+        return {
+          legalName: "Exportadora Alfa Ltda",
+          cnpj: "12ABC34501DE35",
+          cnae: "46.37-1-99",
+        };
+      }
+      if (path === "/auth/me") {
+        return {
+          id: "u1",
+          email: "financeiro@alfa.com.br",
+          name: "Representante A",
+          kycStatus: "APPROVED",
+        };
+      }
+      if (path === "/v1/onboarding/status") {
+        return {
+          kybStatus: "APPROVED",
+          kybSubmittedAt: "2026-10-12T14:00:00Z",
+          kybApprovedAt: "2026-10-13T16:00:00Z",
+          kybRejectedReason: null,
+          documents: [],
+          missingDocuments: [],
+        };
+      }
+      if (path === "/v1/limits") {
+        return { avenia: { blocked: false, byCurrency: [] }, aveniaReason: null };
+      }
+      throw new Error(`Unexpected path: ${path}`);
+    });
+
+    renderView(false);
+
+    const panel = screen.getByRole("tabpanel");
+    expect(await within(panel).findByText("12.ABC.345/01DE-35")).toBeTruthy();
+  });
+
   it("when PEP flag is enabled, renders unchecked checkbox and never emits 'Informação enviada à Avenia'", async () => {
     renderView(true);
 

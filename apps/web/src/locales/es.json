@@ -394,7 +394,7 @@
     },
     "formErr": {
       "required": "Campo obligatorio.",
-      "cpfCnpj": "Ingresa un CPF (11 dígitos) o CNPJ (14).",
+      "cpfCnpj": "Ingresa un CPF (11 dígitos) o CNPJ (14 caracteres).",
       "email": "Ingresa un correo válido.",
       "phone": "Ingresa el código de área y el número.",
       "randomKey": "La clave aleatoria tiene 32 caracteres.",

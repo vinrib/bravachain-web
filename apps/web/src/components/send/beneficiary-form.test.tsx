@@ -91,4 +91,29 @@ describe("BeneficiaryForm", () => {
     fireEvent.change(doc, { target: { value: "12345678000190" } });
     expect(doc.value).toBe("12.345.678/0001-90");
   });
+
+  it("masks and submits an alphanumeric CNPJ on the bank-account form with inputMode=text", async () => {
+    renderForm("BRL");
+    fireEvent.click(screen.getByRole("tab", { name: "Conta bancária" }));
+    const doc = screen.getByLabelText(/CPF ou CNPJ/) as HTMLInputElement;
+    expect(doc.getAttribute("inputmode")).toBe("text");
+
+    fireEvent.change(screen.getByLabelText(/Nome ou razão social/), {
+      target: { value: "Exportadora Alfa Ltda" },
+    });
+    fireEvent.change(doc, { target: { value: "12ABC34501DE35" } });
+    expect(doc.value).toBe("12.ABC.345/01DE-35");
+
+    fireEvent.change(screen.getByLabelText(/Agência/), { target: { value: "0412" } });
+    fireEvent.change(screen.getByLabelText(/Conta com dígito/), { target: { value: "33871-2" } });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+
+    await waitFor(() => expect(onSaved).toHaveBeenCalledWith(SAVED));
+    expect(createBeneficiary).toHaveBeenCalledWith(
+      expect.objectContaining({
+        kind: "conta",
+        values: expect.objectContaining({ doc: "12.ABC.345/01DE-35" }),
+      }),
+    );
+  });
 });

@@ -3,10 +3,27 @@
  * Pure functions — no DOM, no Node APIs — so they run unchanged in the
  * Next.js web app and the future React Native app.
  */
+import { CNPJ_CANONICAL_RE, isValidCNPJ, normalizeCnpj } from "./cnpj";
+
+export { CNPJ_CANONICAL_RE, isValidCNPJ, normalizeCnpj };
+
+export type DocumentKind = "cpf" | "cnpj";
 
 /** Strips every non-digit character. */
 export function onlyDigits(value: string): string {
   return value.replace(/\D/g, "");
+}
+
+/**
+ * Detects whether a document input represents a CPF or a CNPJ:
+ * strips mask characters (".", "/", "-", spaces); if any letter is present
+ * it is always a CNPJ (including inputs like 11 digits + 3 letters);
+ * otherwise <= 11 digits is a CPF and > 11 digits is a CNPJ.
+ */
+export function detectDocumentKind(value: string): DocumentKind {
+  const normalized = normalizeCnpj(value);
+  if (/[A-Z]/.test(normalized)) return "cnpj";
+  return onlyDigits(normalized).length <= 11 ? "cpf" : "cnpj";
 }
 
 /**
@@ -33,36 +50,7 @@ export function isValidCPF(input: string): boolean {
   return checkDigit(9) === digits[9] && checkDigit(10) === digits[10];
 }
 
-/**
- * Validates a CNPJ (company taxpayer registry) using the official
- * check-digit algorithm. Accepts formatted or unformatted input.
- */
-export function isValidCNPJ(input: string): boolean {
-  const cnpj = onlyDigits(input);
-  if (cnpj.length !== 14) return false;
-  if (/^(\d)\1{13}$/.test(cnpj)) return false;
-
-  const digits = cnpj.split("").map(Number);
-
-  const checkDigit = (length: number): number => {
-    // Weights run 5..2 then 9..2 for the first digit, shifted by one for the second.
-    let weight = length - 7;
-    let sum = 0;
-    for (let i = 0; i < length; i++) {
-      sum += digits[i]! * weight;
-      weight = weight === 2 ? 9 : weight - 1;
-    }
-    const remainder = sum % 11;
-    return remainder < 2 ? 0 : 11 - remainder;
-  };
-
-  return checkDigit(12) === digits[12] && checkDigit(13) === digits[13];
-}
-
-/** True when the input is a valid CPF or CNPJ. */
+/** True when the input is a valid CPF or CNPJ (numeric or alphanumeric). */
 export function isValidCpfCnpj(input: string): boolean {
-  const len = onlyDigits(input).length;
-  if (len === 11) return isValidCPF(input);
-  if (len === 14) return isValidCNPJ(input);
-  return false;
+  return detectDocumentKind(input) === "cnpj" ? isValidCNPJ(input) : isValidCPF(input);
 }

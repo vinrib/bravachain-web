@@ -276,6 +276,20 @@ describe("company parsers, mappers & upload validation", () => {
     });
   });
 
+  it("maps canonical alphanumeric CNPJ from GET /v1/onboarding/company to masked display format", () => {
+    const profile = mapCompanyProfile({
+      company: {
+        legalName: "Exportadora Alfa Ltda",
+        cnpj: "12ABC34501DE35",
+        cnae: "46.37-1-99",
+      },
+      me: null,
+      onboarding: null,
+    });
+
+    expect(profile?.cnpj).toBe("12.ABC.345/01DE-35");
+  });
+
   it("rejects uploads for unmapped document types and uses real POST response body for mapped types", async () => {
     const pdf = new File(["%PDF-1.4"], "doc.pdf", { type: "application/pdf" });
 
