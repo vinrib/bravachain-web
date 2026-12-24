@@ -37,7 +37,10 @@ export default function KycRetornoPage() {
   if (error && !data) {
     return (
       <div className="mx-auto max-w-lg">
-        <ErrorState message={error} onRetry={reload} />
+        <ErrorState
+          message="Não foi possível carregar o status da verificação."
+          onRetry={reload}
+        />
       </div>
     );
   }

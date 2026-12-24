@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowRight, Users, RefreshCw } from "lucide-react";
 import { endpoints } from "@bravachain/api-client";
 import type { KycState } from "@/lib/models";
-import { normalizeKycState } from "@/lib/models";
+import { kycStateFromSubmit, normalizeKycState } from "@/lib/models";
 import { apiFetch, ApiError } from "@/lib/client-api";
 import { consumeKybLinksHandoff } from "@/lib/kyb-handoff";
 import { useKycState } from "@/lib/hooks";
@@ -49,15 +49,15 @@ export function VerificationPanel() {
           accountType: "COMPANY",
         }),
       });
-      setOverride(normalizeKycState(res));
+      const next = kycStateFromSubmit(res);
+      if (next) setOverride(next);
+      else kyc.reload();
     } catch (err) {
       if (err instanceof ApiError && err.status === 403 && err.code === "EMAIL_NOT_VERIFIED") {
         router.replace("/confirmar-email?reason=email_not_verified");
         return;
       }
-      setStartError(
-        err instanceof ApiError ? err.message : "Não foi possível iniciar a verificação.",
-      );
+      setStartError("Não foi possível iniciar a verificação.");
     } finally {
       setStarting(false);
     }
@@ -72,7 +72,12 @@ export function VerificationPanel() {
   }
 
   if (kyc.error && !override) {
-    return <ErrorState message={kyc.error} onRetry={kyc.reload} />;
+    return (
+      <ErrorState
+        message="Não foi possível carregar o status da verificação."
+        onRetry={kyc.reload}
+      />
+    );
   }
 
   const status = state?.status ?? "not_started";

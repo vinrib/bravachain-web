@@ -132,8 +132,6 @@ export function VerifyEmailView() {
           setKybError("Muitas tentativas. Tente novamente em instantes.");
           return;
         }
-        setKybError(err.message || "Não foi possível iniciar a verificação da conta.");
-        return;
       }
       setKybError("Não foi possível iniciar a verificação da conta.");
     } finally {
@@ -165,7 +163,7 @@ export function VerifyEmailView() {
                 E-mail confirmado
               </h1>
               <p className="mt-2 text-sm text-muted-foreground">
-                {state.message} Agora você pode iniciar a verificação da conta (KYB).
+                {state.message} Agora você pode iniciar a verificação da empresa.
               </p>
             </div>
 

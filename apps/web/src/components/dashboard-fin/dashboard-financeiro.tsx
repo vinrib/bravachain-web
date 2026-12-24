@@ -81,7 +81,7 @@ export function DashboardFinanceiro() {
             <div>
               <h1 className="text-lg font-semibold text-foreground">Verificação necessária</h1>
               <p className="mt-1 text-sm text-muted-foreground">
-                Conclua a verificação (KYB) da empresa para ver o dashboard.
+                Conclua a verificação da empresa para ver o dashboard.
               </p>
             </div>
             <Button asChild className="gap-2">

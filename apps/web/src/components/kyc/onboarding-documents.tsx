@@ -94,7 +94,7 @@ export function OnboardingDocuments() {
     return (
       <Card>
         <CardContent className="py-6 text-center text-sm text-muted-foreground">
-          Conclua a verificação (KYB) para ver o status dos documentos.
+          Conclua a verificação da empresa para ver o status dos documentos.
         </CardContent>
       </Card>
     );

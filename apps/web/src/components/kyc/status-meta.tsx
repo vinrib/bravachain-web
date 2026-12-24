@@ -53,6 +53,6 @@ export const kycStatusMeta: Record<KycStatus, KycStatusMeta> = {
     Icon: AlertCircle,
     title: "Verificação necessária",
     description:
-      "Para movimentar a conta e sacar via PIX, conclua a verificação (KYB) da empresa.",
+      "Para movimentar a conta e sacar via PIX, conclua a verificação da empresa.",
   },
 };

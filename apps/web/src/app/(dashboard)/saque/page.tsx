@@ -154,7 +154,7 @@ export default function SaquePage() {
                 Verificação necessária
               </h1>
               <p className="mt-1 text-sm text-muted-foreground">
-                Para sacar via PIX, a sua empresa precisa concluir a verificação (KYB).
+                Para sacar via PIX, conclua a verificação da empresa.
               </p>
             </div>
             <Button asChild className="gap-2">
