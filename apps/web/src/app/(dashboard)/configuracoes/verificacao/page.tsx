@@ -7,7 +7,7 @@ export default function VerificacaoPage() {
       <div>
         <h1 className="font-serif text-[30px] font-bold text-foreground">Verificação</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Status da verificação (KYB) e documentos da empresa.
+          Status da verificação da empresa e documentos.
         </p>
       </div>
 

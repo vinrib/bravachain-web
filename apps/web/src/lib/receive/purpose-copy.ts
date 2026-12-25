@@ -138,7 +138,7 @@ export const RECEIVE_PURPOSE_COPY = {
   },
   kyb: {
     title: "Verificação necessária",
-    body: "Conclua a verificação (KYB) da empresa para consultar e informar a finalidade dos recebimentos.",
+    body: "Conclua a verificação da empresa para consultar e informar a finalidade dos recebimentos.",
     action: "Concluir verificação",
   },
 } as const;

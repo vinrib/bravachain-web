@@ -11,7 +11,7 @@ const SECTIONS = [
   {
     href: "/configuracoes/verificacao",
     label: "Verificação",
-    description: "Status do KYB e documentos da empresa",
+    description: "Status da verificação da empresa e documentos",
     icon: ShieldCheck,
   },
   {

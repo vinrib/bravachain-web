@@ -140,6 +140,18 @@ export interface KycState {
   rejectionReason?: string;
 }
 
+/**
+ * State carried by a `/kyc/submit` success, or `null` when the body has neither
+ * links nor a recognizable status (the caller should re-read `/kyc/status`).
+ */
+export function kycStateFromSubmit(raw: unknown): KycState | null {
+  const state = normalizeKycState(raw);
+  if (state.status !== "not_started") return state;
+  const r = (raw ?? {}) as Record<string, unknown>;
+  const rawStatus = str(pick(r, "localKycStatus", "status", "kycStatus"));
+  return r.ready === true || rawStatus.toUpperCase() === "NOT_SUBMITTED" ? state : null;
+}
+
 export function normalizeKycState(raw: unknown): KycState {
   const r = (raw ?? {}) as Record<string, unknown>;
 

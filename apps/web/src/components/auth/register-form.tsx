@@ -97,7 +97,7 @@ export function RegisterForm() {
       <div className="mb-8 text-center">
         <h1 className="text-xl font-bold text-foreground">Cadastrar empresa</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Depois do cadastro você concluirá a verificação (KYB)
+          Depois do cadastro você concluirá a verificação da empresa
         </p>
       </div>
 
