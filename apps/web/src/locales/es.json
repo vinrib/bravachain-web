@@ -1,4 +1,78 @@
 {
+  "companyVerification": {
+    "blockedTitle": "Cuenta aún no habilitada para retiros y envíos",
+    "rule": "Los retiros y envíos estarán disponibles cuando Avenia apruebe las dos etapas: la identidad de los responsables y la verificación de la empresa.",
+    "error": "No se pudo cargar el estado de la verificación.",
+    "released": {
+      "title": "Cuenta habilitada para retiros y envíos",
+      "subtitle": "Avenia aprobó la identidad de los responsables y la verificación de la empresa.",
+      "body": "Avenia aprobó las dos etapas. Los retiros y envíos están disponibles en tu cuenta.",
+      "action": "Ir al inicio"
+    },
+    "identity": {
+      "title": "Identidad de los responsables",
+      "subtitle": "Etapa 1 · Confirmación de quién responde por la empresa.",
+      "not_started": "Falta la verificación de identidad de los responsables.",
+      "pending": "La verificación de identidad de los responsables aún no se ha completado.",
+      "under_review": "Avenia está analizando la verificación de identidad de los responsables.",
+      "rejected": "Avenia rechazó la verificación de identidad de los responsables.",
+      "approved": "Avenia aprobó la identidad de los responsables."
+    },
+    "company": {
+      "title": "Verificación de la empresa",
+      "subtitle": "Etapa 2 · Datos y documentos de la empresa.",
+      "reasonTitle": "Motivo informado por Avenia",
+      "approvedOn": "Aprobada el {date}",
+      "notStarted": {
+        "badge": "No iniciada",
+        "body": "Envía los datos y los documentos de la empresa. Avenia analiza y decide.",
+        "action": "Iniciar verificación",
+        "subtitle": "Avenia aprobó la identidad de los responsables. Falta la verificación de la empresa."
+      },
+      "documentsPending": {
+        "badge": "Documentos pendientes",
+        "body": "Aún faltan documentos de la empresa. Envíalos para que Avenia pueda analizarlos.",
+        "action": "Enviar documentos",
+        "subtitle": "Avenia aprobó la identidad de los responsables. Faltan documentos de la empresa."
+      },
+      "awaitingSubmission": {
+        "badge": "Pendiente de envío",
+        "body": "Se recibieron los documentos de la empresa. Falta enviar la verificación.",
+        "subtitle": "Avenia aprobó la identidad de los responsables. Falta enviar la verificación de la empresa."
+      },
+      "inAnalysis": {
+        "badge": "En análisis por Avenia",
+        "body": "Avenia está analizando los datos y los documentos de la empresa. No hay nada que hacer ahora.",
+        "action": "Actualizar estado",
+        "subtitle": "Avenia aprobó la identidad de los responsables y está analizando la verificación de la empresa."
+      },
+      "rejected": {
+        "badge": "Rechazada",
+        "body": "Avenia rechazó la verificación de la empresa.",
+        "subtitle": "Avenia aprobó la identidad de los responsables y rechazó la verificación de la empresa."
+      },
+      "approved": {
+        "badge": "Aprobada",
+        "body": "Avenia aprobó la verificación de la empresa.",
+        "subtitle": "Avenia aprobó la identidad de los responsables y la verificación de la empresa."
+      }
+    },
+    "howItWorks": {
+      "title": "Cómo funciona",
+      "step1": "Avenia analiza la identidad de los responsables.",
+      "step2": "Avenia analiza la verificación de la empresa.",
+      "step3": "Los retiros y envíos estarán disponibles cuando las dos etapas estén aprobadas."
+    },
+    "notice": {
+      "prefix": "Los retiros y envíos aún no están habilitados.",
+      "identity": "Falta la verificación de identidad de los responsables.",
+      "company": "Falta la verificación de la empresa.",
+      "companyInAnalysis": "Avenia está analizando la verificación de la empresa.",
+      "companyRejected": "Avenia rechazó la verificación de la empresa. Consulta el motivo en la verificación.",
+      "both": "Faltan la verificación de identidad de los responsables y la verificación de la empresa.",
+      "link": "Ir a la verificación"
+    }
+  },
   "nav": {
     "home": "Inicio",
     "wallet": "Billetera",

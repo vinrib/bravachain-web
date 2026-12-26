@@ -24,10 +24,14 @@ vi.mock("@/lib/client-api", async (importOriginal) => {
   };
 });
 
-import { VerificationPanel } from "@/components/kyc/verification-panel";
+import { VerificationPanel as Panel } from "@/components/kyc/verification-panel";
 import { VerifyEmailView } from "@/components/auth/verify-email-view";
 import { RegisterForm } from "@/components/auth/register-form";
+import { useKycState } from "@/lib/hooks";
 import KycRetornoPage from "@/app/(dashboard)/cadastro/retorno/page";
+
+/** The panel gets the status read from its screen. */
+const VerificationPanel = () => <Panel kyc={useKycState()} />;
 
 const RAW = "Nenhum provedor de KYC configurado. Defina PAYMENT_PROVIDER=avenia.";
 

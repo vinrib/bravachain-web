@@ -8,11 +8,16 @@ import { apiFetch } from "@/lib/client-api";
  *
  * O endpoint não tem schema no openapi committado, então o contrato abaixo é
  * o shape real informado pelo backend. Valores de `KybStatus` confirmados:
- * APPROVED, REJECTED e RESUBMIT. PENDING (antes do envio) e SUBMITTED (em
- * análise na Avenia) são os estados do ciclo de envio — ajuste os tokens aqui
- * se o backend usar nomes diferentes para esses dois.
+ * APPROVED, REJECTED e RESUBMIT. PENDING (antes do envio), SUBMITTED e
+ * UNDER_REVIEW (em análise na Avenia) são os estados do ciclo de envio.
  */
-export type KybStatus = "PENDING" | "SUBMITTED" | "APPROVED" | "REJECTED" | "RESUBMIT";
+export type KybStatus =
+  | "PENDING"
+  | "SUBMITTED"
+  | "UNDER_REVIEW"
+  | "APPROVED"
+  | "REJECTED"
+  | "RESUBMIT";
 
 export interface OnboardingDocument {
   id: string;

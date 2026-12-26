@@ -27,6 +27,11 @@ const STATUS_VIEW: Record<KybStatus, { label: string; tone: Tone; message: strin
     tone: "review",
     message: "Seus documentos foram enviados e estão em análise.",
   },
+  UNDER_REVIEW: {
+    label: "Em análise",
+    tone: "review",
+    message: "Seus documentos foram enviados e estão em análise.",
+  },
   APPROVED: { label: "Aprovado", tone: "success", message: null },
   REJECTED: { label: "Rejeitado", tone: "error", message: null },
   RESUBMIT: {

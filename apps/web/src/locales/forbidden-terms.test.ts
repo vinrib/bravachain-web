@@ -72,6 +72,27 @@ describe.each([
   }
 });
 
+// The company verification texts follow a stricter list than the older copy.
+const COMPANY_VERIFICATION_FORBIDDEN =
+  /c[âa]mbio|convers[ãa]o|conversi[óo]n|conversion|exchange|\bspread\b|markup|margem|margen|\bmargin\b|banco central|central bank|\bACAM\b|outputPurposeCode|\bTICKET\b|\bKYB\b|aprovamos|analisamos|liberamos|aprobamos|analizamos|liberamos|\bwe (approve|review|release)|segundos|seconds|garantido|garantizado|guaranteed/i;
+
+describe.each([
+  ["pt.json", pt],
+  ["en.json", en],
+  ["es.json", es],
+])("company verification copy in %s", (_name, messages) => {
+  it("has no forbidden term", () => {
+    const strings: Array<{ path: string; text: string }> = [];
+    collectLeafStrings(
+      (messages as Record<string, unknown>).companyVerification,
+      "companyVerification",
+      strings,
+    );
+    expect(strings.length).toBeGreaterThan(0);
+    expect(strings.filter(({ text }) => COMPANY_VERIFICATION_FORBIDDEN.test(text))).toEqual([]);
+  });
+});
+
 // --- Visible UI text (components + app) ------------------------------------
 //
 // Scans .tsx files under src/components and src/app for string literals and
