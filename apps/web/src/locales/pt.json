@@ -9,6 +9,33 @@
       "body": "A Avenia aprovou as duas etapas. Saque e envio estão disponíveis na sua conta.",
       "action": "Ir para o início"
     },
+    "approved": {
+      "companyMissing": {
+        "title": "Identidade aprovada",
+        "badge": "Falta a empresa",
+        "description": "A Avenia aprovou a identidade dos responsáveis. A verificação da empresa ainda não foi concluída."
+      },
+      "bothSteps": {
+        "title": "Verificação aprovada",
+        "badge": "Aprovado",
+        "description": "A Avenia aprovou as duas etapas: a identidade dos responsáveis e a verificação da empresa. Saques via Pix estão disponíveis."
+      },
+      "individual": {
+        "title": "Verificação aprovada",
+        "badge": "Aprovado",
+        "description": "A Avenia aprovou a sua verificação de identidade. Saques via Pix estão disponíveis."
+      },
+      "identityOnly": {
+        "title": "Identidade aprovada",
+        "badge": "Aprovado",
+        "description": "A Avenia aprovou a verificação de identidade."
+      },
+      "companyAction": "Ver verificação da empresa"
+    },
+    "refresh": {
+      "updated": "Status atualizado.",
+      "failed": "Não foi possível atualizar o status."
+    },
     "identity": {
       "title": "Identidade dos responsáveis",
       "subtitle": "Etapa 1 · Confirmação de quem responde pela empresa.",

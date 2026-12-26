@@ -2,9 +2,11 @@
 
 import { useEffect, useRef } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { ArrowRight, RefreshCw, Banknote } from "lucide-react";
 import { isKycResolved } from "@bravachain/shared";
 import { useKycState } from "@/lib/hooks";
+import { approvedVariant, useCompanyVerification } from "@/lib/onboarding/company-verification";
 import { kycStatusMeta } from "@/components/kyc/status-meta";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -16,8 +18,11 @@ const POLL_INTERVAL_MS = 15_000;
 const POLL_LIMIT_MS = 30 * 60_000;
 
 export default function KycRetornoPage() {
+  const t = useTranslations("companyVerification.approved");
   const { data, loading, error, reload } = useKycState();
   const status = data?.status;
+  const isCompany = data?.accountKind === "COMPANY";
+  const company = useCompanyVerification(isCompany && status === "approved");
 
   const processing = status === "under_review" || status === "pending";
   const pollDeadline = useRef<number | null>(null);
@@ -25,13 +30,27 @@ export default function KycRetornoPage() {
   // While verification is still processing, poll for a resolution. The next read
   // is only scheduled once the previous one settles (`loading` back to false), so
   // reads never overlap. The deadline lives in a ref: it is set once per visit and
-  // no response pushes it forward.
+  // no response pushes it forward. A hidden tab schedules nothing and reads at once
+  // when it is visible again; hidden time still counts towards the deadline.
   useEffect(() => {
     if (!processing || loading) return;
-    pollDeadline.current ??= Date.now() + POLL_LIMIT_MS;
-    if (Date.now() + POLL_INTERVAL_MS > pollDeadline.current) return;
-    const id = setTimeout(reload, POLL_INTERVAL_MS);
-    return () => clearTimeout(id);
+    const deadline = (pollDeadline.current ??= Date.now() + POLL_LIMIT_MS);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    if (
+      document.visibilityState === "visible" &&
+      Date.now() + POLL_INTERVAL_MS <= deadline
+    ) {
+      timer = setTimeout(reload, POLL_INTERVAL_MS);
+    }
+    function onVisibility() {
+      clearTimeout(timer);
+      if (document.visibilityState === "visible" && Date.now() <= deadline) reload();
+    }
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
   }, [processing, loading, reload]);
 
   if (loading && !data) {
@@ -54,7 +73,18 @@ export default function KycRetornoPage() {
     );
   }
 
-  const meta = kycStatusMeta[status ?? "not_started"];
+  const { Icon } = kycStatusMeta[status ?? "not_started"];
+  const approved = approvedVariant(data?.accountKind ?? null, company.data?.step ?? null);
+  const { title, description, label, badge } =
+    status === "approved"
+      ? {
+          title: t(`${approved}.title`),
+          description: t(`${approved}.description`),
+          label: t(`${approved}.badge`),
+          badge: approved === "companyMissing" ? ("warning" as const) : ("success" as const),
+        }
+      : kycStatusMeta[status ?? "not_started"];
+  const canWithdraw = approved === "bothSteps" || approved === "individual";
   const resolved = status ? isKycResolved(status) : false;
 
   return (
@@ -70,7 +100,7 @@ export default function KycRetornoPage() {
                   : "rounded-full bg-muted p-4"
             }
           >
-            <meta.Icon
+            <Icon
               className={
                 status === "approved"
                   ? "h-9 w-9 text-success"
@@ -83,10 +113,10 @@ export default function KycRetornoPage() {
 
           <div>
             <div className="flex items-center justify-center gap-2">
-              <h1 className="text-xl font-bold text-foreground">{meta.title}</h1>
-              <Badge variant={meta.badge}>{meta.label}</Badge>
+              <h1 className="text-xl font-bold text-foreground">{title}</h1>
+              <Badge variant={badge}>{label}</Badge>
             </div>
-            <p className="mt-2 text-sm text-muted-foreground">{meta.description}</p>
+            <p className="mt-2 text-sm text-muted-foreground">{description}</p>
             {status === "rejected" && data?.rejectionReason && (
               <p className="mt-3 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
                 {data.rejectionReason}
@@ -98,12 +128,22 @@ export default function KycRetornoPage() {
           <div className="mt-2 flex w-full flex-col gap-2">
             {status === "approved" && (
               <>
-                <Button asChild size="lg" className="w-full gap-2">
-                  <Link href="/saque">
-                    <Banknote className="h-4 w-4" />
-                    Fazer um saque
-                  </Link>
-                </Button>
+                {canWithdraw && (
+                  <Button asChild size="lg" className="w-full gap-2">
+                    <Link href="/saque">
+                      <Banknote className="h-4 w-4" />
+                      Fazer um saque
+                    </Link>
+                  </Button>
+                )}
+                {isCompany && approved !== "bothSteps" && (
+                  <Button asChild size="lg" className="w-full gap-2">
+                    <Link href="/configuracoes/verificacao">
+                      {t("companyAction")}
+                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    </Link>
+                  </Button>
+                )}
                 <Button asChild variant="secondary" size="lg" className="w-full">
                   <Link href="/">Ir para o início</Link>
                 </Button>

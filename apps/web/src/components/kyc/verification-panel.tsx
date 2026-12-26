@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { ArrowRight, Users, RefreshCw } from "lucide-react";
 import { endpoints } from "@bravachain/api-client";
 import type { KycState } from "@/lib/models";
@@ -10,6 +11,7 @@ import { kycStateFromSubmit, normalizeKycState } from "@/lib/models";
 import { apiFetch, ApiError } from "@/lib/client-api";
 import { consumeKybLinksHandoff } from "@/lib/kyb-handoff";
 import type { AsyncState } from "@/lib/hooks";
+import { approvedVariant } from "@/lib/onboarding/company-verification";
 import { kycStatusMeta } from "@/components/kyc/status-meta";
 import { VerificationLinkCard } from "@/components/kyc/link-card";
 import { Card, CardContent } from "@/components/ui/card";
@@ -88,6 +90,7 @@ export function useIdentityVerification(kyc: AsyncState<KycState>): IdentityVeri
 /** The verification flow (status + Avenia links). Lives under
  *  /configuracoes/verificacao. */
 export function VerificationPanel({ kyc }: { kyc: AsyncState<KycState> }) {
+  const t = useTranslations("companyVerification.approved");
   const identity = useIdentityVerification(kyc);
   const { state, overridden } = identity;
 
@@ -110,6 +113,12 @@ export function VerificationPanel({ kyc }: { kyc: AsyncState<KycState> }) {
 
   const status = state?.status ?? "not_started";
   const meta = kycStatusMeta[status];
+  // The account type comes from the status read: a submit answer may omit it.
+  const approved = approvedVariant(kyc.data?.accountKind ?? null, null);
+  const { title, description } =
+    status === "approved"
+      ? { title: t(`${approved}.title`), description: t(`${approved}.description`) }
+      : kycStatusMeta[status];
 
   return (
     <div className="space-y-4">
@@ -118,10 +127,10 @@ export function VerificationPanel({ kyc }: { kyc: AsyncState<KycState> }) {
           <meta.Icon className="h-8 w-8 shrink-0 text-primary" />
           <div className="flex-1">
             <div className="flex items-center gap-2">
-              <h2 className="text-base font-semibold text-foreground">{meta.title}</h2>
+              <h2 className="text-base font-semibold text-foreground">{title}</h2>
               <Badge variant={meta.badge}>{meta.label}</Badge>
             </div>
-            <p className="mt-1 text-sm text-muted-foreground">{meta.description}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{description}</p>
             {status === "rejected" && state?.rejectionReason && (
               <p className="mt-2 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
                 {state.rejectionReason}

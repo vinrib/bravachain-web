@@ -205,6 +205,34 @@ describe("verification page: company, identity approved", () => {
     expect(calls("/v1/onboarding/status")).toBe(2);
   });
 
+  it.each([
+    ["success", SUBMITTED, "Status atualizado."],
+    ["failure", new ApiError(500, RAW), "Não foi possível atualizar o status."],
+  ])("announces the refresh result only after the click: %s", async (_label, next, message) => {
+    serve(company(), SUBMITTED);
+    show(<VerificacaoPage />);
+    const button = await screen.findByRole("button", { name: "Atualizar status" });
+    const region = screen.getByRole("status");
+    expect(region.getAttribute("aria-live")).toBe("polite");
+    expect(region.textContent).toBe("");
+
+    let answer: () => void = () => {};
+    const gate = new Promise<void>((done) => (answer = done));
+    apiFetchMock.mockImplementation(async (path: string) => {
+      await gate;
+      if (path === "/kyc/status") return company();
+      if (next instanceof Error) throw next;
+      return next;
+    });
+    fireEvent.click(button);
+    expect(region.textContent).toBe("");
+
+    answer();
+    await waitFor(() => expect(region.textContent).toBe(message));
+    // Same node all along: a region mounted with its text is not announced.
+    expect(screen.getByRole("status")).toBe(region);
+  });
+
   it("shows the refusal reason exactly as Avenia sent it, and no block without it", async () => {
     serve(company(), REJECTED);
     const { unmount } = show(<VerificacaoPage />);
@@ -374,6 +402,42 @@ describe("individual or unknown account type keeps the current screens", () => {
     // Exactly what this page already did before: one read of each, by the current cards.
     expect(calls("/kyc/status")).toBe(1);
     expect(calls("/v1/onboarding/status")).toBe(1);
+  });
+
+  it.each(types)("%s: both reads start before either resolves", async (_label, type) => {
+    let answer: () => void = () => {};
+    const gate = new Promise<void>((done) => (answer = done));
+    apiFetchMock.mockImplementation(async (path: string) => {
+      await gate;
+      return path === "/kyc/status" ? { localKycStatus: "PENDING", ...type } : NOT_STARTED;
+    });
+    show(<VerificacaoPage />);
+
+    expect(calls("/kyc/status")).toBe(1);
+    expect(calls("/v1/onboarding/status")).toBe(1);
+
+    answer();
+    expect(await screen.findByText("Status da verificação")).toBeTruthy();
+    expect(screen.getByText("Verificação pendente")).toBeTruthy();
+    expect(calls("/v1/onboarding/status")).toBe(1);
+  });
+
+  it("documents card: 403 keeps its text, other failures can be retried", async () => {
+    const individual = { localKycStatus: "PENDING", accountType: "INDIVIDUAL" };
+    serve(individual, new ApiError(403, RAW));
+    const { unmount } = show(<VerificacaoPage />);
+    expect(
+      await screen.findByText("Conclua a verificação da empresa para ver o status dos documentos."),
+    ).toBeTruthy();
+    unmount();
+
+    serve(individual, new ApiError(500, RAW));
+    show(<VerificacaoPage />);
+    const retry = await screen.findByRole("button", { name: "Tentar novamente" });
+    serve(individual, NOT_STARTED);
+    fireEvent.click(retry);
+    expect(await screen.findByText("Status da verificação")).toBeTruthy();
+    expect(bodyText()).not.toContain("Prisma");
   });
 
   it.each(types)("%s: dashboard keeps KycBanner and never reads the company", async (_l, type) => {

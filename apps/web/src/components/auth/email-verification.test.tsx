@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, waitFor, cleanup } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
+import pt from "@/locales/pt.json";
 import { ApiError } from "@/lib/client-api";
 
 const replaceMock = vi.fn();
@@ -50,7 +52,12 @@ import { VerificationPanel as Panel } from "@/components/kyc/verification-panel"
 import { useKycState } from "@/lib/hooks";
 
 /** The panel gets the status read from its screen. */
-const VerificationPanel = () => <Panel kyc={useKycState()} />;
+const PanelWithStatus = () => <Panel kyc={useKycState()} />;
+const VerificationPanel = () => (
+  <NextIntlClientProvider locale="pt" messages={pt}>
+    <PanelWithStatus />
+  </NextIntlClientProvider>
+);
 
 describe("Web 16 — Email verification, resend, Turnstile, and on-demand KYB", () => {
   beforeEach(() => {

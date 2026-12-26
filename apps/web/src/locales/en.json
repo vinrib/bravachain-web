@@ -9,6 +9,33 @@
       "body": "Avenia approved both steps. Withdrawals and sending are available in your account.",
       "action": "Go to home"
     },
+    "approved": {
+      "companyMissing": {
+        "title": "Identity approved",
+        "badge": "Company missing",
+        "description": "Avenia approved the identity of the people responsible. The company verification has not been completed yet."
+      },
+      "bothSteps": {
+        "title": "Verification approved",
+        "badge": "Approved",
+        "description": "Avenia approved both steps: the identity of the people responsible and the company verification. Withdrawals via Pix are available."
+      },
+      "individual": {
+        "title": "Verification approved",
+        "badge": "Approved",
+        "description": "Avenia approved your identity verification. Withdrawals via Pix are available."
+      },
+      "identityOnly": {
+        "title": "Identity approved",
+        "badge": "Approved",
+        "description": "Avenia approved the identity verification."
+      },
+      "companyAction": "View company verification"
+    },
+    "refresh": {
+      "updated": "Status updated.",
+      "failed": "We couldn't update the status."
+    },
     "identity": {
       "title": "Identity of the people responsible",
       "subtitle": "Step 1 · Confirmation of who answers for the company.",
