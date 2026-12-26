@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { CheckCircle2 } from "lucide-react";
 import { useKycState } from "@/lib/hooks";
 import { useCompanyVerification } from "@/lib/onboarding/company-verification";
@@ -22,6 +23,7 @@ function todayLabel(): string {
 }
 
 export default function DashboardPage() {
+  const t = useTranslations("home");
   const kyc = useKycState();
   const approved = kyc.data?.status === "approved";
   // COMPANY accounts have a second step; every other account skips this read.
@@ -48,7 +50,7 @@ export default function DashboardPage() {
         {verified && (
           <span className="inline-flex items-center gap-1.5 rounded-full border border-[#12a46b]/30 bg-[#12a46b]/10 px-3 py-1.5 text-sm font-medium text-[#0b6b4f] dark:text-[#7be0b0]">
             <CheckCircle2 className="h-4 w-4" />
-            Empresa verificada
+            {isCompany ? "Empresa verificada" : t("identityVerified")}
           </span>
         )}
       </div>

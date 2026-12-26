@@ -91,6 +91,12 @@ describe.each([
     expect(strings.length).toBeGreaterThan(0);
     expect(strings.filter(({ text }) => COMPANY_VERIFICATION_FORBIDDEN.test(text))).toEqual([]);
   });
+
+  it("has no forbidden term in the dashboard identity badge", () => {
+    const { identityVerified } = messages.home;
+    expect(identityVerified).toBeTruthy();
+    expect(identityVerified).not.toMatch(COMPANY_VERIFICATION_FORBIDDEN);
+  });
 });
 
 // --- Visible UI text (components + app) ------------------------------------

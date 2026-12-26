@@ -388,7 +388,8 @@ describe("individual or unknown account type keeps the current screens", () => {
   it.each(types)("%s: approved dashboard and withdrawal have no notice", async (_l, type) => {
     serve({ localKycStatus: "APPROVED", ...type }, NOT_STARTED);
     const { unmount } = show(<DashboardPage />);
-    expect(await screen.findByText("Empresa verificada")).toBeTruthy();
+    expect(await screen.findByText("Identidade verificada")).toBeTruthy();
+    expect(screen.queryByText("Empresa verificada")).toBeNull();
     unmount();
 
     show(<SaquePage />);
@@ -396,6 +397,52 @@ describe("individual or unknown account type keeps the current screens", () => {
     expect(await screen.findByRole("button", { name: "Solicitar saque" })).toBeTruthy();
     expect(bodyText()).not.toContain("Saque e envio");
     expect(calls("/v1/onboarding/status")).toBe(0);
+  });
+});
+
+describe("dashboard badge", () => {
+  const BADGE = /^(Empresa|Identidade) verificada$/;
+
+  it("COMPANY with both steps approved: company badge only", async () => {
+    serve(company(), APPROVED);
+    show(<DashboardPage />);
+
+    expect((await screen.findByText(BADGE)).textContent).toBe("Empresa verificada");
+  });
+
+  it("COMPANY with only the identity approved: no badge", async () => {
+    serve(company(), NOT_STARTED);
+    show(<DashboardPage />);
+
+    expect(await screen.findByRole("status")).toBeTruthy();
+    expect(screen.queryByText(BADGE)).toBeNull();
+  });
+
+  it.each([
+    ["INDIVIDUAL", "INDIVIDUAL"],
+    ["unknown", null],
+  ])("%s with the identity approved: identity badge only", async (_label, accountType) => {
+    serve({ localKycStatus: "APPROVED", accountType }, APPROVED);
+    show(<DashboardPage />);
+
+    expect((await screen.findByText(BADGE)).textContent).toBe("Identidade verificada");
+  });
+
+  it.each([
+    ["COMPANY", "COMPANY"],
+    ["INDIVIDUAL", "INDIVIDUAL"],
+    ["unknown", null],
+  ])("%s with the identity not approved: no badge", async (_label, accountType) => {
+    serve({ localKycStatus: "PENDING", accountType }, APPROVED);
+    show(<DashboardPage />);
+
+    // The verification prompt marks the point where the status was read.
+    expect(
+      await screen.findByText(
+        accountType === "COMPANY" ? "Ir para a verificação" : "Verificação pendente",
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText(BADGE)).toBeNull();
   });
 });
 
