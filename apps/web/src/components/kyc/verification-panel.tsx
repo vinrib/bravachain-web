@@ -50,8 +50,13 @@ export function VerificationPanel() {
         }),
       });
       const next = kycStateFromSubmit(res);
-      if (next) setOverride(next);
-      else kyc.reload();
+      if (next) {
+        setOverride(next);
+      } else {
+        // An override from an earlier submit must not hide the fresh read.
+        setOverride(null);
+        kyc.reload();
+      }
     } catch (err) {
       if (err instanceof ApiError && err.status === 403 && err.code === "EMAIL_NOT_VERIFIED") {
         router.replace("/confirmar-email?reason=email_not_verified");

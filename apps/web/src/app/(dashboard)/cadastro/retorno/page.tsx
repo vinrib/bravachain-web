@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { ArrowRight, RefreshCw, Banknote } from "lucide-react";
 import { isKycResolved } from "@bravachain/shared";
@@ -12,18 +12,27 @@ import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
 import { ErrorState } from "@/components/ui/state";
 
+const POLL_INTERVAL_MS = 15_000;
+const POLL_LIMIT_MS = 30 * 60_000;
+
 export default function KycRetornoPage() {
   const { data, loading, error, reload } = useKycState();
   const status = data?.status;
 
-  // While verification is still processing, poll for a resolution.
+  const processing = status === "under_review" || status === "pending";
+  const pollDeadline = useRef<number | null>(null);
+
+  // While verification is still processing, poll for a resolution. The next read
+  // is only scheduled once the previous one settles (`loading` back to false), so
+  // reads never overlap. The deadline lives in a ref: it is set once per visit and
+  // no response pushes it forward.
   useEffect(() => {
-    if (!status) return;
-    if (status === "under_review" || status === "pending") {
-      const id = setTimeout(reload, 5000);
-      return () => clearTimeout(id);
-    }
-  }, [status, reload]);
+    if (!processing || loading) return;
+    pollDeadline.current ??= Date.now() + POLL_LIMIT_MS;
+    if (Date.now() + POLL_INTERVAL_MS > pollDeadline.current) return;
+    const id = setTimeout(reload, POLL_INTERVAL_MS);
+    return () => clearTimeout(id);
+  }, [processing, loading, reload]);
 
   if (loading && !data) {
     return (
@@ -47,7 +56,6 @@ export default function KycRetornoPage() {
 
   const meta = kycStatusMeta[status ?? "not_started"];
   const resolved = status ? isKycResolved(status) : false;
-  const processing = status === "under_review" || status === "pending";
 
   return (
     <div className="mx-auto max-w-lg space-y-6">
