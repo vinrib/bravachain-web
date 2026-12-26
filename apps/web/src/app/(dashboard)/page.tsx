@@ -2,6 +2,8 @@
 
 import { CheckCircle2 } from "lucide-react";
 import { useKycState } from "@/lib/hooks";
+import { useCompanyVerification } from "@/lib/onboarding/company-verification";
+import { CompanyVerificationNotice } from "@/components/kyc/company-verification-notice";
 import { KycBanner } from "@/components/dashboard/kyc-banner";
 import { MyAccounts } from "@/components/dashboard/my-accounts";
 import { WelcomeBalanceCard } from "@/components/dashboard/welcome-balance-card";
@@ -22,6 +24,10 @@ function todayLabel(): string {
 export default function DashboardPage() {
   const kyc = useKycState();
   const approved = kyc.data?.status === "approved";
+  // COMPANY accounts have a second step; every other account skips this read.
+  const isCompany = kyc.data?.accountKind === "COMPANY";
+  const company = useCompanyVerification(isCompany);
+  const verified = approved && (!isCompany || company.data?.step === "approved");
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
@@ -39,7 +45,7 @@ export default function DashboardPage() {
           <h1 className="font-serif text-[30px] font-bold text-foreground">Início</h1>
           <p className="mt-1 text-sm capitalize text-muted-foreground">{todayLabel()}</p>
         </div>
-        {approved && (
+        {verified && (
           <span className="inline-flex items-center gap-1.5 rounded-full border border-[#12a46b]/30 bg-[#12a46b]/10 px-3 py-1.5 text-sm font-medium text-[#0b6b4f] dark:text-[#7be0b0]">
             <CheckCircle2 className="h-4 w-4" />
             Empresa verificada
@@ -47,8 +53,13 @@ export default function DashboardPage() {
         )}
       </div>
 
-      {/* KYB prompt when not approved (real status) */}
-      {kyc.data && !approved && <KycBanner status={kyc.data.status} />}
+      {/* Verification prompt when not approved (real status) */}
+      {kyc.data &&
+        (isCompany ? (
+          <CompanyVerificationNotice identity={kyc.data.status} company={company} />
+        ) : (
+          !approved && <KycBanner status={kyc.data.status} />
+        ))}
 
       {/* grid-cols-1 (a 1fr / min-0 track) + min-w-0 keep the single mobile
           column from stretching to its content's min-content width — without

@@ -1,4 +1,78 @@
 {
+  "companyVerification": {
+    "blockedTitle": "Conta ainda não liberada para saque e envio",
+    "rule": "Saque e envio ficam disponíveis quando a Avenia aprovar as duas etapas: a identidade dos responsáveis e a verificação da empresa.",
+    "error": "Não foi possível carregar o status da verificação.",
+    "released": {
+      "title": "Conta liberada para saque e envio",
+      "subtitle": "A Avenia aprovou a identidade dos responsáveis e a verificação da empresa.",
+      "body": "A Avenia aprovou as duas etapas. Saque e envio estão disponíveis na sua conta.",
+      "action": "Ir para o início"
+    },
+    "identity": {
+      "title": "Identidade dos responsáveis",
+      "subtitle": "Etapa 1 · Confirmação de quem responde pela empresa.",
+      "not_started": "Falta a verificação de identidade dos responsáveis.",
+      "pending": "A verificação de identidade dos responsáveis ainda não foi concluída.",
+      "under_review": "A Avenia está analisando a verificação de identidade dos responsáveis.",
+      "rejected": "A Avenia recusou a verificação de identidade dos responsáveis.",
+      "approved": "A Avenia aprovou a identidade dos responsáveis."
+    },
+    "company": {
+      "title": "Verificação da empresa",
+      "subtitle": "Etapa 2 · Dados e documentos da empresa.",
+      "reasonTitle": "Motivo informado pela Avenia",
+      "approvedOn": "Aprovada em {date}",
+      "notStarted": {
+        "badge": "Não iniciada",
+        "body": "Envie os dados e os documentos da empresa. A Avenia analisa e decide.",
+        "action": "Iniciar verificação",
+        "subtitle": "A Avenia aprovou a identidade dos responsáveis. Falta a verificação da empresa."
+      },
+      "documentsPending": {
+        "badge": "Documentos pendentes",
+        "body": "Ainda faltam documentos da empresa. Envie para que a Avenia possa analisar.",
+        "action": "Enviar documentos",
+        "subtitle": "A Avenia aprovou a identidade dos responsáveis. Faltam documentos da empresa."
+      },
+      "awaitingSubmission": {
+        "badge": "Aguardando envio",
+        "body": "Os documentos da empresa foram recebidos. Falta enviar a verificação.",
+        "subtitle": "A Avenia aprovou a identidade dos responsáveis. Falta enviar a verificação da empresa."
+      },
+      "inAnalysis": {
+        "badge": "Em análise pela Avenia",
+        "body": "A Avenia está analisando os dados e os documentos da empresa. Não há nada a fazer agora.",
+        "action": "Atualizar status",
+        "subtitle": "A Avenia aprovou a identidade dos responsáveis e está analisando a verificação da empresa."
+      },
+      "rejected": {
+        "badge": "Recusada",
+        "body": "A Avenia recusou a verificação da empresa.",
+        "subtitle": "A Avenia aprovou a identidade dos responsáveis e recusou a verificação da empresa."
+      },
+      "approved": {
+        "badge": "Aprovada",
+        "body": "A Avenia aprovou a verificação da empresa.",
+        "subtitle": "A Avenia aprovou a identidade dos responsáveis e a verificação da empresa."
+      }
+    },
+    "howItWorks": {
+      "title": "Como funciona",
+      "step1": "A Avenia analisa a identidade dos responsáveis.",
+      "step2": "A Avenia analisa a verificação da empresa.",
+      "step3": "Saque e envio ficam disponíveis quando as duas etapas estiverem aprovadas."
+    },
+    "notice": {
+      "prefix": "Saque e envio ainda não estão liberados.",
+      "identity": "Falta a verificação de identidade dos responsáveis.",
+      "company": "Falta a verificação da empresa.",
+      "companyInAnalysis": "A Avenia está analisando a verificação da empresa.",
+      "companyRejected": "A Avenia recusou a verificação da empresa. Veja o motivo na verificação.",
+      "both": "Faltam a verificação de identidade dos responsáveis e a verificação da empresa.",
+      "link": "Ir para a verificação"
+    }
+  },
   "nav": {
     "home": "Início",
     "wallet": "Carteira",

@@ -1,4 +1,78 @@
 {
+  "companyVerification": {
+    "blockedTitle": "Account not yet enabled for withdrawals and sending",
+    "rule": "Withdrawals and sending become available when Avenia approves both steps: the identity of the people responsible and the company verification.",
+    "error": "We couldn't load the verification status.",
+    "released": {
+      "title": "Account enabled for withdrawals and sending",
+      "subtitle": "Avenia approved the identity of the people responsible and the company verification.",
+      "body": "Avenia approved both steps. Withdrawals and sending are available in your account.",
+      "action": "Go to home"
+    },
+    "identity": {
+      "title": "Identity of the people responsible",
+      "subtitle": "Step 1 · Confirmation of who answers for the company.",
+      "not_started": "The identity verification of the people responsible is missing.",
+      "pending": "The identity verification of the people responsible has not been completed yet.",
+      "under_review": "Avenia is reviewing the identity verification of the people responsible.",
+      "rejected": "Avenia declined the identity verification of the people responsible.",
+      "approved": "Avenia approved the identity of the people responsible."
+    },
+    "company": {
+      "title": "Company verification",
+      "subtitle": "Step 2 · Company details and documents.",
+      "reasonTitle": "Reason given by Avenia",
+      "approvedOn": "Approved on {date}",
+      "notStarted": {
+        "badge": "Not started",
+        "body": "Send the company's details and documents. Avenia reviews and decides.",
+        "action": "Start verification",
+        "subtitle": "Avenia approved the identity of the people responsible. The company verification is missing."
+      },
+      "documentsPending": {
+        "badge": "Documents pending",
+        "body": "Some company documents are still missing. Send them so Avenia can review.",
+        "action": "Send documents",
+        "subtitle": "Avenia approved the identity of the people responsible. Company documents are missing."
+      },
+      "awaitingSubmission": {
+        "badge": "Awaiting submission",
+        "body": "The company documents were received. The verification still needs to be submitted.",
+        "subtitle": "Avenia approved the identity of the people responsible. The company verification still needs to be submitted."
+      },
+      "inAnalysis": {
+        "badge": "Under review by Avenia",
+        "body": "Avenia is reviewing the company's details and documents. There is nothing to do now.",
+        "action": "Refresh status",
+        "subtitle": "Avenia approved the identity of the people responsible and is reviewing the company verification."
+      },
+      "rejected": {
+        "badge": "Declined",
+        "body": "Avenia declined the company verification.",
+        "subtitle": "Avenia approved the identity of the people responsible and declined the company verification."
+      },
+      "approved": {
+        "badge": "Approved",
+        "body": "Avenia approved the company verification.",
+        "subtitle": "Avenia approved the identity of the people responsible and the company verification."
+      }
+    },
+    "howItWorks": {
+      "title": "How it works",
+      "step1": "Avenia reviews the identity of the people responsible.",
+      "step2": "Avenia reviews the company verification.",
+      "step3": "Withdrawals and sending become available when both steps are approved."
+    },
+    "notice": {
+      "prefix": "Withdrawals and sending are not enabled yet.",
+      "identity": "The identity verification of the people responsible is missing.",
+      "company": "The company verification is missing.",
+      "companyInAnalysis": "Avenia is reviewing the company verification.",
+      "companyRejected": "Avenia declined the company verification. See the reason in the verification page.",
+      "both": "The identity verification of the people responsible and the company verification are missing.",
+      "link": "Go to verification"
+    }
+  },
   "nav": {
     "home": "Home",
     "wallet": "Wallet",

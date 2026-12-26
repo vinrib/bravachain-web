@@ -112,6 +112,16 @@ describe("company parsers, mappers & upload validation", () => {
     expect(faturamento?.statusLabel).toBe("Pendente de envio");
   });
 
+  it("reads UNDER_REVIEW as in analysis", () => {
+    const parsed = parseOnboardingStatus({
+      kybStatus: "UNDER_REVIEW",
+      documents: [],
+      missingDocuments: [],
+    });
+
+    expect(resolveAveniaStatus(parsed).kind).toBe("in_analysis");
+  });
+
   it("never assumes approved when onboarding is null and returns zero documents", () => {
     expect(resolveAveniaStatus(null)).toEqual({
       kind: "unavailable",

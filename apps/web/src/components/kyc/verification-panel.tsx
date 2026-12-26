@@ -9,7 +9,7 @@ import type { KycState } from "@/lib/models";
 import { kycStateFromSubmit, normalizeKycState } from "@/lib/models";
 import { apiFetch, ApiError } from "@/lib/client-api";
 import { consumeKybLinksHandoff } from "@/lib/kyb-handoff";
-import { useKycState } from "@/lib/hooks";
+import type { AsyncState } from "@/lib/hooks";
 import { kycStatusMeta } from "@/components/kyc/status-meta";
 import { VerificationLinkCard } from "@/components/kyc/link-card";
 import { Card, CardContent } from "@/components/ui/card";
@@ -18,11 +18,21 @@ import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
 import { ErrorState } from "@/components/ui/state";
 
-/** The KYB onboarding flow (status + Avenia links). Lives under
- *  /configuracoes/verificacao. */
-export function VerificationPanel() {
+export interface IdentityVerification {
+  /** The status read, or what the last submit / signup handoff returned. */
+  state: KycState | null;
+  /** True while `state` comes from a submit or handoff not yet in the status read. */
+  overridden: boolean;
+  starting: boolean;
+  startError: string | null;
+  handleStart: () => Promise<void>;
+  /** Drops any override and reads the status again. */
+  reload: () => void;
+}
+
+/** Starts the Avenia verification and keeps the links it returns. */
+export function useIdentityVerification(kyc: AsyncState<KycState>): IdentityVerification {
   const router = useRouter();
-  const kyc = useKycState();
   const [override, setOverride] = useState<KycState | null>(null);
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);
@@ -36,6 +46,11 @@ export function VerificationPanel() {
       setOverride(normalizeKycState(links));
     }
   }, []);
+
+  function reload() {
+    setOverride(null);
+    kyc.reload();
+  }
 
   async function handleStart() {
     setStarting(true);
@@ -54,8 +69,7 @@ export function VerificationPanel() {
         setOverride(next);
       } else {
         // An override from an earlier submit must not hide the fresh read.
-        setOverride(null);
-        kyc.reload();
+        reload();
       }
     } catch (err) {
       if (err instanceof ApiError && err.status === 403 && err.code === "EMAIL_NOT_VERIFIED") {
@@ -68,7 +82,16 @@ export function VerificationPanel() {
     }
   }
 
-  if (kyc.loading && !override) {
+  return { state, overridden: override !== null, starting, startError, handleStart, reload };
+}
+
+/** The verification flow (status + Avenia links). Lives under
+ *  /configuracoes/verificacao. */
+export function VerificationPanel({ kyc }: { kyc: AsyncState<KycState> }) {
+  const identity = useIdentityVerification(kyc);
+  const { state, overridden } = identity;
+
+  if (kyc.loading && !overridden) {
     return (
       <div className="flex h-48 items-center justify-center">
         <Spinner size="lg" />
@@ -76,7 +99,7 @@ export function VerificationPanel() {
     );
   }
 
-  if (kyc.error && !override) {
+  if (kyc.error && !overridden) {
     return (
       <ErrorState
         message="Não foi possível carregar o status da verificação."
@@ -87,9 +110,6 @@ export function VerificationPanel() {
 
   const status = state?.status ?? "not_started";
   const meta = kycStatusMeta[status];
-  const hasPjLinks = Boolean(state?.basicCompanyDataUrl || state?.authorizedRepresentativeUrl);
-  const hasPfLink = Boolean(state?.kycUrl);
-  const showLinks = (hasPjLinks || hasPfLink) && status !== "approved" && status !== "rejected";
 
   return (
     <div className="space-y-4">
@@ -120,6 +140,21 @@ export function VerificationPanel() {
         </Button>
       )}
 
+      <IdentityActions identity={identity} />
+    </div>
+  );
+}
+
+/** What the client can do about the identity step: start it, or open its links. */
+export function IdentityActions({ identity }: { identity: IdentityVerification }) {
+  const { state, starting, startError, handleStart } = identity;
+  const status = state?.status ?? "not_started";
+  const hasPjLinks = Boolean(state?.basicCompanyDataUrl || state?.authorizedRepresentativeUrl);
+  const hasPfLink = Boolean(state?.kycUrl);
+  const showLinks = (hasPjLinks || hasPfLink) && status !== "approved" && status !== "rejected";
+
+  return (
+    <>
       {(status === "not_started" || status === "rejected") && (
         <div className="space-y-3">
           {startError && (
@@ -197,6 +232,6 @@ export function VerificationPanel() {
           </div>
         </div>
       )}
-    </div>
+    </>
   );
 }

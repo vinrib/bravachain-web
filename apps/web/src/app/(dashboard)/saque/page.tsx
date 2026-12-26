@@ -15,6 +15,8 @@ import {
 import { endpoints } from "@bravachain/api-client";
 import { apiFetch, ApiError } from "@/lib/client-api";
 import { useBalance, useKycState } from "@/lib/hooks";
+import { useCompanyVerification } from "@/lib/onboarding/company-verification";
+import { CompanyVerificationNotice } from "@/components/kyc/company-verification-notice";
 import { mapWithdrawError, GENERIC_WITHDRAW_ERROR } from "@/lib/withdraw-errors";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -82,6 +84,10 @@ export default function SaquePage() {
 
   const kybApproved = kyc.data?.status === "approved";
   const kybResolved = Boolean(kyc.data);
+  // Without identity approved the full-page warning below is the only message,
+  // so the company step is read just for the notice above the form.
+  const showCompanyNotice = kybApproved && kyc.data?.accountKind === "COMPANY";
+  const company = useCompanyVerification(showCompanyNotice);
 
   function validate(): boolean {
     const next: Record<string, string> = {};
@@ -171,6 +177,8 @@ export default function SaquePage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
+      {showCompanyNotice && <CompanyVerificationNotice identity="approved" company={company} />}
+
       <div>
         <h1 className="flex items-center gap-2 font-serif text-[30px] font-bold text-foreground">
           <PixIcon className="h-6 w-6 shrink-0 text-primary" />

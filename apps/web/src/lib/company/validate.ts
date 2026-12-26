@@ -62,6 +62,7 @@ function asReferenceMonthString(value: unknown): string | null {
 const VALID_KYB_STATUSES = new Set([
   "PENDING",
   "SUBMITTED",
+  "UNDER_REVIEW",
   "APPROVED",
   "REJECTED",
   "RESUBMIT",
@@ -257,6 +258,7 @@ export function resolveAveniaStatus(
         label: COMPANY_COPY.aveniaStatus.approved,
       };
     case "SUBMITTED":
+    case "UNDER_REVIEW":
       return {
         kind: "in_analysis",
         label: COMPANY_COPY.aveniaStatus.inAnalysis,

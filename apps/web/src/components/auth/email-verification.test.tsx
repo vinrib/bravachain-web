@@ -46,7 +46,11 @@ vi.mock("@/lib/hooks", () => ({
 import { RegisterForm } from "@/components/auth/register-form";
 import { VerifyEmailView } from "@/components/auth/verify-email-view";
 import { ConfirmEmailScreen } from "@/components/auth/confirm-email-screen";
-import { VerificationPanel } from "@/components/kyc/verification-panel";
+import { VerificationPanel as Panel } from "@/components/kyc/verification-panel";
+import { useKycState } from "@/lib/hooks";
+
+/** The panel gets the status read from its screen. */
+const VerificationPanel = () => <Panel kyc={useKycState()} />;
 
 describe("Web 16 — Email verification, resend, Turnstile, and on-demand KYB", () => {
   beforeEach(() => {

@@ -101,7 +101,7 @@ export interface RawOnboardingDocument {
 }
 
 export interface RawOnboardingStatus {
-  kybStatus: "PENDING" | "SUBMITTED" | "APPROVED" | "REJECTED" | "RESUBMIT";
+  kybStatus: "PENDING" | "SUBMITTED" | "UNDER_REVIEW" | "APPROVED" | "REJECTED" | "RESUBMIT";
   kybSubmittedAt: string | null;
   kybApprovedAt: string | null;
   kybRejectedReason: string | null;

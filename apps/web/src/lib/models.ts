@@ -132,7 +132,10 @@ export function normalizeTransactions(raw: unknown): Transaction[] {
 // POST /kyc/submit / signup -> Avenia links (kycUrl | basicCompanyDataUrl + authorizedRepresentativeUrl)
 
 export interface KycState {
+  /** Display guess: falls back to "PF". Never decide a screen with it. */
   accountType: AccountType;
+  /** Account type exactly as the API sent it; `null` when absent or unknown. */
+  accountKind: "INDIVIDUAL" | "COMPANY" | null;
   status: KycStatus;
   kycUrl?: string;
   basicCompanyDataUrl?: string;
@@ -182,6 +185,8 @@ export function normalizeKycState(raw: unknown): KycState {
 
   return {
     accountType: isPJ ? "PJ" : "PF",
+    accountKind:
+      r.accountType === "COMPANY" || r.accountType === "INDIVIDUAL" ? r.accountType : null,
     status,
     kycUrl,
     basicCompanyDataUrl,
