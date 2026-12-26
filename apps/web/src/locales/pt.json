@@ -101,6 +101,7 @@
     "copyright": "© 2025 Bravachain"
   },
   "home": {
+    "identityVerified": "Identidade verificada",
     "nav": {
       "home": "Início",
       "pagamentos": "Pagamentos",
