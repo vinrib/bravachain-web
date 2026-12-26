@@ -1,9 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
 import type { KycStatus } from "@bravachain/shared";
 import { parseOnboardingStatus } from "@/lib/company/validate";
-import { getOnboardingStatus } from "@/lib/onboarding/status";
+import type { KycState } from "@/lib/models";
+import { useOnboardingStatus, type OnboardingStatusState } from "@/lib/onboarding/status";
 
 /** Where the company step stands. Mirrors `GET /v1/onboarding/status`. */
 export type CompanyStep =
@@ -100,36 +100,38 @@ export interface CompanyVerificationState {
   reload: () => void;
 }
 
+/** The company step out of a status read that the screen already has. */
+export function companyVerificationState(
+  onboarding: OnboardingStatusState,
+): CompanyVerificationState {
+  const data = companyVerificationFrom(onboarding.data);
+  return {
+    data,
+    loading: onboarding.loading,
+    error: onboarding.settled && data === null,
+    reload: onboarding.reload,
+  };
+}
+
 /** Reads the company step. Pass `enabled` only for COMPANY accounts: while it
  *  is false nothing is requested. */
 export function useCompanyVerification(enabled: boolean): CompanyVerificationState {
-  const [nonce, setNonce] = useState(0);
-  const [settled, setSettled] = useState<{
-    nonce: number;
-    data: CompanyVerification | null;
-  } | null>(null);
+  return companyVerificationState(useOnboardingStatus(enabled));
+}
 
-  useEffect(() => {
-    if (!enabled) return;
-    let active = true;
-    getOnboardingStatus()
-      .then(companyVerificationFrom)
-      .catch(() => null)
-      .then((data) => {
-        if (active) setSettled({ nonce, data });
-      });
-    return () => {
-      active = false;
-    };
-  }, [enabled, nonce]);
+/** What can be said once Avenia approved the identity. */
+export type ApprovedVariant = "companyMissing" | "bothSteps" | "individual" | "identityOnly";
 
-  const reload = useCallback(() => setNonce((n) => n + 1), []);
-  const current = settled?.nonce === nonce;
-
-  return {
-    data: settled?.data ?? null,
-    loading: enabled && !current,
-    error: current && settled?.data === null,
-    reload,
-  };
+/**
+ * Picks the text for an approved identity. `company` is `null` while the company
+ * step is unknown (loading, failed). Anything unknown gets `identityOnly`, which
+ * claims nothing beyond the identity.
+ */
+export function approvedVariant(
+  accountKind: KycState["accountKind"],
+  company: CompanyStep | null,
+): ApprovedVariant {
+  if (accountKind === "INDIVIDUAL") return "individual";
+  if (accountKind !== "COMPANY" || company === null) return "identityOnly";
+  return company === "approved" ? "bothSteps" : "companyMissing";
 }

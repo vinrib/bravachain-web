@@ -13,15 +13,18 @@ export interface KycStatusMeta {
  * Single mapping from the normalized KYC/KYB status to its UI presentation.
  * Reused by the dashboard banner and the verification/return screens so the
  * copy stays consistent.
+ *
+ * `approved` has no title/description on purpose: it only means the identity was
+ * approved, and what can be said depends on the account (see `approvedVariant`
+ * and the `companyVerification.approved` texts).
  */
-export const kycStatusMeta: Record<KycStatus, KycStatusMeta> = {
+export const kycStatusMeta: Record<Exclude<KycStatus, "approved">, KycStatusMeta> & {
+  approved: Omit<KycStatusMeta, "title" | "description">;
+} = {
   approved: {
     label: "Aprovado",
     badge: "success",
     Icon: ShieldCheck,
-    title: "Verificação aprovada",
-    description:
-      "A sua empresa foi verificada pela Avenia. Você tem acesso completo à plataforma, incluindo saques via PIX.",
   },
   under_review: {
     label: "Em análise",

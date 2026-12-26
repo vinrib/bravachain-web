@@ -4,6 +4,8 @@ import { join, resolve } from "node:path";
 import ts from "typescript";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, render, screen, fireEvent, waitFor, cleanup } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
+import pt from "@/locales/pt.json";
 import { ApiError } from "@/lib/client-api";
 
 vi.mock("next/navigation", () => ({
@@ -28,10 +30,26 @@ import { VerificationPanel as Panel } from "@/components/kyc/verification-panel"
 import { VerifyEmailView } from "@/components/auth/verify-email-view";
 import { RegisterForm } from "@/components/auth/register-form";
 import { useKycState } from "@/lib/hooks";
-import KycRetornoPage from "@/app/(dashboard)/cadastro/retorno/page";
+import RetornoPage from "@/app/(dashboard)/cadastro/retorno/page";
+
+const Intl = ({ children }: { children: React.ReactNode }) => (
+  <NextIntlClientProvider locale="pt" messages={pt}>
+    {children}
+  </NextIntlClientProvider>
+);
 
 /** The panel gets the status read from its screen. */
-const VerificationPanel = () => <Panel kyc={useKycState()} />;
+const PanelWithStatus = () => <Panel kyc={useKycState()} />;
+const VerificationPanel = () => (
+  <Intl>
+    <PanelWithStatus />
+  </Intl>
+);
+const KycRetornoPage = () => (
+  <Intl>
+    <RetornoPage />
+  </Intl>
+);
 
 const RAW = "Nenhum provedor de KYC configurado. Defina PAYMENT_PROVIDER=avenia.";
 
@@ -104,7 +122,7 @@ describe("KYC submit response", () => {
 
     await startFromPanel(/Tentar novamente/);
 
-    expect(await screen.findByText("Verificação aprovada")).toBeTruthy();
+    expect(await screen.findByText("Identidade aprovada")).toBeTruthy();
   });
 
   it("shows approved for ready + APPROVED with an empty attemptId", async () => {
@@ -115,8 +133,25 @@ describe("KYC submit response", () => {
 
     await startFromPanel(/Iniciar verificação da conta/);
 
-    expect(await screen.findByText("Verificação aprovada")).toBeTruthy();
+    expect(await screen.findByText("Identidade aprovada")).toBeTruthy();
     expect(statusReads()).toBe(1);
+  });
+
+  it.each([
+    [
+      "INDIVIDUAL",
+      "Verificação aprovada",
+      "A Avenia aprovou a sua verificação de identidade. Saques via Pix estão disponíveis.",
+    ],
+    [null, "Identidade aprovada", "A Avenia aprovou a verificação de identidade."],
+  ])("approved panel for account type %s says only what is known", async (type, title, text) => {
+    serve({ statuses: [{ localKycStatus: "APPROVED", accountType: type }] });
+
+    render(<VerificationPanel />);
+
+    expect(await screen.findByRole("heading", { name: title })).toBeTruthy();
+    expect(screen.getByText(text)).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/empresa foi verificada|acesso completo/);
   });
 
   it("still shows pending when the response carries a link", async () => {
@@ -232,7 +267,7 @@ describe("Return page polling", () => {
   });
 
   it.each([
-    ["approved", "APPROVED", "Verificação aprovada"],
+    ["approved", "APPROVED", "Identidade aprovada"],
     ["rejected", "REJECTED", "Verificação não aprovada"],
   ])("stops once %s", async (_label, localKycStatus, title) => {
     serve({ statuses: [PENDING, PENDING, { localKycStatus }] });
@@ -295,7 +330,105 @@ describe("Return page polling", () => {
 
     await advanceSteps(2);
 
-    expect(screen.getByText("Verificação aprovada")).toBeTruthy();
+    expect(screen.getByText("Identidade aprovada")).toBeTruthy();
+  });
+
+  describe("tab visibility", () => {
+    let visibility: DocumentVisibilityState;
+    beforeEach(() => {
+      visibility = "visible";
+      vi.spyOn(document, "visibilityState", "get").mockImplementation(() => visibility);
+    });
+    afterEach(() => vi.restoreAllMocks());
+
+    const setVisibility = async (next: DocumentVisibilityState) => {
+      visibility = next;
+      await act(async () => {
+        document.dispatchEvent(new Event("visibilitychange"));
+        await vi.advanceTimersByTimeAsync(0);
+      });
+    };
+
+    it("asks for nothing while the tab is hidden", async () => {
+      serve({ statuses: [PENDING] });
+      await open();
+      await advance(STEP / 2);
+
+      await setVisibility("hidden");
+      await advanceSteps(10);
+
+      expect(statusReads()).toBe(1);
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it("reads at once when the tab is visible again, then every 15 s", async () => {
+      serve({ statuses: [PENDING] });
+      await open();
+      await setVisibility("hidden");
+      await advanceSteps(4);
+
+      await setVisibility("visible");
+      expect(statusReads()).toBe(2);
+      await advance(STEP - 1);
+      expect(statusReads()).toBe(2);
+      await advance(1);
+      expect(statusReads()).toBe(3);
+    });
+
+    it("stays paused when a read settles after the tab was hidden", async () => {
+      let finishSlowRead: (value: unknown) => void = () => {};
+      const reads = [new Promise((done) => (finishSlowRead = done))];
+      apiFetchMock.mockImplementation(() => reads.shift() ?? Promise.resolve(PENDING));
+      await open();
+      await setVisibility("hidden");
+
+      await act(async () => finishSlowRead(PENDING));
+      await advanceSteps(4);
+      expect(statusReads()).toBe(1);
+
+      await setVisibility("visible");
+      expect(statusReads()).toBe(2);
+    });
+
+    it("counts hidden time towards the 30 minutes", async () => {
+      serve({ statuses: [PENDING] });
+      await open();
+      await setVisibility("hidden");
+      await advanceSteps(STEPS_IN_30_MIN - 2);
+
+      await setVisibility("visible");
+      await advanceSteps(20);
+      // The read on return plus the two that still fit before the limit.
+      expect(statusReads()).toBe(4);
+    });
+
+    it("does not resume when the tab comes back after the 30 minutes", async () => {
+      serve({ statuses: [PENDING] });
+      await open();
+      await setVisibility("hidden");
+      await advanceSteps(STEPS_IN_30_MIN + 1);
+
+      await setVisibility("visible");
+      await advanceSteps(5);
+      expect(statusReads()).toBe(1);
+    });
+
+    it("leaves no visibility listener behind on unmount", async () => {
+      const added = vi.spyOn(document, "addEventListener");
+      const removed = vi.spyOn(document, "removeEventListener");
+      const listeners = (spy: typeof added | typeof removed) =>
+        spy.mock.calls.filter(([type]) => type === "visibilitychange").map(([, fn]) => fn);
+      serve({ statuses: [PENDING] });
+      const { unmount } = await open();
+      await advanceSteps(2);
+
+      unmount();
+
+      expect(listeners(added).length).toBeGreaterThan(0);
+      expect(listeners(removed)).toEqual(listeners(added));
+      await setVisibility("visible");
+      expect(statusReads()).toBe(3);
+    });
   });
 
   it("promises no deadline in the auto-update text", async () => {

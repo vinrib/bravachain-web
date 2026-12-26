@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { Check, Clock, FileText } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -8,10 +7,9 @@ import { Spinner } from "@/components/ui/spinner";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { ApiError } from "@/lib/client-api";
 import {
-  getOnboardingStatus,
   documentTypeLabel,
   type KybStatus,
-  type OnboardingStatus,
+  type OnboardingStatusState,
 } from "@/lib/onboarding/status";
 
 type Tone = "success" | "processing" | "review" | "error" | "neutral";
@@ -55,35 +53,8 @@ function formatDate(value: string): string {
   return d.toLocaleDateString("pt-BR");
 }
 
-export function OnboardingDocuments() {
-  const [data, setData] = useState<OnboardingStatus | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
-  const [forbidden, setForbidden] = useState(false);
-  const [nonce, setNonce] = useState(0);
-
-  useEffect(() => {
-    let active = true;
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setLoading(true);
-    setError(false);
-    setForbidden(false);
-    getOnboardingStatus()
-      .then((d) => {
-        if (active) setData(d);
-      })
-      .catch((err) => {
-        if (!active) return;
-        if (err instanceof ApiError && err.status === 403) setForbidden(true);
-        else setError(true);
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [nonce]);
+export function OnboardingDocuments({ onboarding }: { onboarding: OnboardingStatusState }) {
+  const { data, loading, failure, reload } = onboarding;
 
   if (loading) {
     return (
@@ -95,7 +66,7 @@ export function OnboardingDocuments() {
     );
   }
 
-  if (forbidden) {
+  if (failure instanceof ApiError && failure.status === 403) {
     return (
       <Card>
         <CardContent className="py-6 text-center text-sm text-muted-foreground">
@@ -105,14 +76,14 @@ export function OnboardingDocuments() {
     );
   }
 
-  if (error || !data) {
+  if (!data) {
     return (
       <Card>
         <CardContent className="py-6 text-center">
           <p className="text-sm text-muted-foreground">
             Não foi possível carregar o status da verificação.
           </p>
-          <Button type="button" variant="secondary" className="mt-3" onClick={() => setNonce((n) => n + 1)}>
+          <Button type="button" variant="secondary" className="mt-3" onClick={reload}>
             Tentar novamente
           </Button>
         </CardContent>

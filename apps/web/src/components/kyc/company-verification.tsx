@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import {
@@ -16,13 +17,17 @@ import type { KycState } from "@/lib/models";
 import {
   companyTone,
   identityTone,
-  useCompanyVerification,
   verificationNotice,
   type CompanyStep,
+  type CompanyVerificationState,
   type VerificationTone,
 } from "@/lib/onboarding/company-verification";
 import { kycStatusMeta } from "@/components/kyc/status-meta";
-import { IdentityActions, useIdentityVerification } from "@/components/kyc/verification-panel";
+import {
+  IdentityActions,
+  useIdentityVerification,
+  type IdentityVerification,
+} from "@/components/kyc/verification-panel";
 import {
   VerificationLoading,
   VerificationPageShell,
@@ -104,22 +109,64 @@ function StepCard({
  * Avenia decides (identity of the people responsible, and the company). The
  * account reads as released only when the API returned both as approved.
  */
-export function CompanyVerification({ kyc }: { kyc: AsyncState<KycState> }) {
+export function CompanyVerification({
+  kyc,
+  company,
+}: {
+  kyc: AsyncState<KycState>;
+  company: CompanyVerificationState;
+}) {
   const t = useTranslations("companyVerification");
-  const tFooter = useTranslations("enviar.footer");
-  const locale = useLocale();
   const identity = useIdentityVerification(kyc);
-  const company = useCompanyVerification(true);
+  const [requested, setRequested] = useState(false);
+  const refreshing = kyc.loading || company.loading;
+  const failed = Boolean(kyc.error) || company.error;
 
   function refresh() {
+    setRequested(true);
     identity.reload();
     company.reload();
   }
 
-  if (kyc.error || company.error) {
+  return (
+    <>
+      <CompanyVerificationContent
+        identity={identity}
+        company={company}
+        failed={failed}
+        refreshing={refreshing}
+        onRefresh={refresh}
+      />
+      {/* Outside the content, which is swapped on failure: the region has to be
+          there before its text changes, or screen readers skip it. */}
+      <p role="status" aria-live="polite" className="sr-only">
+        {requested && !refreshing && t(failed ? "refresh.failed" : "refresh.updated")}
+      </p>
+    </>
+  );
+}
+
+function CompanyVerificationContent({
+  identity,
+  company,
+  failed,
+  refreshing,
+  onRefresh,
+}: {
+  identity: IdentityVerification;
+  company: CompanyVerificationState;
+  failed: boolean;
+  refreshing: boolean;
+  onRefresh: () => void;
+}) {
+  const t = useTranslations("companyVerification");
+  const tFooter = useTranslations("enviar.footer");
+  const locale = useLocale();
+
+  if (failed) {
     return (
       <VerificationPageShell>
-        <ErrorState message={t("error")} onRetry={refresh} />
+        <ErrorState message={t("error")} onRetry={onRefresh} />
       </VerificationPageShell>
     );
   }
@@ -130,7 +177,6 @@ export function CompanyVerification({ kyc }: { kyc: AsyncState<KycState> }) {
   const identityApproved = identityStatus === "approved";
   const identityMeta = kycStatusMeta[identityStatus];
   const notice = verificationNotice(identityStatus, step);
-  const refreshing = kyc.loading || company.loading;
   const approvedOn = step === "approved" ? formatDate(approvedAt, locale) : null;
 
   const subtitle = !notice
@@ -205,7 +251,7 @@ export function CompanyVerification({ kyc }: { kyc: AsyncState<KycState> }) {
             variant="secondary"
             size="lg"
             className="w-full"
-            onClick={refresh}
+            onClick={onRefresh}
             disabled={refreshing}
           >
             <RefreshCw

@@ -1,5 +1,6 @@
 "use client";
 
+import { useCallback, useEffect, useState } from "react";
 import { endpoints } from "@bravachain/api-client";
 import { apiFetch } from "@/lib/client-api";
 
@@ -66,4 +67,53 @@ export function documentTypeLabel(type: string): string {
 
 export function getOnboardingStatus(): Promise<OnboardingStatus> {
   return apiFetch<OnboardingStatus>(endpoints.onboarding.status);
+}
+
+export interface OnboardingStatusState {
+  /** Last body read (kept while re-reading); `null` when the last read failed. */
+  data: OnboardingStatus | null;
+  /** Whether the latest read finished, with or without success. */
+  settled: boolean;
+  loading: boolean;
+  /** What the last read failed with, for the screens that tell a 403 apart. */
+  failure: unknown;
+  reload: () => void;
+}
+
+/** Reads the endpoint on mount and on `reload`. While `enabled` is false
+ *  nothing is requested. */
+export function useOnboardingStatus(enabled = true): OnboardingStatusState {
+  const [nonce, setNonce] = useState(0);
+  const [last, setLast] = useState<{
+    nonce: number;
+    data: OnboardingStatus | null;
+    failure: unknown;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!enabled) return;
+    let active = true;
+    getOnboardingStatus().then(
+      (data) => {
+        if (active) setLast({ nonce, data, failure: null });
+      },
+      (failure: unknown) => {
+        if (active) setLast({ nonce, data: null, failure });
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [enabled, nonce]);
+
+  const reload = useCallback(() => setNonce((n) => n + 1), []);
+  const settled = last?.nonce === nonce;
+
+  return {
+    data: last?.data ?? null,
+    settled,
+    loading: enabled && !settled,
+    failure: last?.failure ?? null,
+    reload,
+  };
 }
