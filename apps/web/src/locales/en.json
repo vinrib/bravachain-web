@@ -111,7 +111,11 @@
     "save": {
       "saving": "Saving…",
       "saved": "Saved automatically",
-      "error": "We couldn't save."
+      "invalid": "Correct the marked field to save everything",
+      "error": "We couldn't save.",
+      "expired": "Your session has ended. Sign in again to save.",
+      "signIn": "Sign in on another tab",
+      "goToField": "Go to the field"
     },
     "steps": {
       "label": "Registration steps",
@@ -128,7 +132,196 @@
     "actions": {
       "start": "Start",
       "back": "Back",
-      "saveForLater": "Save and continue later"
+      "saveForLater": "Save and continue later",
+      "continue": "Continue"
+    },
+    "leave": {
+      "incomplete": "{count, plural, one {One field was not saved because it is incomplete} other {# fields were not saved because they are incomplete}}",
+      "notSaved": "{count, plural, one {One field was not saved} other {# fields were not saved}}",
+      "fix": "Correct",
+      "anyway": "Leave anyway"
+    },
+    "missing": "Missing in {step}:",
+    "fields": {
+      "required": "Required",
+      "choose": "Choose an option",
+      "yes": "Yes",
+      "no": "No",
+      "count": "{count} / minimum {min}",
+      "searchCountry": "Search for a country",
+      "noResults": "No results",
+      "results": "{count, plural, one {# result} other {# results}}",
+      "remove": "Remove {name}"
+    },
+    "errors": {
+      "cnpj": "Check the CNPJ: it is incomplete or has a wrong character.",
+      "date": "Enter a date that exists, as dd/mm/yyyy.",
+      "futureDate": "The date cannot be in the future.",
+      "postalCode": "Enter the CEP with 8 digits.",
+      "email": "Check the e-mail. Example: contact@company.com",
+      "integer": "Use whole numbers only.",
+      "tooMany": "Check the number: it is above the limit.",
+      "naics": "The code has 6 digits.",
+      "cents": "Enter whole dollars only, without cents.",
+      "zero": "Enter an amount greater than zero.",
+      "amountMax": "The maximum amount is US$ {max}.",
+      "tooLong": "Use up to {max} characters.",
+      "refused": "This field was not accepted. Check what you entered.",
+      "conflict": "This CNPJ is already registered in another account."
+    },
+    "company": {
+      "subtitle": "Company details and main activity.",
+      "data": "Company details",
+      "cnpj": "CNPJ",
+      "openingDate": "Incorporation date",
+      "datePlaceholder": "dd/mm/yyyy",
+      "legalName": "Legal name",
+      "address": "Company address",
+      "street": "Street, number and complement",
+      "city": "City",
+      "state": "State",
+      "cep": "CEP",
+      "postalCode": "Postal code",
+      "country": "Country",
+      "virtual": "Is this a virtual address (virtual office or coworking)?",
+      "legalNature": "Legal nature",
+      "natures": {
+        "ltda": "Limited liability company (Ltda.)",
+        "sa": "Corporation (S.A.)",
+        "slu": "Single-member limited liability company (SLU)",
+        "eireli": "Eireli",
+        "ei": "Individual entrepreneur (EI)"
+      },
+      "employees": "Number of employees",
+      "website": "Website",
+      "email": "Company e-mail",
+      "activity": "Main activity",
+      "activityPlaceholder": "Search in Portuguese for what the company does",
+      "activityNotFound": "Nothing found. Try another word in Portuguese or enter the code.",
+      "activityHint": "Gives the international activity code (NAICS). The choice is yours.",
+      "activityCode": "Activity code",
+      "knowsCode": "I already know the code",
+      "searchByName": "Search by name",
+      "description": "What does the company do?",
+      "descriptionHint": "Tell us what the company sells or provides, to whom and where.",
+      "blocked": {
+        "cnpj": "Enter the CNPJ to continue",
+        "dataConstituicao": "Enter the incorporation date to continue",
+        "razaoSocial": "Enter the legal name to continue",
+        "addressStreet": "Enter the street and number to continue",
+        "addressCity": "Enter the city to continue",
+        "addressState": "Enter the state to continue",
+        "addressPostalCode": "Enter the CEP or postal code to continue",
+        "addressCountry": "Enter the country to continue",
+        "addressIsVirtual": "Answer whether the address is virtual to continue",
+        "naturezaJuridica": "Choose the legal nature to continue",
+        "employeeCount": "Enter the number of employees to continue",
+        "naicsCode": "Choose the main activity to continue",
+        "businessDescription": "Tell us what the company does, in at least 200 characters, to continue"
+      }
+    },
+    "activity": {
+      "title": "Activity and declarations",
+      "subtitle": "How the company will use the account. These are your declarations.",
+      "use": "Use of the account",
+      "reason": "Why does the company want to open the account?",
+      "rankedNote": "choose one or more; the first is the main one",
+      "principal": "Main",
+      "accountPurposes": {
+        "label": "What the account will be used for",
+        "options": {
+          "receive_payments_for_goods_and_services": "Receive for goods and services",
+          "purchase_goods_and_services": "Buy goods and services",
+          "payroll": "Payroll",
+          "ecommerce_retail_payments": "E-commerce or retail payments",
+          "treasury_management": "Cash management",
+          "investment_purposes": "Investments",
+          "third_party_money_transmission": "Move funds of third parties",
+          "charitable_donations": "Donations",
+          "protect_wealth": "Wealth protection",
+          "tax_optimization": "Tax planning",
+          "personal_or_living_expenses": "Personal expenses",
+          "payments_to_friends_or_family_abroad": "Payments to family or friends abroad",
+          "other": "Other"
+        }
+      },
+      "fundSources": {
+        "label": "Where the money comes from",
+        "options": {
+          "sales_of_goods_and_services": "Sale of goods and services",
+          "owners_capital": "Partners' capital",
+          "business_loans": "Business loans",
+          "inter_company_funds": "Companies of the same group",
+          "investment_proceeds": "Investment income",
+          "sale_of_assets": "Sale of assets",
+          "third_party_funds": "Third-party funds",
+          "treasury_reserves": "Company reserves",
+          "grants": "Grants",
+          "legal_settlement": "Legal settlement",
+          "pension_retirement": "Pension"
+        }
+      },
+      "avgMonthlyRevenueBand": {
+        "label": "Average monthly revenue, in dollars (US$)",
+        "options": {
+          "LT_10K": "Up to US$ 10 thousand",
+          "FROM_10K_TO_50K": "US$ 10 thousand to US$ 50 thousand",
+          "FROM_50K_TO_250K": "US$ 50 thousand to US$ 250 thousand",
+          "FROM_250K_TO_1M": "US$ 250 thousand to US$ 1 million",
+          "GT_1M": "More than US$ 1 million"
+        }
+      },
+      "monthlyTxCountBand": {
+        "label": "Transactions per month",
+        "options": {
+          "LT_10": "Up to 10",
+          "FROM_10_TO_50": "10 to 50",
+          "FROM_50_TO_200": "50 to 200",
+          "FROM_200_TO_1000": "200 to 1,000",
+          "GT_1000": "More than 1,000"
+        }
+      },
+      "annualRevenue": "Estimated annual revenue, in dollars (US$)",
+      "annualRevenueEmpty": "Enter the estimated annual revenue. If there is none yet, enter 0.",
+      "monthlyVolume": "Estimated monthly volume the company intends to move, in dollars (US$)",
+      "monthlyVolumeEmpty": "Enter the estimated monthly volume, greater than zero.",
+      "amountHint": "Approximate amount, given by the company.",
+      "declarations": "Declarations",
+      "declarationsNote": "Answer according to the company's situation.",
+      "questions": {
+        "bearerShares": "Does the company have bearer shares?",
+        "actsForThirdParties": "Does it receive or pay on behalf of other companies or people?",
+        "belongsToFoundation": "Does it belong to a foundation?",
+        "isRegulated": "Is it regulated by a financial authority?",
+        "issuedToken": "Has it issued its own token?"
+      },
+      "notRegulated": "Why the company is not regulated",
+      "licenseType": "Type of license",
+      "licenseCountry": "Country of the license",
+      "additional": "Additional information",
+      "accountUse": "How the company will use the account",
+      "partnersAgreement": "The partners' agreement will be requested in the documents step.",
+      "clientCountries": "Main countries of the clients",
+      "clientCountriesNote": "search and choose one or more",
+      "blocked": {
+        "openingReason": "Tell us why the company wants to open the account to continue",
+        "accountPurposes": "Choose what the account will be used for to continue",
+        "fundSources": "Choose where the money comes from to continue",
+        "avgMonthlyRevenueBand": "Choose the average monthly revenue to continue",
+        "monthlyTxCountBand": "Choose the transactions per month to continue",
+        "annualRevenueUsd": "Enter the amounts in dollars to continue",
+        "estimatedMonthlyVolumeUsd": "Enter the amounts in dollars to continue",
+        "bearerShares": "Answer whether the company has bearer shares to continue",
+        "actsForThirdParties": "Answer whether the company receives or pays on behalf of others to continue",
+        "belongsToFoundation": "Answer whether the company belongs to a foundation to continue",
+        "isRegulated": "Answer whether the company is regulated to continue",
+        "issuedToken": "Answer whether the company has issued its own token to continue",
+        "notRegulatedJustification": "Tell us why the company is not regulated, in at least 200 characters, to continue",
+        "licenseType": "Enter the type of license to continue",
+        "licenseCountry": "Choose the country of the license to continue",
+        "accountUseDescription": "Tell us how the company will use the account, in at least 400 characters, to continue",
+        "mainClientCountries": "Choose the main countries of the clients to continue"
+      }
     },
     "resume": {
       "title": "You have a partly filled registration saved",

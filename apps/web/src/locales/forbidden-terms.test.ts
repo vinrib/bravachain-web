@@ -5,6 +5,7 @@ import { describe, it, expect } from "vitest";
 import pt from "./pt.json";
 import en from "./en.json";
 import es from "./es.json";
+import { ACTIVITIES } from "@/lib/onboarding/activities";
 
 /**
  * The Bravachain web app never approves/reviews on the user's behalf (only
@@ -125,6 +126,11 @@ describe.each([
     expect(identityVerified).toBeTruthy();
     expect(identityVerified).not.toMatch(COMPANY_VERIFICATION_FORBIDDEN);
   });
+});
+
+it("has no forbidden term in the activities of the registration, which are not in the locales", () => {
+  expect(ACTIVITIES.length).toBeGreaterThan(0);
+  expect(ACTIVITIES.filter(({ label }) => COMPANY_VERIFICATION_FORBIDDEN.test(label))).toEqual([]);
 });
 
 // --- Visible UI text (components + app) ------------------------------------

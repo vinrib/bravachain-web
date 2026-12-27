@@ -37,7 +37,15 @@ export function stepHref(step: RegistrationStep): string {
 }
 
 /** Repeats what the BRL rail misses in the other rails; it is no field of a step. */
-const LEVEL_1_PREREQUISITE = "pre_requisito_nivel1";
+export const LEVEL_1_PREREQUISITE = "pre_requisito_nivel1";
+
+export function apiStepOf(step: RegistrationStep): DossierApiStep | null {
+  return API_STEP.find(([own]) => own === step)?.[1] ?? null;
+}
+
+export function nextStep(step: RegistrationStep): RegistrationStep {
+  return REGISTRATION_STEPS[REGISTRATION_STEPS.indexOf(step) + 1] ?? "revisao";
+}
 
 /** Steps with nothing missing in any rail; none without a valid reading. */
 export function completedSteps(completeness: Completeness | null): Set<RegistrationStep> {
