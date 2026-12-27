@@ -100,6 +100,71 @@
       "link": "Ir para a verificação"
     }
   },
+  "companyRegistration": {
+    "entry": "Preencher cadastro da empresa",
+    "loading": "Carregando…",
+    "loadError": "Não foi possível carregar o cadastro da empresa.",
+    "retry": "Tentar de novo",
+    "unavailable": "Este cadastro ainda não está disponível.",
+    "backToVerification": "Voltar para a verificação",
+    "progressError": "Não foi possível carregar o andamento das etapas.",
+    "save": {
+      "saving": "Salvando…",
+      "saved": "Salvo automaticamente",
+      "error": "Não foi possível salvar."
+    },
+    "steps": {
+      "label": "Etapas do cadastro",
+      "position": "Etapa {current} de {total}",
+      "backTo": "Voltar para {step}, etapa preenchida",
+      "unavailable": "Esta etapa ainda não está disponível.",
+      "inicio": "Início",
+      "empresa": "Empresa",
+      "atividade": "Atividade",
+      "socios": "Sócios",
+      "documentos": "Documentos",
+      "revisao": "Revisão"
+    },
+    "actions": {
+      "start": "Começar",
+      "back": "Voltar",
+      "saveForLater": "Salvar e continuar depois"
+    },
+    "resume": {
+      "title": "Você tem um cadastro salvo pela metade",
+      "progress": "{done} de {total} etapas preenchidas",
+      "action": "Continuar de onde parei"
+    },
+    "start": {
+      "title": "Antes de começar",
+      "subtitle": "Um cadastro só, com tudo de uma vez.",
+      "company": {
+        "title": "Tenha em mãos · empresa",
+        "data": "Dados da empresa (CNPJ, endereço, atividade)",
+        "contract": "Contrato social consolidado, ou certidão da Junta Comercial com a alteração contratual",
+        "cnpjCard": "Cartão CNPJ",
+        "address": "Comprovante de endereço da empresa (até 90 dias)",
+        "balance": "Balanço, balancete ou DRE",
+        "orgChart": "Organograma societário assinado por um diretor",
+        "revenue": "Comprovante de receita"
+      },
+      "people": {
+        "title": "De cada sócio ou administrador",
+        "identity": "CNH ou passaporte (o RG não serve para pagamentos internacionais)",
+        "address": "Comprovante de endereço (até 90 dias)"
+      },
+      "time": {
+        "title": "Leva cerca de 20 minutos para preencher.",
+        "body": "Você pode salvar e voltar depois."
+      },
+      "why": {
+        "title": "Por que pedimos tudo agora",
+        "body": "Assim você não precisa enviar nada de novo para usar reais, dólar, euro e pagamentos internacionais."
+      },
+      "review": "A análise é feita pela Avenia, nossa parceira regulada. A Bravachain envia cada etapa para você."
+    },
+    "legal": "A Bravachain é uma plataforma de tecnologia da Wiress Tecnologia e Serviços LTDA. A custódia e a liquidação dos valores são feitas pela Avenia (BRLA Digital LTDA). A Bravachain não custodia valores."
+  },
   "nav": {
     "home": "Início",
     "wallet": "Carteira",

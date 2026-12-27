@@ -52,6 +52,12 @@ export const featureFlags = {
    */
   empresaPep: process.env.NEXT_PUBLIC_FEATURE_EMPRESA_PEP === "true",
   /**
+   * Full company registration (`/configuracoes/verificacao/empresa`) and its
+   * entry button in the verification page. Default OFF. The API has its own
+   * switch: while that one is off it answers 404 `{ code: "feature_disabled" }`.
+   */
+  cadastroEmpresa: process.env.NEXT_PUBLIC_FEATURE_CADASTRO_EMPRESA === "true",
+  /**
    * "Enviar" (outbound remittance) section. Flag + `/enviar` routes land with
    * PR #37 (`feat/enviar`), not merged into this branch — so this is off here
    * and the Início header's "Transferir" button and the quick-actions "Enviar"

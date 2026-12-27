@@ -92,6 +92,20 @@ describe.each([
     expect(strings.filter(({ text }) => COMPANY_VERIFICATION_FORBIDDEN.test(text))).toEqual([]);
   });
 
+  it("has no forbidden term, nor a deadline for Avenia's review, in the registration", () => {
+    const strings: Array<{ path: string; text: string }> = [];
+    collectLeafStrings(
+      (messages as Record<string, unknown>).companyRegistration,
+      "companyRegistration",
+      strings,
+    );
+    expect(strings.length).toBeGreaterThan(0);
+    expect(strings.filter(({ text }) => COMPANY_VERIFICATION_FORBIDDEN.test(text))).toEqual([]);
+    expect(
+      strings.filter(({ text }) => /dias? úteis|business days?|días? hábiles|\bhoras?\b|\bhours?\b/i.test(text)),
+    ).toEqual([]);
+  });
+
   it("ties the approval to Pix withdrawals only, never to sending", () => {
     const { blockedTitle, rule, released, howItWorks, notice } = messages.companyVerification;
     const texts = [

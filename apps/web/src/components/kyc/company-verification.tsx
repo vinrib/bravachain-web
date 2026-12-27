@@ -12,6 +12,7 @@ import {
   ShieldCheck,
   XCircle,
 } from "lucide-react";
+import { featureFlags } from "@/lib/feature-flags";
 import type { AsyncState } from "@/lib/hooks";
 import type { KycState } from "@/lib/models";
 import {
@@ -22,6 +23,7 @@ import {
   type CompanyVerificationState,
   type VerificationTone,
 } from "@/lib/onboarding/company-verification";
+import { VERIFICATION_PATH } from "@/lib/onboarding/registration-steps";
 import { kycStatusMeta } from "@/components/kyc/status-meta";
 import {
   IdentityActions,
@@ -161,6 +163,7 @@ function CompanyVerificationContent({
 }) {
   const t = useTranslations("companyVerification");
   const tFooter = useTranslations("enviar.footer");
+  const tRegistration = useTranslations("companyRegistration");
   const locale = useLocale();
 
   if (failed) {
@@ -178,6 +181,10 @@ function CompanyVerificationContent({
   const identityMeta = kycStatusMeta[identityStatus];
   const notice = verificationNotice(identityStatus, step);
   const approvedOn = step === "approved" ? formatDate(approvedAt, locale) : null;
+  // These three steps are how PENDING and RESUBMIT read here.
+  const canRegister =
+    featureFlags.cadastroEmpresa &&
+    (step === "notStarted" || step === "documentsPending" || step === "awaitingSubmission");
 
   const subtitle = !notice
     ? t("released.subtitle")
@@ -240,8 +247,19 @@ function CompanyVerificationContent({
           </div>
         )}
 
-        {identityApproved && (step === "notStarted" || step === "documentsPending") && (
+        {canRegister && (
           <Button asChild size="lg" className="w-full">
+            <Link href={`${VERIFICATION_PATH}/empresa`}>{tRegistration("entry")}</Link>
+          </Button>
+        )}
+
+        {identityApproved && (step === "notStarted" || step === "documentsPending") && (
+          <Button
+            asChild
+            size="lg"
+            variant={canRegister ? "secondary" : "primary"}
+            className="w-full"
+          >
             <Link href="/empresa">{t(`company.${step}.action`)}</Link>
           </Button>
         )}

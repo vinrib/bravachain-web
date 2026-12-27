@@ -154,6 +154,15 @@ export const endpoints = {
     /** POST multipart (`file`, PDF/JPEG/PNG up to 10 MB) -> { documentId, type, fileName, fileSizeKb }. */
     uploadDocument: (type: string) =>
       `/v1/onboarding/documents/${encodeURIComponent(type)}`,
+    /** GET (KybDossierController) -> the whole company registration. 404
+     *  `{ code: "feature_disabled" }` while the API has it turned off. */
+    dossier: "/v1/onboarding/dossier",
+    /** GET -> what is missing per rail (brl/usd/eur/intl). */
+    dossierCompleteness: "/v1/onboarding/dossier/completeness",
+    /** PUT partial (absent = unchanged, null = clear) -> dossier + `lockedFields`. */
+    dossierCompany: "/v1/onboarding/dossier/company",
+    /** PUT partial (absent = unchanged, null = clear) -> dossier. */
+    dossierDeclarations: "/v1/onboarding/dossier/declarations",
   },
   /**
    * Read-only Avenia sub-account operational limits (GET /v1/limits).
