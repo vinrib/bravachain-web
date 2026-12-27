@@ -1,12 +1,12 @@
 {
   "companyVerification": {
-    "blockedTitle": "Conta ainda não liberada para saque e envio",
-    "rule": "Saque e envio ficam disponíveis quando a Avenia aprovar as duas etapas: a identidade dos responsáveis e a verificação da empresa.",
+    "blockedTitle": "Conta ainda não liberada para saque via Pix",
+    "rule": "Saques via Pix ficam disponíveis quando a Avenia aprovar as duas etapas: a identidade dos responsáveis e a verificação da empresa.",
     "error": "Não foi possível carregar o status da verificação.",
     "released": {
-      "title": "Conta liberada para saque e envio",
+      "title": "Conta liberada para saque via Pix",
       "subtitle": "A Avenia aprovou a identidade dos responsáveis e a verificação da empresa.",
-      "body": "A Avenia aprovou as duas etapas. Saque e envio estão disponíveis na sua conta.",
+      "body": "A Avenia aprovou as duas etapas. Saques via Pix estão disponíveis na sua conta.",
       "action": "Ir para o início"
     },
     "approved": {
@@ -88,10 +88,10 @@
       "title": "Como funciona",
       "step1": "A Avenia analisa a identidade dos responsáveis.",
       "step2": "A Avenia analisa a verificação da empresa.",
-      "step3": "Saque e envio ficam disponíveis quando as duas etapas estiverem aprovadas."
+      "step3": "Saques via Pix ficam disponíveis quando as duas etapas estiverem aprovadas."
     },
     "notice": {
-      "prefix": "Saque e envio ainda não estão liberados.",
+      "prefix": "Saques via Pix ainda não estão liberados.",
       "identity": "Falta a verificação de identidade dos responsáveis.",
       "company": "Falta a verificação da empresa.",
       "companyInAnalysis": "A Avenia está analisando a verificação da empresa.",

@@ -1,12 +1,12 @@
 {
   "companyVerification": {
-    "blockedTitle": "Account not yet enabled for withdrawals and sending",
-    "rule": "Withdrawals and sending become available when Avenia approves both steps: the identity of the people responsible and the company verification.",
+    "blockedTitle": "Account not yet enabled for Pix withdrawals",
+    "rule": "Pix withdrawals become available when Avenia approves both steps: the identity of the people responsible and the company verification.",
     "error": "We couldn't load the verification status.",
     "released": {
-      "title": "Account enabled for withdrawals and sending",
+      "title": "Account enabled for Pix withdrawals",
       "subtitle": "Avenia approved the identity of the people responsible and the company verification.",
-      "body": "Avenia approved both steps. Withdrawals and sending are available in your account.",
+      "body": "Avenia approved both steps. Pix withdrawals are available in your account.",
       "action": "Go to home"
     },
     "approved": {
@@ -88,10 +88,10 @@
       "title": "How it works",
       "step1": "Avenia reviews the identity of the people responsible.",
       "step2": "Avenia reviews the company verification.",
-      "step3": "Withdrawals and sending become available when both steps are approved."
+      "step3": "Pix withdrawals become available when both steps are approved."
     },
     "notice": {
-      "prefix": "Withdrawals and sending are not enabled yet.",
+      "prefix": "Pix withdrawals are not enabled yet.",
       "identity": "The identity verification of the people responsible is missing.",
       "company": "The company verification is missing.",
       "companyInAnalysis": "Avenia is reviewing the company verification.",
