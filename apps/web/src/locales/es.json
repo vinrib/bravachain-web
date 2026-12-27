@@ -100,6 +100,71 @@
       "link": "Ir a la verificación"
     }
   },
+  "companyRegistration": {
+    "entry": "Completar el registro de la empresa",
+    "loading": "Cargando…",
+    "loadError": "No se pudo cargar el registro de la empresa.",
+    "retry": "Intentar de nuevo",
+    "unavailable": "Este registro aún no está disponible.",
+    "backToVerification": "Volver a la verificación",
+    "progressError": "No se pudo cargar el avance de las etapas.",
+    "save": {
+      "saving": "Guardando…",
+      "saved": "Guardado automáticamente",
+      "error": "No se pudo guardar."
+    },
+    "steps": {
+      "label": "Etapas del registro",
+      "position": "Etapa {current} de {total}",
+      "backTo": "Volver a {step}, etapa completada",
+      "unavailable": "Esta etapa aún no está disponible.",
+      "inicio": "Inicio",
+      "empresa": "Empresa",
+      "atividade": "Actividad",
+      "socios": "Socios",
+      "documentos": "Documentos",
+      "revisao": "Revisión"
+    },
+    "actions": {
+      "start": "Comenzar",
+      "back": "Volver",
+      "saveForLater": "Guardar y continuar después"
+    },
+    "resume": {
+      "title": "Tienes un registro guardado a medias",
+      "progress": "{done} de {total} etapas completadas",
+      "action": "Continuar donde lo dejé"
+    },
+    "start": {
+      "title": "Antes de comenzar",
+      "subtitle": "Un solo registro, con todo de una vez.",
+      "company": {
+        "title": "Ten a mano · empresa",
+        "data": "Datos de la empresa (CNPJ, dirección, actividad)",
+        "contract": "Contrato social consolidado, o certificado de la Junta Comercial con la modificación contractual",
+        "cnpjCard": "Tarjeta CNPJ",
+        "address": "Comprobante de domicilio de la empresa (hasta 90 días)",
+        "balance": "Balance general, balance de comprobación o estado de resultados",
+        "orgChart": "Organigrama societario firmado por un director",
+        "revenue": "Comprobante de ingresos"
+      },
+      "people": {
+        "title": "De cada socio o administrador",
+        "identity": "Licencia de conducir brasileña (CNH) o pasaporte (el RG no sirve para pagos internacionales)",
+        "address": "Comprobante de domicilio (hasta 90 días)"
+      },
+      "time": {
+        "title": "Toma cerca de 20 minutos completarlo.",
+        "body": "Puedes guardar y volver después."
+      },
+      "why": {
+        "title": "Por qué pedimos todo ahora",
+        "body": "Así no necesitas enviar nada de nuevo para usar reales, dólares, euros y pagos internacionales."
+      },
+      "review": "El análisis lo realiza Avenia, nuestra aliada regulada. Bravachain envía cada etapa por ti."
+    },
+    "legal": "Bravachain es una plataforma de tecnología de Wiress Tecnologia e Serviços LTDA. La custodia y la liquidación de los fondos las realiza Avenia (BRLA Digital LTDA). Bravachain no custodia fondos."
+  },
   "nav": {
     "home": "Inicio",
     "wallet": "Billetera",

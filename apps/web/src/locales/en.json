@@ -100,6 +100,71 @@
       "link": "Go to verification"
     }
   },
+  "companyRegistration": {
+    "entry": "Fill in the company registration",
+    "loading": "Loading…",
+    "loadError": "We couldn't load the company registration.",
+    "retry": "Try again",
+    "unavailable": "This registration is not available yet.",
+    "backToVerification": "Back to verification",
+    "progressError": "We couldn't load the progress of the steps.",
+    "save": {
+      "saving": "Saving…",
+      "saved": "Saved automatically",
+      "error": "We couldn't save."
+    },
+    "steps": {
+      "label": "Registration steps",
+      "position": "Step {current} of {total}",
+      "backTo": "Back to {step}, step filled in",
+      "unavailable": "This step is not available yet.",
+      "inicio": "Start",
+      "empresa": "Company",
+      "atividade": "Activity",
+      "socios": "Partners",
+      "documentos": "Documents",
+      "revisao": "Review"
+    },
+    "actions": {
+      "start": "Start",
+      "back": "Back",
+      "saveForLater": "Save and continue later"
+    },
+    "resume": {
+      "title": "You have a partly filled registration saved",
+      "progress": "{done} of {total} steps filled in",
+      "action": "Continue where I left off"
+    },
+    "start": {
+      "title": "Before you start",
+      "subtitle": "A single registration, with everything at once.",
+      "company": {
+        "title": "Have at hand · company",
+        "data": "Company details (CNPJ, address, activity)",
+        "contract": "Consolidated articles of association, or a certificate from the Board of Trade with the amendment",
+        "cnpjCard": "CNPJ card",
+        "address": "Proof of address of the company (up to 90 days old)",
+        "balance": "Balance sheet, trial balance or income statement",
+        "orgChart": "Ownership chart signed by a director",
+        "revenue": "Proof of revenue"
+      },
+      "people": {
+        "title": "From each partner or administrator",
+        "identity": "Brazilian driver's license (CNH) or passport (the RG is not accepted for international payments)",
+        "address": "Proof of address (up to 90 days old)"
+      },
+      "time": {
+        "title": "It takes about 20 minutes to fill in.",
+        "body": "You can save and come back later."
+      },
+      "why": {
+        "title": "Why we ask for everything now",
+        "body": "This way you don't need to submit anything again to use reais, dollars, euros and international payments."
+      },
+      "review": "The review is done by Avenia, our regulated partner. Bravachain submits each step for you."
+    },
+    "legal": "Bravachain is a technology platform by Wiress Tecnologia e Serviços LTDA. Custody and settlement of funds are carried out by Avenia (BRLA Digital LTDA). Bravachain does not hold funds in custody."
+  },
   "nav": {
     "home": "Home",
     "wallet": "Wallet",

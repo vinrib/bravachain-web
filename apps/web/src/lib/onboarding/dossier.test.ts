@@ -1,0 +1,231 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ApiError } from "@/lib/client-api";
+
+const apiFetchMock = vi.fn();
+vi.mock("@/lib/client-api", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/client-api")>();
+  return { ...actual, apiFetch: (...args: unknown[]) => apiFetchMock(...args) };
+});
+
+import {
+  getDossier,
+  getDossierCompleteness,
+  isDossierDisabled,
+  parseCompleteness,
+  parseDossier,
+  saveCompany,
+  saveDeclarations,
+} from "./dossier";
+import {
+  completedSteps,
+  FILLED_STEPS_TOTAL,
+  firstIncompleteStep,
+  hasSavedData,
+  parseStep,
+} from "./registration-steps";
+import { completenessBody, dossierBody, missing } from "./dossier.fixtures";
+
+const request = () => {
+  const [path, init] = apiFetchMock.mock.calls[0]!;
+  return { path, method: init.method, body: JSON.parse(init.body) };
+};
+
+beforeEach(() => vi.clearAllMocks());
+
+describe("reading the dossier", () => {
+  it("reads the documented body, with civil dates and decimals as text", async () => {
+    apiFetchMock.mockResolvedValue(
+      dossierBody({
+        empresa: { razaoSocial: "Nova", dataConstituicao: "2019-03-08T00:00:00.000Z" },
+        declaracoes: { annualRevenueUsd: "2400000.5", estimatedMonthlyVolumeUsd: "180000" },
+      }),
+    );
+    const dossier = await getDossier();
+    expect(apiFetchMock).toHaveBeenCalledWith("/v1/onboarding/dossier");
+    expect(dossier.empresa.dataConstituicao).toBe("2019-03-08");
+    expect(dossier.declaracoes.annualRevenueUsd).toBe("2400000.5");
+    expect(dossier.declaracoes.estimatedMonthlyVolumeUsd).toBe("180000");
+  });
+
+  it.each([
+    ["null", null],
+    ["an empty object", {}],
+    ["a list", []],
+    ["no company", { ...dossierBody(), empresa: undefined }],
+    ["a field missing", dossierBody({ empresa: { cnpj: undefined } })],
+    ["a number as text", dossierBody({ empresa: { employeeCount: "18" } })],
+    ["a broken date", dossierBody({ empresa: { dataConstituicao: "ontem" } })],
+    ["the address missing", dossierBody({ empresa: { endereco: null } })],
+    ["purposes that are not a list", dossierBody({ declaracoes: { accountPurposes: null } })],
+    ["yes/no as text", dossierBody({ declaracoes: { bearerShares: "nao" } })],
+    ["people that are not a list", { ...dossierBody(), pessoas: {} }],
+    ["a person without id", { ...dossierBody(), pessoas: [{}] }],
+    ["documents missing", { ...dossierBody(), documentosEmpresa: undefined }],
+  ])("treats %s as an error, not as an empty registration", async (_name, body) => {
+    expect(parseDossier(body)).toBeNull();
+    apiFetchMock.mockResolvedValue(body);
+    await expect(getDossier()).rejects.toThrow();
+  });
+});
+
+describe("reading the completeness", () => {
+  it("reads the documented body", async () => {
+    apiFetchMock.mockResolvedValue(completenessBody({ brl: [missing("empresa")] }));
+    const result = await getDossierCompleteness();
+    expect(apiFetchMock).toHaveBeenCalledWith("/v1/onboarding/dossier/completeness");
+    expect(result.rails.brl.completo).toBe(false);
+    expect(result.rails.brl.faltando.map((item) => item.etapa)).toEqual(["empresa"]);
+  });
+
+  const full = completenessBody();
+  it.each([
+    ["null", null],
+    ["no rails", { avisos: [] }],
+    ["a rail missing", { ...full, rails: { ...full.rails, intl: undefined } }],
+    ["no notices", { rails: full.rails }],
+    ["an unknown step", completenessBody({ eur: [missing("outra")] })],
+    [
+      "an incomplete rail with nothing missing",
+      { ...full, rails: { ...full.rails, brl: { completo: false, faltando: [] } } },
+    ],
+    [
+      "a complete rail with something missing",
+      { ...full, rails: { ...full.rails, brl: { completo: true, faltando: [missing("empresa")] } } },
+    ],
+  ])("treats %s as an error", async (_name, body) => {
+    expect(parseCompleteness(body)).toBeNull();
+    apiFetchMock.mockResolvedValue(body);
+    await expect(getDossierCompleteness()).rejects.toThrow();
+  });
+});
+
+describe("feature_disabled", () => {
+  it("is only the 404 that carries the code", () => {
+    expect(isDossierDisabled(new ApiError(404, "x", "feature_disabled"))).toBe(true);
+    expect(isDossierDisabled(new ApiError(404, "x"))).toBe(false);
+    expect(isDossierDisabled(new ApiError(500, "x", "feature_disabled"))).toBe(false);
+    expect(isDossierDisabled(new Error("feature_disabled"))).toBe(false);
+  });
+});
+
+describe("saving", () => {
+  it("sends the address flat, only what changed, and null for what was cleared", async () => {
+    apiFetchMock.mockResolvedValue({ ...dossierBody(), lockedFields: [] });
+    await saveCompany({ addressCity: "Rio Branco", website: null, companyEmail: "  " });
+    expect(request()).toEqual({
+      path: "/v1/onboarding/dossier/company",
+      method: "PUT",
+      body: { addressCity: "Rio Branco", website: null, companyEmail: null },
+    });
+  });
+
+  it("answers with the flat fields the API stored", async () => {
+    apiFetchMock.mockResolvedValue({
+      ...dossierBody({ empresa: { endereco: { city: "Rio Branco" } } }),
+      lockedFields: [],
+    });
+    expect(await saveCompany({ addressCity: "Rio Branco" })).toMatchObject({
+      addressCity: "Rio Branco",
+    });
+  });
+
+  it("is not saved when the API reports the field as locked", async () => {
+    apiFetchMock.mockResolvedValue({ ...dossierBody(), lockedFields: ["cnpj"] });
+    await expect(saveCompany({ cnpj: "1" })).rejects.toThrow();
+  });
+
+  it("is not saved when the answer cannot be read", async () => {
+    apiFetchMock.mockResolvedValue(dossierBody());
+    await expect(saveCompany({ cnae: "1" })).rejects.toThrow();
+    apiFetchMock.mockResolvedValue({});
+    await expect(saveDeclarations({ openingReason: "x" })).rejects.toThrow();
+  });
+
+  it("sends the declarations, with amounts as numbers", async () => {
+    apiFetchMock.mockResolvedValue(dossierBody());
+    await saveDeclarations({
+      annualRevenueUsd: "2400000.50",
+      estimatedMonthlyVolumeUsd: "180000",
+      bearerShares: false,
+      accountPurposes: [],
+      licenseType: null,
+    });
+    expect(request().path).toBe("/v1/onboarding/dossier/declarations");
+    expect(request().body).toEqual({
+      annualRevenueUsd: 2400000.5,
+      estimatedMonthlyVolumeUsd: 180000,
+      bearerShares: false,
+      accountPurposes: [],
+      licenseType: null,
+    });
+  });
+});
+
+describe("steps", () => {
+  const parse = (body: unknown) => parseCompleteness(body)!;
+
+  it("falls back to the start for an unknown step", () => {
+    expect(parseStep("socios")).toBe("socios");
+    for (const value of [undefined, "", "outra", "toString", ["socios", "empresa"]]) {
+      expect(parseStep(value)).toBe("inicio");
+    }
+  });
+
+  it("completes a step only when no rail misses anything from it", () => {
+    const body = parse(
+      completenessBody({ brl: [missing("pessoas")], intl: [missing("declaracoes")] }),
+    );
+    expect([...completedSteps(body)]).toEqual(["empresa", "documentos"]);
+    expect(firstIncompleteStep(body)).toBe("atividade");
+  });
+
+  it("ignores pre_requisito_nivel1", () => {
+    const pre = missing("empresa", "pre_requisito_nivel1");
+    const body = parse(
+      completenessBody({ brl: [missing("documentos")], usd: [pre], eur: [pre], intl: [pre] }),
+    );
+    expect(completedSteps(body).has("empresa")).toBe(true);
+    expect(firstIncompleteStep(body)).toBe("documentos");
+  });
+
+  it("completes nothing without a valid reading", () => {
+    expect(completedSteps(null).size).toBe(0);
+  });
+
+  it("never completes the review, which is where a full registration resumes", () => {
+    const body = parse(completenessBody());
+    expect(completedSteps(body).size).toBe(4);
+    expect(firstIncompleteStep(body)).toBe("revisao");
+  });
+
+  it("counts the four steps the API reports on, without the review", () => {
+    expect(FILLED_STEPS_TOTAL).toBe(4);
+  });
+
+  it("sees no saved data in empty values", () => {
+    for (const body of [
+      dossierBody(),
+      dossierBody({ empresa: { razaoSocial: "", website: "  ", endereco: { city: "" } } }),
+      dossierBody({ declaracoes: { fundSources: [], openingReason: "", tokenSaleInfo: {} } }),
+    ]) {
+      expect(hasSavedData(parseDossier(body)!)).toBe(false);
+    }
+  });
+
+  it("sees saved data in any filled field, person or document", () => {
+    for (const body of [
+      dossierBody({ empresa: { razaoSocial: "Nova" } }),
+      dossierBody({ empresa: { cnpj: "12345678000190" } }),
+      dossierBody({ empresa: { cnae: "4669999" } }),
+      dossierBody({ empresa: { dataConstituicao: "2019-03-08" } }),
+      dossierBody({ empresa: { employeeCount: 0 } }),
+      dossierBody({ empresa: { addressIsVirtual: false } }),
+      dossierBody({ empresa: { endereco: { city: "Rio Branco" } } }),
+      dossierBody({ declaracoes: { fundSources: ["X"] } }),
+      { ...dossierBody(), pessoas: [{ id: "p1" }] },
+      { ...dossierBody(), documentosEmpresa: [{ id: "d1", type: "CNPJ" }] },
+    ]) {
+      expect(hasSavedData(parseDossier(body)!)).toBe(true);
+    }
+  });
+});

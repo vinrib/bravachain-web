@@ -4,9 +4,11 @@ import { Button } from "@/components/ui/button";
 export function ErrorState({
   message,
   onRetry,
+  retryLabel = "Tentar novamente",
 }: {
   message: string;
   onRetry?: () => void;
+  retryLabel?: string;
 }) {
   return (
     <div className="flex flex-col items-center gap-3 rounded-2xl border border-border bg-card p-8 text-center">
@@ -15,7 +17,7 @@ export function ErrorState({
       {onRetry && (
         <Button variant="secondary" size="sm" onClick={onRetry} className="gap-2">
           <RefreshCw className="h-4 w-4" />
-          Tentar novamente
+          {retryLabel}
         </Button>
       )}
     </div>

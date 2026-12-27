@@ -1,0 +1,324 @@
+import { endpoints } from "@bravachain/api-client";
+import { ApiError, apiFetch } from "@/lib/client-api";
+
+/**
+ * Typed client of the company registration (`/v1/onboarding/dossier*`).
+ *
+ * Every body is validated: one that does not match the contract is an error,
+ * never an empty registration, or the person would fill it all in again.
+ */
+
+/** `PUT .../company` takes the address flat, unlike the GET. This is its shape. */
+export interface CompanyFields {
+  razaoSocial: string | null;
+  cnpj: string | null;
+  cnae: string | null;
+  /** Civil date, YYYY-MM-DD. */
+  dataConstituicao: string | null;
+  naturezaJuridica: string | null;
+  naicsCode: string | null;
+  businessDescription: string | null;
+  website: string | null;
+  socialMediaUrl: string | null;
+  companyEmail: string | null;
+  employeeCount: number | null;
+  addressStreet: string | null;
+  addressCity: string | null;
+  addressState: string | null;
+  addressPostalCode: string | null;
+  addressCountry: string | null;
+  addressIsVirtual: boolean | null;
+}
+
+export interface DeclarationFields {
+  accountPurposes: string[];
+  fundSources: string[];
+  avgMonthlyRevenueBand: string | null;
+  /** Decimal text, as typed or as the API sent it. */
+  annualRevenueUsd: string | null;
+  estimatedMonthlyVolumeUsd: string | null;
+  expectedMonthlyDepositsBand: string | null;
+  monthlyTxCountBand: string | null;
+  openingReason: string | null;
+  bearerShares: boolean | null;
+  actsForThirdParties: boolean | null;
+  belongsToFoundation: boolean | null;
+  isRegulated: boolean | null;
+  licenseType: string | null;
+  licenseCountry: string | null;
+  notRegulatedJustification: string | null;
+  mainClientCountries: string[];
+  issuedToken: boolean | null;
+  tokenSaleInfo: Record<string, unknown> | null;
+  accountUseDescription: string | null;
+}
+
+export interface Dossier {
+  empresa: CompanyFields;
+  declaracoes: DeclarationFields;
+  /** Only what this version reads; the steps that edit them add the rest. */
+  pessoas: Array<{ id: string }>;
+  documentosEmpresa: Array<{ id: string; type: string }>;
+}
+
+export const RAILS = ["brl", "usd", "eur", "intl"] as const;
+export type Rail = (typeof RAILS)[number];
+
+const API_STEPS = ["empresa", "declaracoes", "pessoas", "documentos"] as const;
+export type DossierApiStep = (typeof API_STEPS)[number];
+
+export interface MissingItem {
+  chave: string;
+  rotulo: string;
+  etapa: DossierApiStep;
+}
+
+export interface RailCompleteness {
+  completo: boolean;
+  faltando: MissingItem[];
+  vencendoEmDias?: number;
+}
+
+export interface Completeness {
+  rails: Record<Rail, RailCompleteness>;
+  avisos: Array<{ chave: string; mensagem: string }>;
+}
+
+/** The API answered, but not with what the contract says. Carries no content. */
+export class DossierResponseError extends Error {
+  constructor(reason: "malformed" | "locked" | "amount") {
+    super(`dossier: ${reason}`);
+    this.name = "DossierResponseError";
+  }
+}
+
+/** The API has the registration turned off (404 `{ code: "feature_disabled" }`). */
+export function isDossierDisabled(err: unknown): boolean {
+  return err instanceof ApiError && err.status === 404 && err.code === "feature_disabled";
+}
+
+// --- Validation -------------------------------------------------------------
+
+type Raw = Record<string, unknown>;
+
+class Mismatch extends Error {}
+
+function record(value: unknown): Raw {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) throw new Mismatch();
+  return value as Raw;
+}
+
+function list(value: unknown): unknown[] {
+  if (!Array.isArray(value)) throw new Mismatch();
+  return value;
+}
+
+function text(value: unknown): string {
+  if (typeof value !== "string") throw new Mismatch();
+  return value;
+}
+
+function filledText(value: unknown): string {
+  const result = text(value);
+  if (!result.trim()) throw new Mismatch();
+  return result;
+}
+
+function count(value: unknown): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) throw new Mismatch();
+  return value;
+}
+
+function flag(value: unknown): boolean {
+  if (typeof value !== "boolean") throw new Mismatch();
+  return value;
+}
+
+/** Decimals come as text; plain numbers are accepted and kept as text too. */
+function decimal(value: unknown): string {
+  const result = typeof value === "number" ? String(value) : text(value);
+  if (!/^\d+(\.\d+)?$/.test(result)) throw new Mismatch();
+  return result;
+}
+
+/** The API stores a civil date and sends it as midnight UTC. */
+function civilDate(value: unknown): string {
+  const result = text(value);
+  if (!/^\d{4}-\d{2}-\d{2}(T|$)/.test(result)) throw new Mismatch();
+  return result.slice(0, 10);
+}
+
+/** `null` is an empty field; an absent key is a mismatch. */
+function orNull<T>(value: unknown, read: (value: unknown) => T): T | null {
+  return value === null ? null : read(value);
+}
+
+const textOrNull = (value: unknown) => orNull(value, text);
+const flagOrNull = (value: unknown) => orNull(value, flag);
+
+function attempt<T>(read: () => T): T | null {
+  try {
+    return read();
+  } catch (err) {
+    if (err instanceof Mismatch) return null;
+    throw err;
+  }
+}
+
+function readCompany(raw: unknown): CompanyFields {
+  const r = record(raw);
+  const address = record(r.endereco);
+  return {
+    razaoSocial: textOrNull(r.razaoSocial),
+    cnpj: textOrNull(r.cnpj),
+    cnae: textOrNull(r.cnae),
+    dataConstituicao: orNull(r.dataConstituicao, civilDate),
+    naturezaJuridica: textOrNull(r.naturezaJuridica),
+    naicsCode: textOrNull(r.naicsCode),
+    businessDescription: textOrNull(r.businessDescription),
+    website: textOrNull(r.website),
+    socialMediaUrl: textOrNull(r.socialMediaUrl),
+    companyEmail: textOrNull(r.companyEmail),
+    employeeCount: orNull(r.employeeCount, count),
+    addressStreet: textOrNull(address.street),
+    addressCity: textOrNull(address.city),
+    addressState: textOrNull(address.state),
+    addressPostalCode: textOrNull(address.postalCode),
+    addressCountry: textOrNull(address.country),
+    addressIsVirtual: flagOrNull(r.addressIsVirtual),
+  };
+}
+
+function readDeclarations(raw: unknown): DeclarationFields {
+  const r = record(raw);
+  return {
+    accountPurposes: list(r.accountPurposes).map(text),
+    fundSources: list(r.fundSources).map(text),
+    avgMonthlyRevenueBand: textOrNull(r.avgMonthlyRevenueBand),
+    annualRevenueUsd: orNull(r.annualRevenueUsd, decimal),
+    estimatedMonthlyVolumeUsd: orNull(r.estimatedMonthlyVolumeUsd, decimal),
+    expectedMonthlyDepositsBand: textOrNull(r.expectedMonthlyDepositsBand),
+    monthlyTxCountBand: textOrNull(r.monthlyTxCountBand),
+    openingReason: textOrNull(r.openingReason),
+    bearerShares: flagOrNull(r.bearerShares),
+    actsForThirdParties: flagOrNull(r.actsForThirdParties),
+    belongsToFoundation: flagOrNull(r.belongsToFoundation),
+    isRegulated: flagOrNull(r.isRegulated),
+    licenseType: textOrNull(r.licenseType),
+    licenseCountry: textOrNull(r.licenseCountry),
+    notRegulatedJustification: textOrNull(r.notRegulatedJustification),
+    mainClientCountries: list(r.mainClientCountries).map(text),
+    issuedToken: flagOrNull(r.issuedToken),
+    tokenSaleInfo: orNull(r.tokenSaleInfo, record),
+    accountUseDescription: textOrNull(r.accountUseDescription),
+  };
+}
+
+export function parseDossier(raw: unknown): Dossier | null {
+  return attempt(() => {
+    const r = record(raw);
+    return {
+      empresa: readCompany(r.empresa),
+      declaracoes: readDeclarations(r.declaracoes),
+      pessoas: list(r.pessoas).map((item) => ({ id: filledText(record(item).id) })),
+      documentosEmpresa: list(r.documentosEmpresa).map((item) => {
+        const doc = record(item);
+        return { id: filledText(doc.id), type: filledText(doc.type) };
+      }),
+    };
+  });
+}
+
+function readRail(raw: unknown): RailCompleteness {
+  const r = record(raw);
+  const completo = flag(r.completo);
+  const faltando = list(r.faltando).map((item): MissingItem => {
+    const missing = record(item);
+    const etapa = API_STEPS.find((step) => step === missing.etapa);
+    if (!etapa) throw new Mismatch();
+    return { chave: filledText(missing.chave), rotulo: filledText(missing.rotulo), etapa };
+  });
+  // Contradictory rails could mark an unfinished step as done.
+  if (completo !== (faltando.length === 0)) throw new Mismatch();
+  return r.vencendoEmDias == null
+    ? { completo, faltando }
+    : { completo, faltando, vencendoEmDias: count(r.vencendoEmDias) };
+}
+
+export function parseCompleteness(raw: unknown): Completeness | null {
+  return attempt(() => {
+    const r = record(raw);
+    const rails = record(r.rails);
+    return {
+      rails: {
+        brl: readRail(rails.brl),
+        usd: readRail(rails.usd),
+        eur: readRail(rails.eur),
+        intl: readRail(rails.intl),
+      },
+      avisos: list(r.avisos).map((item) => {
+        const notice = record(item);
+        return { chave: filledText(notice.chave), mensagem: filledText(notice.mensagem) };
+      }),
+    };
+  });
+}
+
+function orMalformed<T>(parsed: T | null): T {
+  if (parsed === null) throw new DossierResponseError("malformed");
+  return parsed;
+}
+
+// --- Requests ---------------------------------------------------------------
+
+export async function getDossier(): Promise<Dossier> {
+  return orMalformed(parseDossier(await apiFetch<unknown>(endpoints.onboarding.dossier)));
+}
+
+export async function getDossierCompleteness(): Promise<Completeness> {
+  return orMalformed(
+    parseCompleteness(await apiFetch<unknown>(endpoints.onboarding.dossierCompleteness)),
+  );
+}
+
+/** Blank text clears the field: the API refuses "" for e-mail, codes and dates. */
+function blankToNull(changes: object): Raw {
+  return Object.fromEntries(
+    Object.entries(changes).map(([key, value]) => [
+      key,
+      typeof value === "string" && !value.trim() ? null : value,
+    ]),
+  );
+}
+
+function put(path: string, body: Raw): Promise<unknown> {
+  return apiFetch<unknown>(path, { method: "PUT", body: JSON.stringify(body) });
+}
+
+/** Partial: only the given keys change, and `null` clears. */
+export async function saveCompany(changes: Partial<CompanyFields>): Promise<CompanyFields> {
+  const raw = await put(endpoints.onboarding.dossierCompany, blankToNull(changes));
+  const saved = orMalformed(parseDossier(raw));
+  const locked = orMalformed(attempt(() => list(record(raw).lockedFields).map(text)));
+  // The API ignored these, so telling the person they were saved would be false.
+  if (locked.some((field) => field in changes)) throw new DossierResponseError("locked");
+  return saved.empresa;
+}
+
+const AMOUNTS = ["annualRevenueUsd", "estimatedMonthlyVolumeUsd"] as const;
+
+/** Partial: only the given keys change, and `null` clears. */
+export async function saveDeclarations(
+  changes: Partial<DeclarationFields>,
+): Promise<DeclarationFields> {
+  const body = blankToNull(changes);
+  for (const key of AMOUNTS) {
+    if (typeof body[key] !== "string") continue;
+    const amount = Number(body[key]);
+    // NaN would go out as null in JSON and erase the stored amount.
+    if (!Number.isFinite(amount)) throw new DossierResponseError("amount");
+    body[key] = amount;
+  }
+  return orMalformed(parseDossier(await put(endpoints.onboarding.dossierDeclarations, body)))
+    .declaracoes;
+}
