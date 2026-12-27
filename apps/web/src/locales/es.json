@@ -111,7 +111,11 @@
     "save": {
       "saving": "Guardando…",
       "saved": "Guardado automáticamente",
-      "error": "No se pudo guardar."
+      "invalid": "Corrige el campo marcado para guardar todo",
+      "error": "No se pudo guardar.",
+      "expired": "Tu sesión terminó. Entra de nuevo para guardar.",
+      "signIn": "Entrar en otra pestaña",
+      "goToField": "Ir al campo"
     },
     "steps": {
       "label": "Etapas del registro",
@@ -128,7 +132,196 @@
     "actions": {
       "start": "Comenzar",
       "back": "Volver",
-      "saveForLater": "Guardar y continuar después"
+      "saveForLater": "Guardar y continuar después",
+      "continue": "Continuar"
+    },
+    "leave": {
+      "incomplete": "{count, plural, one {Un campo no se guardó porque está incompleto} other {# campos no se guardaron porque están incompletos}}",
+      "notSaved": "{count, plural, one {Un campo no se guardó} other {# campos no se guardaron}}",
+      "fix": "Corregir",
+      "anyway": "Salir de todos modos"
+    },
+    "missing": "Falta en {step}:",
+    "fields": {
+      "required": "Obligatorio",
+      "choose": "Elige una opción",
+      "yes": "Sí",
+      "no": "No",
+      "count": "{count} / mínimo {min}",
+      "searchCountry": "Busca un país",
+      "noResults": "Sin resultados",
+      "results": "{count, plural, one {# resultado} other {# resultados}}",
+      "remove": "Quitar {name}"
+    },
+    "errors": {
+      "cnpj": "Revisa el CNPJ: está incompleto o tiene un carácter equivocado.",
+      "date": "Ingresa una fecha que exista, en el formato dd/mm/aaaa.",
+      "futureDate": "La fecha no puede ser futura.",
+      "postalCode": "Ingresa el CEP con 8 números.",
+      "email": "Revisa el correo. Ejemplo: contacto@empresa.com",
+      "integer": "Usa solo números enteros.",
+      "tooMany": "Revisa el número: está por encima del límite.",
+      "naics": "El código tiene 6 números.",
+      "cents": "Ingresa solo dólares enteros, sin centavos.",
+      "zero": "Ingresa un valor mayor que cero.",
+      "amountMax": "El valor máximo es US$ {max}.",
+      "tooLong": "Usa hasta {max} caracteres.",
+      "refused": "Este campo no fue aceptado. Revisa lo que ingresaste.",
+      "conflict": "Este CNPJ ya está registrado en otra cuenta."
+    },
+    "company": {
+      "subtitle": "Datos de la empresa y actividad principal.",
+      "data": "Datos de la empresa",
+      "cnpj": "CNPJ",
+      "openingDate": "Fecha de constitución",
+      "datePlaceholder": "dd/mm/aaaa",
+      "legalName": "Razón social",
+      "address": "Dirección de la empresa",
+      "street": "Calle, número y complemento",
+      "city": "Ciudad",
+      "state": "Estado",
+      "cep": "CEP",
+      "postalCode": "Código postal",
+      "country": "País",
+      "virtual": "¿Esta dirección es virtual (oficina virtual o coworking)?",
+      "legalNature": "Naturaleza jurídica",
+      "natures": {
+        "ltda": "Sociedad Limitada (Ltda.)",
+        "sa": "Sociedad Anónima",
+        "slu": "Sociedad Limitada Unipersonal",
+        "eireli": "Eireli",
+        "ei": "Empresario Individual"
+      },
+      "employees": "Nº de empleados",
+      "website": "Sitio web",
+      "email": "Correo de la empresa",
+      "activity": "Actividad principal",
+      "activityPlaceholder": "Busca en portugués lo que hace la empresa",
+      "activityNotFound": "Nada encontrado. Prueba otra palabra en portugués o ingresa el código.",
+      "activityHint": "Devuelve el código de actividad internacional (NAICS). La elección es tuya.",
+      "activityCode": "Código de la actividad",
+      "knowsCode": "Ya sé el código",
+      "searchByName": "Buscar por nombre",
+      "description": "¿Qué hace la empresa?",
+      "descriptionHint": "Cuenta qué vende o presta la empresa, a quién y dónde.",
+      "blocked": {
+        "cnpj": "Ingresa el CNPJ para continuar",
+        "dataConstituicao": "Ingresa la fecha de constitución para continuar",
+        "razaoSocial": "Ingresa la razón social para continuar",
+        "addressStreet": "Ingresa la calle y el número para continuar",
+        "addressCity": "Ingresa la ciudad para continuar",
+        "addressState": "Ingresa el estado para continuar",
+        "addressPostalCode": "Ingresa el CEP o código postal para continuar",
+        "addressCountry": "Ingresa el país para continuar",
+        "addressIsVirtual": "Responde si la dirección es virtual para continuar",
+        "naturezaJuridica": "Elige la naturaleza jurídica para continuar",
+        "employeeCount": "Ingresa el número de empleados para continuar",
+        "naicsCode": "Elige la actividad principal para continuar",
+        "businessDescription": "Cuenta qué hace la empresa, en al menos 200 caracteres, para continuar"
+      }
+    },
+    "activity": {
+      "title": "Actividad y declaraciones",
+      "subtitle": "Cómo la empresa va a usar la cuenta. Son declaraciones tuyas.",
+      "use": "Uso de la cuenta",
+      "reason": "¿Por qué la empresa quiere abrir la cuenta?",
+      "rankedNote": "elige una o más; la primera es la principal",
+      "principal": "Principal",
+      "accountPurposes": {
+        "label": "Para qué va a usar la cuenta",
+        "options": {
+          "receive_payments_for_goods_and_services": "Recibir por productos y servicios",
+          "purchase_goods_and_services": "Comprar productos y servicios",
+          "payroll": "Nómina",
+          "ecommerce_retail_payments": "Pagos de e-commerce o minorista",
+          "treasury_management": "Gestión de caja",
+          "investment_purposes": "Inversiones",
+          "third_party_money_transmission": "Mover valores de terceros",
+          "charitable_donations": "Donaciones",
+          "protect_wealth": "Protección de patrimonio",
+          "tax_optimization": "Planificación tributaria",
+          "personal_or_living_expenses": "Gastos personales",
+          "payments_to_friends_or_family_abroad": "Pagos a familiares o amigos en el exterior",
+          "other": "Otro"
+        }
+      },
+      "fundSources": {
+        "label": "De dónde viene el dinero",
+        "options": {
+          "sales_of_goods_and_services": "Venta de productos y servicios",
+          "owners_capital": "Capital de los socios",
+          "business_loans": "Préstamos empresariales",
+          "inter_company_funds": "Empresas del mismo grupo",
+          "investment_proceeds": "Resultado de inversiones",
+          "sale_of_assets": "Venta de bienes",
+          "third_party_funds": "Recursos de terceros",
+          "treasury_reserves": "Reservas de la empresa",
+          "grants": "Subvenciones",
+          "legal_settlement": "Acuerdo judicial",
+          "pension_retirement": "Jubilación"
+        }
+      },
+      "avgMonthlyRevenueBand": {
+        "label": "Facturación media mensual, en dólares (US$)",
+        "options": {
+          "LT_10K": "Hasta US$ 10 mil",
+          "FROM_10K_TO_50K": "De US$ 10 mil a US$ 50 mil",
+          "FROM_50K_TO_250K": "De US$ 50 mil a US$ 250 mil",
+          "FROM_250K_TO_1M": "De US$ 250 mil a US$ 1 millón",
+          "GT_1M": "Más de US$ 1 millón"
+        }
+      },
+      "monthlyTxCountBand": {
+        "label": "Transacciones por mes",
+        "options": {
+          "LT_10": "Hasta 10",
+          "FROM_10_TO_50": "De 10 a 50",
+          "FROM_50_TO_200": "De 50 a 200",
+          "FROM_200_TO_1000": "De 200 a 1.000",
+          "GT_1000": "Más de 1.000"
+        }
+      },
+      "annualRevenue": "Facturación anual estimada, en dólares (US$)",
+      "annualRevenueEmpty": "Ingresa la facturación anual estimada. Si aún no hay, ingresa 0.",
+      "monthlyVolume": "Volumen mensual estimado que la empresa pretende mover, en dólares (US$)",
+      "monthlyVolumeEmpty": "Ingresa el volumen mensual estimado, mayor que cero.",
+      "amountHint": "Valor aproximado, informado por la empresa.",
+      "declarations": "Declaraciones",
+      "declarationsNote": "Responde según la realidad de la empresa.",
+      "questions": {
+        "bearerShares": "¿La empresa tiene acciones al portador?",
+        "actsForThirdParties": "¿Recibe o paga en nombre de otras empresas o personas?",
+        "belongsToFoundation": "¿Pertenece a una fundación?",
+        "isRegulated": "¿Está regulada por alguna autoridad financiera?",
+        "issuedToken": "¿Emitió un token propio?"
+      },
+      "notRegulated": "Por qué la empresa no está regulada",
+      "licenseType": "Tipo de licencia",
+      "licenseCountry": "País de la licencia",
+      "additional": "Información adicional",
+      "accountUse": "Cómo la empresa va a usar la cuenta",
+      "partnersAgreement": "El acuerdo de socios se pedirá en la etapa de documentos.",
+      "clientCountries": "Principales países de los clientes",
+      "clientCountriesNote": "busca y elige uno o más",
+      "blocked": {
+        "openingReason": "Cuenta por qué la empresa quiere abrir la cuenta para continuar",
+        "accountPurposes": "Elige para qué va a usar la cuenta para continuar",
+        "fundSources": "Elige de dónde viene el dinero para continuar",
+        "avgMonthlyRevenueBand": "Elige la facturación media mensual para continuar",
+        "monthlyTxCountBand": "Elige las transacciones por mes para continuar",
+        "annualRevenueUsd": "Ingresa los valores en dólares para continuar",
+        "estimatedMonthlyVolumeUsd": "Ingresa los valores en dólares para continuar",
+        "bearerShares": "Responde si la empresa tiene acciones al portador para continuar",
+        "actsForThirdParties": "Responde si la empresa recibe o paga en nombre de otros para continuar",
+        "belongsToFoundation": "Responde si la empresa pertenece a una fundación para continuar",
+        "isRegulated": "Responde si la empresa está regulada para continuar",
+        "issuedToken": "Responde si la empresa emitió un token propio para continuar",
+        "notRegulatedJustification": "Cuenta por qué la empresa no está regulada, en al menos 200 caracteres, para continuar",
+        "licenseType": "Ingresa el tipo de licencia para continuar",
+        "licenseCountry": "Elige el país de la licencia para continuar",
+        "accountUseDescription": "Cuenta cómo la empresa va a usar la cuenta, en al menos 400 caracteres, para continuar",
+        "mainClientCountries": "Elige los principales países de los clientes para continuar"
+      }
     },
     "resume": {
       "title": "Tienes un registro guardado a medias",

@@ -24,7 +24,8 @@ vi.mock("@/lib/client-api", async (importOriginal) => {
   return { ...actual, apiFetch: (...args: unknown[]) => apiFetchMock(...args) };
 });
 
-// No step has fields yet, so the pending edit is simulated at the hook.
+// The frame alone: the state of the saving is simulated at the hook. The fields
+// and the real saving are in registration-fields.test.tsx.
 const autosave = vi.hoisted(() => ({
   status: null as string | null,
   flush: null as (() => Promise<boolean>) | null,
@@ -249,8 +250,6 @@ describe("frame", () => {
   });
 
   it.each([
-    ["empresa", "Empresa"],
-    ["atividade", "Atividade"],
     ["socios", "Sócios"],
     ["documentos", "Documentos"],
     ["revisao", "Revisão"],
@@ -259,6 +258,17 @@ describe("frame", () => {
     await title(name);
     expect(text()).toContain("Esta etapa ainda não está disponível.");
     expect(document.querySelectorAll("input, select, textarea")).toHaveLength(0);
+    expect(screen.queryByRole("button", { name: "Continuar" })).toBeNull();
+  });
+
+  it.each([
+    ["empresa", "Empresa"],
+    ["atividade", "Atividade e declarações"],
+  ])("shows the fields in %s", async (etapa, name) => {
+    await show(etapa);
+    await title(name);
+    expect(text()).not.toContain("Esta etapa ainda não está disponível.");
+    expect(document.querySelectorAll("input, select, textarea").length).toBeGreaterThan(0);
   });
 });
 

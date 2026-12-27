@@ -1,6 +1,6 @@
 import { useTranslations } from "next-intl";
 import { Check } from "lucide-react";
-import type { AutosaveStatus } from "@/lib/onboarding/autosave";
+import type { AutosaveFailure, AutosaveStatus } from "@/lib/onboarding/autosave";
 import { REGISTRATION_STEPS, type RegistrationStep } from "@/lib/onboarding/registration-steps";
 import { cn } from "@/lib/utils";
 
@@ -16,7 +16,9 @@ export function RegistrationFrame({
   subtitle,
   companyName,
   saveStatus,
+  saveFailure,
   onRetrySave,
+  onGoToField,
   onRetryProgress,
   busy,
   onStep,
@@ -30,7 +32,10 @@ export function RegistrationFrame({
   subtitle?: string;
   companyName: string | null;
   saveStatus: AutosaveStatus;
+  saveFailure: AutosaveFailure | null;
   onRetrySave: () => void;
+  /** Given only when the field to correct is in another step. */
+  onGoToField?: () => void;
   /** Given only when the progress could not be read. */
   onRetryProgress?: () => void;
   busy: boolean;
@@ -38,6 +43,7 @@ export function RegistrationFrame({
   children: React.ReactNode;
 }) {
   const t = useTranslations("companyRegistration");
+  const expired = saveStatus === "error" && saveFailure === "unauthorized";
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-4">
@@ -56,12 +62,33 @@ export function RegistrationFrame({
           {companyName && <p className="break-words">{companyName}</p>}
           <div className="flex flex-wrap items-center gap-x-2 md:justify-end">
             {/* Always there: a live region added together with its text is not read. */}
-            <p aria-live="polite" className={cn(saveStatus === "error" && "text-destructive")}>
-              {saveStatus !== "idle" && <span>{t(`save.${saveStatus}`)}</span>}
+            <p
+              aria-live="polite"
+              className={cn((saveStatus === "error" || saveStatus === "invalid") && "text-destructive")}
+            >
+              {saveStatus !== "idle" && (
+                <span>{t(expired ? "save.expired" : `save.${saveStatus}`)}</span>
+              )}
             </p>
+            {/* In another tab: this one has what was typed. */}
+            {expired && (
+              <a
+                href="/login"
+                target="_blank"
+                rel="noopener"
+                className={cn(linkClass, "inline-flex min-h-[44px] items-center")}
+              >
+                {t("save.signIn")}
+              </a>
+            )}
             {saveStatus === "error" && (
               <button type="button" onClick={onRetrySave} className={cn(linkClass, "min-h-[44px]")}>
                 {t("retry")}
+              </button>
+            )}
+            {saveStatus === "invalid" && onGoToField && (
+              <button type="button" onClick={onGoToField} className={cn(linkClass, "min-h-[44px]")}>
+                {t("save.goToField")}
               </button>
             )}
           </div>
