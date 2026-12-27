@@ -92,6 +92,20 @@ describe.each([
     expect(strings.filter(({ text }) => COMPANY_VERIFICATION_FORBIDDEN.test(text))).toEqual([]);
   });
 
+  it("ties the approval to Pix withdrawals only, never to sending", () => {
+    const { blockedTitle, rule, released, howItWorks, notice } = messages.companyVerification;
+    const texts = [
+      blockedTitle,
+      rule,
+      released.title,
+      released.body,
+      howItWorks.step3,
+      notice.prefix,
+    ];
+    expect(texts.filter((text) => !/\bPix\b/.test(text))).toEqual([]);
+    expect(texts.filter((text) => /envio|envío|\bsend/i.test(text))).toEqual([]);
+  });
+
   it("has no forbidden term in the dashboard identity badge", () => {
     const { identityVerified } = messages.home;
     expect(identityVerified).toBeTruthy();

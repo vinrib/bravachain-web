@@ -90,10 +90,10 @@ const step = async (title: string) => {
   return within(heading.closest("section")!);
 };
 
-const BLOCKED = "Conta ainda não liberada para saque e envio";
-const RELEASED = "Conta liberada para saque e envio";
+const BLOCKED = "Conta ainda não liberada para saque via Pix";
+const RELEASED = "Conta liberada para saque via Pix";
 const RULE =
-  "Saque e envio ficam disponíveis quando a Avenia aprovar as duas etapas: a identidade dos responsáveis e a verificação da empresa.";
+  "Saques via Pix ficam disponíveis quando a Avenia aprovar as duas etapas: a identidade dos responsáveis e a verificação da empresa.";
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -256,7 +256,7 @@ describe("verification page: company, identity approved", () => {
     ).toBeTruthy();
     expect(
       screen.getByText(
-        "A Avenia aprovou as duas etapas. Saque e envio estão disponíveis na sua conta.",
+        "A Avenia aprovou as duas etapas. Saques via Pix estão disponíveis na sua conta.",
       ),
     ).toBeTruthy();
     expect(screen.getAllByText(/^Aprovada em/)).toHaveLength(1);
@@ -281,7 +281,7 @@ describe("verification page: company, identity approved", () => {
     expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual([
       "A Avenia analisa a identidade dos responsáveis.",
       "A Avenia analisa a verificação da empresa.",
-      "Saque e envio ficam disponíveis quando as duas etapas estiverem aprovadas.",
+      "Saques via Pix ficam disponíveis quando as duas etapas estiverem aprovadas.",
     ]);
     expect(screen.getByText(pt.enviar.footer.executedByAvenia)).toBeTruthy();
   });
@@ -445,7 +445,7 @@ describe("individual or unknown account type keeps the current screens", () => {
     show(<DashboardPage />);
 
     expect(await screen.findByText("Verificação pendente")).toBeTruthy();
-    expect(bodyText()).not.toContain("Saque e envio");
+    expect(bodyText()).not.toContain("Saques via Pix");
     expect(calls("/v1/onboarding/status")).toBe(0);
   });
 
@@ -459,7 +459,7 @@ describe("individual or unknown account type keeps the current screens", () => {
     show(<SaquePage />);
     await waitFor(() => expect(calls("/kyc/status")).toBe(2));
     expect(await screen.findByRole("button", { name: "Solicitar saque" })).toBeTruthy();
-    expect(bodyText()).not.toContain("Saque e envio");
+    expect(bodyText()).not.toContain("Saques via Pix");
     expect(calls("/v1/onboarding/status")).toBe(0);
   });
 });
@@ -511,7 +511,7 @@ describe("dashboard badge", () => {
 });
 
 describe("notice", () => {
-  const PREFIX = "Saque e envio ainda não estão liberados.";
+  const PREFIX = "Saques via Pix ainda não estão liberados.";
   const IDENTITY = "Falta a verificação de identidade dos responsáveis.";
   const COMPANY = "Falta a verificação da empresa.";
   const ANALYSIS = "A Avenia está analisando a verificação da empresa.";

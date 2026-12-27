@@ -1,12 +1,12 @@
 {
   "companyVerification": {
-    "blockedTitle": "Cuenta aún no habilitada para retiros y envíos",
-    "rule": "Los retiros y envíos estarán disponibles cuando Avenia apruebe las dos etapas: la identidad de los responsables y la verificación de la empresa.",
+    "blockedTitle": "Cuenta aún no habilitada para retiros vía Pix",
+    "rule": "Los retiros vía Pix estarán disponibles cuando Avenia apruebe las dos etapas: la identidad de los responsables y la verificación de la empresa.",
     "error": "No se pudo cargar el estado de la verificación.",
     "released": {
-      "title": "Cuenta habilitada para retiros y envíos",
+      "title": "Cuenta habilitada para retiros vía Pix",
       "subtitle": "Avenia aprobó la identidad de los responsables y la verificación de la empresa.",
-      "body": "Avenia aprobó las dos etapas. Los retiros y envíos están disponibles en tu cuenta.",
+      "body": "Avenia aprobó las dos etapas. Los retiros vía Pix están disponibles en tu cuenta.",
       "action": "Ir al inicio"
     },
     "approved": {
@@ -88,10 +88,10 @@
       "title": "Cómo funciona",
       "step1": "Avenia analiza la identidad de los responsables.",
       "step2": "Avenia analiza la verificación de la empresa.",
-      "step3": "Los retiros y envíos estarán disponibles cuando las dos etapas estén aprobadas."
+      "step3": "Los retiros vía Pix estarán disponibles cuando las dos etapas estén aprobadas."
     },
     "notice": {
-      "prefix": "Los retiros y envíos aún no están habilitados.",
+      "prefix": "Los retiros vía Pix aún no están habilitados.",
       "identity": "Falta la verificación de identidad de los responsables.",
       "company": "Falta la verificación de la empresa.",
       "companyInAnalysis": "Avenia está analizando la verificación de la empresa.",
