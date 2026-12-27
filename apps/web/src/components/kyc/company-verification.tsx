@@ -247,21 +247,17 @@ function CompanyVerificationContent({
           </div>
         )}
 
-        {canRegister && (
+        {canRegister ? (
           <Button asChild size="lg" className="w-full">
             <Link href={`${VERIFICATION_PATH}/empresa`}>{tRegistration("entry")}</Link>
           </Button>
-        )}
-
-        {identityApproved && (step === "notStarted" || step === "documentsPending") && (
-          <Button
-            asChild
-            size="lg"
-            variant={canRegister ? "secondary" : "primary"}
-            className="w-full"
-          >
-            <Link href="/empresa">{t(`company.${step}.action`)}</Link>
-          </Button>
+        ) : (
+          identityApproved &&
+          (step === "notStarted" || step === "documentsPending") && (
+            <Button asChild size="lg" className="w-full">
+              <Link href="/empresa">{t(`company.${step}.action`)}</Link>
+            </Button>
+          )
         )}
 
         {identityApproved && step === "inAnalysis" && (

@@ -245,7 +245,7 @@ describe("frame", () => {
     expect(text()).toContain("Não foi possível carregar o andamento das etapas.");
     bodies[COMPLETENESS] = completenessBody();
     fireEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
-    await screen.findByText("4 de 5 etapas preenchidas");
+    await screen.findByText("4 de 4 etapas preenchidas");
   });
 
   it.each([
@@ -340,9 +340,25 @@ describe("start step", () => {
   });
 
   it("offers no resume when nothing was saved", async () => {
+    bodies[DOSSIER] = dossierBody();
     await show();
     await title("Antes de começar");
     expect(screen.queryByText("Continuar de onde parei")).toBeNull();
+  });
+
+  it("offers the resume with only the company name saved", async () => {
+    await show();
+    await screen.findByText("3 de 4 etapas preenchidas");
+    fireEvent.click(screen.getByRole("button", { name: "Continuar de onde parei" }));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith(`${URL}?etapa=empresa`));
+  });
+
+  it("resumes at the review when the four steps are filled in", async () => {
+    bodies[COMPLETENESS] = completenessBody();
+    await show();
+    await screen.findByText("4 de 4 etapas preenchidas");
+    fireEvent.click(screen.getByRole("button", { name: "Continuar de onde parei" }));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith(`${URL}?etapa=revisao`));
   });
 
   it("resumes at the first incomplete step", async () => {
@@ -353,7 +369,7 @@ describe("start step", () => {
       intl: [missing("documentos")],
     });
     await show();
-    await screen.findByText("2 de 5 etapas preenchidas");
+    await screen.findByText("2 de 4 etapas preenchidas");
     expect(text()).not.toMatch(/Começar do zero|\d{2}\/\d{2}\/\d{4}/);
     fireEvent.click(screen.getByRole("button", { name: "Continuar de onde parei" }));
     await waitFor(() => expect(router.push).toHaveBeenCalledWith(`${URL}?etapa=socios`));
@@ -379,6 +395,30 @@ describe("entry in the verification page", () => {
     bodies["/v1/onboarding/status"] = status(kybStatus);
     await showVerification();
     expect(entry()?.getAttribute("href") ?? null).toBe(visible ? URL : null);
+  });
+
+  const DOC = { id: "d1", type: "X", fileName: "x.pdf", fileSizeKb: 1, uploadedAt: "2026-12-01" };
+  const REGISTERING: Array<[string, Record<string, unknown>]> = [
+    ["PENDING without documents", status("PENDING")],
+    ["PENDING with documents missing", { ...status("PENDING"), documents: [DOC] }],
+    ["RESUBMIT", status("RESUBMIT")],
+  ];
+  const oldLinks = () => document.querySelectorAll('a[href="/empresa"]').length;
+
+  it.each(REGISTERING)("is the only button of the company step in %s", async (_name, body) => {
+    bodies["/v1/onboarding/status"] = body;
+    await showVerification();
+    const section = entry()!.closest("section")!;
+    expect(section.querySelectorAll("a, button")).toHaveLength(1);
+    expect(oldLinks()).toBe(0);
+  });
+
+  it.each(REGISTERING)("leaves the old button in %s with the flag off", async (_name, body) => {
+    flags.cadastroEmpresa = false;
+    bodies["/v1/onboarding/status"] = body;
+    await showVerification();
+    expect(entry()).toBeNull();
+    expect(oldLinks()).toBe(1);
   });
 
   it("is there before the identity is approved too", async () => {

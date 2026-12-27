@@ -12,9 +12,6 @@ export const REGISTRATION_STEPS = [
 ] as const;
 export type RegistrationStep = (typeof REGISTRATION_STEPS)[number];
 
-/** Steps the person fills in: all but the start. */
-export const FILLED_STEPS_TOTAL = REGISTRATION_STEPS.length - 1;
-
 /** The steps the API reports on, in screen order. It says nothing of the review. */
 const API_STEP: ReadonlyArray<[RegistrationStep, DossierApiStep]> = [
   ["empresa", "empresa"],
@@ -22,6 +19,9 @@ const API_STEP: ReadonlyArray<[RegistrationStep, DossierApiStep]> = [
   ["socios", "pessoas"],
   ["documentos", "documentos"],
 ];
+
+/** Steps the person fills in. The start and the review ask for nothing. */
+export const FILLED_STEPS_TOTAL = API_STEP.length;
 
 /** Reads `?etapa=`; anything unknown is the start. */
 export function parseStep(value: unknown): RegistrationStep {
@@ -56,16 +56,18 @@ export function firstIncompleteStep(completeness: Completeness): RegistrationSte
   return API_STEP.find(([step]) => !done.has(step))?.[0] ?? "revisao";
 }
 
-/** These come from the signup, so they do not show that this was started. */
-const SIGNUP_FIELDS = new Set(["razaoSocial", "cnpj", "cnae", "dataConstituicao"]);
+/** `false` and 0 are answers; blank text, empty lists and `null` are not. */
+function isFilled(value: unknown): boolean {
+  if (typeof value === "string") return value.trim() !== "";
+  if (typeof value === "object" && value !== null) return Object.keys(value).length > 0;
+  return value !== null;
+}
 
+/** Any filled field counts: creating the account fills in none of them. */
 export function hasSavedData(dossier: Dossier): boolean {
-  const filled = (value: unknown) =>
-    Array.isArray(value) ? value.length > 0 : value !== null && value !== "";
   return (
     dossier.pessoas.length > 0 ||
     dossier.documentosEmpresa.length > 0 ||
-    Object.values(dossier.declaracoes).some(filled) ||
-    Object.entries(dossier.empresa).some(([key, value]) => !SIGNUP_FIELDS.has(key) && filled(value))
+    [...Object.values(dossier.empresa), ...Object.values(dossier.declaracoes)].some(isFilled)
   );
 }

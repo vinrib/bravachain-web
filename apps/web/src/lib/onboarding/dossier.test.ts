@@ -18,6 +18,7 @@ import {
 } from "./dossier";
 import {
   completedSteps,
+  FILLED_STEPS_TOTAL,
   firstIncompleteStep,
   hasSavedData,
   parseStep,
@@ -197,10 +198,27 @@ describe("steps", () => {
     expect(firstIncompleteStep(body)).toBe("revisao");
   });
 
-  it("sees saved data in what this registration collects, not in the signup data", () => {
-    const signup = { razaoSocial: "Nova", cnpj: "1", cnae: "2", dataConstituicao: "2019-03-08" };
-    expect(hasSavedData(parseDossier(dossierBody({ empresa: signup }))!)).toBe(false);
+  it("counts the four steps the API reports on, without the review", () => {
+    expect(FILLED_STEPS_TOTAL).toBe(4);
+  });
+
+  it("sees no saved data in empty values", () => {
     for (const body of [
+      dossierBody(),
+      dossierBody({ empresa: { razaoSocial: "", website: "  ", endereco: { city: "" } } }),
+      dossierBody({ declaracoes: { fundSources: [], openingReason: "", tokenSaleInfo: {} } }),
+    ]) {
+      expect(hasSavedData(parseDossier(body)!)).toBe(false);
+    }
+  });
+
+  it("sees saved data in any filled field, person or document", () => {
+    for (const body of [
+      dossierBody({ empresa: { razaoSocial: "Nova" } }),
+      dossierBody({ empresa: { cnpj: "12345678000190" } }),
+      dossierBody({ empresa: { cnae: "4669999" } }),
+      dossierBody({ empresa: { dataConstituicao: "2019-03-08" } }),
+      dossierBody({ empresa: { employeeCount: 0 } }),
       dossierBody({ empresa: { addressIsVirtual: false } }),
       dossierBody({ empresa: { endereco: { city: "Rio Branco" } } }),
       dossierBody({ declaracoes: { fundSources: ["X"] } }),
