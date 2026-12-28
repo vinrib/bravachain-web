@@ -84,6 +84,18 @@
         "subtitle": "A Avenia aprovou a identidade dos responsáveis e a verificação da empresa."
       }
     },
+    "situation": {
+      "badge": {
+        "enviando": "Envio em andamento",
+        "em_analise": "Em análise pela Avenia",
+        "precisa_suporte": "Precisa de atendimento",
+        "precisa_corrigir": "Correção pedida",
+        "recusado": "Recusada",
+        "expirado": "Expirada"
+      },
+      "view": "Ver situação",
+      "open": "Abrir cadastro da empresa"
+    },
     "howItWorks": {
       "title": "Como funciona",
       "step1": "A Avenia analisa a identidade dos responsáveis.",

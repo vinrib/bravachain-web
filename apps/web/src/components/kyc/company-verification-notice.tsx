@@ -5,6 +5,11 @@ import { useTranslations } from "next-intl";
 import { AlertCircle, ArrowRight, Clock, XCircle } from "lucide-react";
 import type { KycStatus } from "@bravachain/shared";
 import {
+  sentSubmission,
+  SITUATION_TONE,
+  useCompanySituation,
+} from "@/lib/onboarding/company-situation";
+import {
   verificationNotice,
   type CompanyVerificationState,
 } from "@/lib/onboarding/company-verification";
@@ -35,7 +40,8 @@ const TONES = {
 /**
  * "Withdraw and send are not available yet" notice for COMPANY accounts, shared
  * by the dashboard and the withdrawal page. Only mirrors the two signals the
- * API returns; renders nothing once Avenia approved both.
+ * API returns, and what it says of a registration already sent; renders nothing
+ * once Avenia approved both.
  */
 export function CompanyVerificationNotice({
   identity,
@@ -45,12 +51,17 @@ export function CompanyVerificationNotice({
   company: CompanyVerificationState;
 }) {
   const t = useTranslations("companyVerification");
+  const tSituation = useTranslations("companyRegistration.situation.title");
+  const situation = useCompanySituation();
 
   if (!company.error && !company.data) return null;
   const notice = company.data ? verificationNotice(identity, company.data.step) : null;
   if (company.data && !notice) return null;
+  if (notice && situation.loading) return null;
 
-  const tone = notice && notice.tone !== "approved" ? notice.tone : "unavailable";
+  const sent = company.data && sentSubmission(situation.submission, company.data.step);
+  const noticeTone = sent ? SITUATION_TONE[sent.situacao] : notice?.tone;
+  const tone = noticeTone && noticeTone !== "approved" ? noticeTone : "unavailable";
   const { Icon, className } = TONES[tone];
 
   return (
@@ -68,7 +79,9 @@ export function CompanyVerificationNotice({
           {notice ? (
             <>
               <strong className="font-semibold">{t("notice.prefix")}</strong>{" "}
-              {t(`notice.${notice.variant}`)}
+              {sent
+                ? (sent.mensagem ?? tSituation(sent.situacao))
+                : t(`notice.${notice.variant}`)}
             </>
           ) : (
             t("error")

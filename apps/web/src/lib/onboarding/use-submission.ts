@@ -19,8 +19,11 @@ export interface SubmissionState {
   fail: (failure: unknown) => void;
 }
 
-/** Where the submission stands. Read on mount, and again while it is being sent. */
-export function useSubmission(): SubmissionState {
+/**
+ * Where the submission stands. Read on mount, and again while it is being sent.
+ * While `enabled` is false nothing is requested.
+ */
+export function useSubmission(enabled = true): SubmissionState {
   const [state, setState] = useState<{ data: Submission | null; failure: unknown }>({
     data: null,
     failure: null,
@@ -50,7 +53,9 @@ export function useSubmission(): SubmissionState {
     }
   }, []);
 
-  useEffect(() => void read(), [read]);
+  useEffect(() => {
+    if (enabled) void read();
+  }, [enabled, read]);
 
   const sending = state.data?.situacao === "enviando";
   useEffect(() => {

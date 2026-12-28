@@ -16,6 +16,13 @@ import { featureFlags } from "@/lib/feature-flags";
 import type { AsyncState } from "@/lib/hooks";
 import type { KycState } from "@/lib/models";
 import {
+  sentSubmission,
+  SITUATION_TONE,
+  useCompanySituation,
+  type CompanySituation,
+  type SentSituation,
+} from "@/lib/onboarding/company-situation";
+import {
   companyTone,
   identityTone,
   verificationNotice,
@@ -25,6 +32,8 @@ import {
 } from "@/lib/onboarding/company-verification";
 import { formatDate } from "@/lib/onboarding/format-date";
 import { VERIFICATION_PATH } from "@/lib/onboarding/registration-steps";
+import { isLocked } from "@/lib/onboarding/submission";
+import { HelpCenter } from "@/components/kyc/company-registration/situation";
 import { kycStatusMeta } from "@/components/kyc/status-meta";
 import {
   IdentityActions,
@@ -56,6 +65,15 @@ const COMPANY_ICON: Record<CompanyStep, IconType> = {
   inAnalysis: Clock,
   rejected: XCircle,
   approved: ShieldCheck,
+};
+
+const SITUATION_ICON: Record<SentSituation, IconType> = {
+  enviando: Clock,
+  em_analise: Clock,
+  precisa_suporte: AlertCircle,
+  precisa_corrigir: AlertCircle,
+  recusado: XCircle,
+  expirado: AlertCircle,
 };
 
 function StepCard({
@@ -97,7 +115,8 @@ function StepCard({
 /**
  * /configuracoes/verificacao for COMPANY accounts: mirrors the two signals
  * Avenia decides (identity of the people responsible, and the company). The
- * account reads as released only when the API returned both as approved.
+ * account reads as released only when the API returned both as approved. With
+ * the registration on, the company card follows what was sent from there.
  */
 export function CompanyVerification({
   kyc,
@@ -108,6 +127,7 @@ export function CompanyVerification({
 }) {
   const t = useTranslations("companyVerification");
   const identity = useIdentityVerification(kyc);
+  const situation = useCompanySituation();
   const [requested, setRequested] = useState(false);
   const refreshing = kyc.loading || company.loading;
   const failed = Boolean(kyc.error) || company.error;
@@ -116,6 +136,7 @@ export function CompanyVerification({
     setRequested(true);
     identity.reload();
     company.reload();
+    situation.reload();
   }
 
   return (
@@ -123,6 +144,7 @@ export function CompanyVerification({
       <CompanyVerificationContent
         identity={identity}
         company={company}
+        situation={situation}
         failed={failed}
         refreshing={refreshing}
         onRefresh={refresh}
@@ -139,12 +161,14 @@ export function CompanyVerification({
 function CompanyVerificationContent({
   identity,
   company,
+  situation,
   failed,
   refreshing,
   onRefresh,
 }: {
   identity: IdentityVerification;
   company: CompanyVerificationState;
+  situation: CompanySituation;
   failed: boolean;
   refreshing: boolean;
   onRefresh: () => void;
@@ -161,7 +185,7 @@ function CompanyVerificationContent({
       </VerificationPageShell>
     );
   }
-  if (!company.data) return <VerificationLoading />;
+  if (!company.data || situation.loading) return <VerificationLoading />;
 
   const { step, approvedAt, rejectedReason } = company.data;
   const identityStatus = identity.state?.status ?? "not_started";
@@ -169,16 +193,20 @@ function CompanyVerificationContent({
   const identityMeta = kycStatusMeta[identityStatus];
   const notice = verificationNotice(identityStatus, step);
   const approvedOn = step === "approved" ? formatDate(approvedAt, locale) : null;
+  const sent = sentSubmission(situation.submission, step);
+  // Nothing of it can be filled in now: the registration only shows where it stands.
+  const locked =
+    step !== "approved" && situation.submission !== null && isLocked(situation.submission);
   // These three steps are how PENDING and RESUBMIT read here.
   const canRegister =
     featureFlags.cadastroEmpresa &&
     (step === "notStarted" || step === "documentsPending" || step === "awaitingSubmission");
+  const sentTitle = sent && tRegistration(`situation.title.${sent.situacao}`);
 
   const subtitle = !notice
     ? t("released.subtitle")
-    : identityApproved
-      ? t(`company.${step}.subtitle`)
-      : t(`notice.${notice.variant}`);
+    : (sentTitle ??
+      (identityApproved ? t(`company.${step}.subtitle`) : t(`notice.${notice.variant}`)));
 
   return (
     <VerificationPageShell
@@ -209,18 +237,22 @@ function CompanyVerificationContent({
         <p className="text-sm text-muted-foreground">{t(`identity.${identityStatus}`)}</p>
         {/* The link card's audience chip is 11px; this screen's minimum is 12px. */}
         <div className="space-y-4 empty:hidden [&_span.rounded-full]:text-xs">
-          <IdentityActions identity={identity} />
+          {/* Another attempt at Avenia could take the place of the registration. */}
+          <IdentityActions identity={identity} canStart={!featureFlags.cadastroEmpresa} />
         </div>
       </StepCard>
 
       <StepCard
         title={t("company.title")}
         subtitle={t("company.subtitle")}
-        badge={t(`company.${step}.badge`)}
-        tone={companyTone(step)}
-        Icon={COMPANY_ICON[step]}
+        badge={sent ? t(`situation.badge.${sent.situacao}`) : t(`company.${step}.badge`)}
+        tone={sent ? SITUATION_TONE[sent.situacao] : companyTone(step)}
+        Icon={sent ? SITUATION_ICON[sent.situacao] : COMPANY_ICON[step]}
       >
-        <p className="text-sm text-muted-foreground">{t(`company.${step}.body`)}</p>
+        <p className="text-sm text-muted-foreground">
+          {sent ? (sent.mensagem ?? sentTitle) : t(`company.${step}.body`)}
+        </p>
+        {sent?.situacao === "precisa_suporte" && <HelpCenter />}
 
         {approvedOn && (
           <p className="text-sm text-muted-foreground">
@@ -228,14 +260,25 @@ function CompanyVerificationContent({
           </p>
         )}
 
-        {step === "rejected" && rejectedReason && (
+        {step === "rejected" && (!sent || sent.situacao === "recusado") && rejectedReason && (
           <div className="rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-900 dark:border-red-800 dark:bg-red-950 dark:text-red-100">
             <p className="font-semibold">{t("company.reasonTitle")}</p>
             <p className="mt-1 break-words">{rejectedReason}</p>
           </div>
         )}
 
-        {canRegister ? (
+        {locked || sent ? (
+          <Button
+            asChild
+            variant={locked ? "secondary" : undefined}
+            size="lg"
+            className="w-full"
+          >
+            <Link href={`${VERIFICATION_PATH}/empresa`}>
+              {t(locked ? "situation.view" : "situation.open")}
+            </Link>
+          </Button>
+        ) : canRegister ? (
           <Button asChild size="lg" className="w-full">
             <Link href={`${VERIFICATION_PATH}/empresa`}>{tRegistration("entry")}</Link>
           </Button>
@@ -248,7 +291,7 @@ function CompanyVerificationContent({
           )
         )}
 
-        {identityApproved && step === "inAnalysis" && (
+        {!sent && identityApproved && step === "inAnalysis" && (
           <Button
             variant="secondary"
             size="lg"
