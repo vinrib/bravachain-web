@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { getDossier, getDossierCompleteness } from "./dossier";
+import { getAveniaTerms } from "./submission";
 
 export interface ReadState<T> {
   /** Last body read, kept while re-reading; `null` when the last read failed. */
@@ -14,14 +15,18 @@ export interface ReadState<T> {
   reload: () => void;
 }
 
-/** Reads on mount and on `reload`. `read` must be a stable function. */
-function useRead<T>(read: () => Promise<T>): ReadState<T> {
+/**
+ * Reads on mount and on `reload`. `read` must be a stable function. While
+ * `enabled` is false nothing is requested.
+ */
+function useRead<T>(read: () => Promise<T>, enabled = true): ReadState<T> {
   const [nonce, setNonce] = useState(0);
   const [last, setLast] = useState<{ nonce: number; data: T | null; failure: unknown } | null>(
     null,
   );
 
   useEffect(() => {
+    if (!enabled) return;
     let active = true;
     read().then(
       (data) => {
@@ -34,17 +39,18 @@ function useRead<T>(read: () => Promise<T>): ReadState<T> {
     return () => {
       active = false;
     };
-  }, [read, nonce]);
+  }, [read, nonce, enabled]);
 
   const reload = useCallback(() => setNonce((n) => n + 1), []);
   return {
     data: last?.data ?? null,
     failure: last?.failure ?? null,
     started: last !== null,
-    loading: last?.nonce !== nonce,
+    loading: enabled && last?.nonce !== nonce,
     reload,
   };
 }
 
 export const useDossier = () => useRead(getDossier);
 export const useDossierCompleteness = () => useRead(getDossierCompleteness);
+export const useAveniaTerms = (enabled: boolean) => useRead(getAveniaTerms, enabled);

@@ -9,18 +9,22 @@ vi.mock("@/lib/client-api", async (importOriginal) => {
 
 import {
   createPerson,
+  deletePerson,
   getDossier,
   getDossierCompleteness,
   isDossierDisabled,
+  onDossierLocked,
   parseCompleteness,
   parseDossier,
   saveCompany,
   saveDeclarations,
+  setTermsPerson,
   updatePerson,
   uploadCompanyDocument,
   uploadPersonDocument,
+  writesSettled,
 } from "./dossier";
-import { missingLabels, missingOfPerson } from "./requirements";
+import { missingLabels, missingOfPerson, missingToSend } from "./requirements";
 import {
   completedSteps,
   FILLED_STEPS_TOTAL,
@@ -317,6 +321,76 @@ describe("people", () => {
     expect(missingLabels(body, "socios")).toEqual(["Item"]);
     expect(missingLabels(body, "documentos")).toEqual([]);
   });
+});
+
+describe("dossier_locked", () => {
+  const LOCKED = new ApiError(409, "x", "dossier_locked");
+  const file = new File(["x"], "a.pdf");
+  it.each<[string, () => Promise<unknown>]>([
+    ["the company", () => saveCompany({ razaoSocial: "Nova" })],
+    ["the declarations", () => saveDeclarations({ openingReason: "x" })],
+    ["a new person", () => createPerson({ fullName: "Ana" })],
+    ["a person", () => updatePerson("p1", { fullName: "Ana" })],
+    ["who accepts the terms", () => setTermsPerson("p1")],
+    ["a removal", () => deletePerson("p1")],
+    ["a file of the company", () => uploadCompanyDocument("CARTAO_CNPJ", file, {})],
+    ["a file of a person", () => uploadPersonDocument("CNH_FRENTE", "p1", file, null)],
+  ])("is told when saving %s, and is still an error", async (_name, save) => {
+    const told = vi.fn();
+    const stop = onDossierLocked(told);
+    apiFetchMock.mockRejectedValue(LOCKED);
+    await expect(save()).rejects.toBe(LOCKED);
+    expect(told).toHaveBeenCalledTimes(1);
+    apiFetchMock.mockRejectedValue(new ApiError(409, "x", "outro"));
+    await expect(save()).rejects.toThrow();
+    expect(told).toHaveBeenCalledTimes(1);
+    stop();
+    apiFetchMock.mockRejectedValue(LOCKED);
+    await expect(save()).rejects.toBe(LOCKED);
+    expect(told).toHaveBeenCalledTimes(1);
+  });
+
+  it("waits for every write on its way", async () => {
+    const finish: Array<() => void> = [];
+    apiFetchMock.mockImplementation(
+      () => new Promise<void>((_resolve, reject) => finish.push(() => reject(LOCKED))),
+    );
+    const settled = vi.fn();
+    void deletePerson("p1").catch(() => {});
+    void setTermsPerson("p2").catch(() => {});
+    void writesSettled().then(settled);
+    finish[0]!();
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(settled).not.toHaveBeenCalled();
+    finish[1]!();
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(settled).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("what is missing to send", () => {
+  const read = (over: Parameters<typeof completenessBody>[0]) =>
+    missingToSend(parseCompleteness(completenessBody(over))!);
+
+  it("tells each item once, with its step and the currencies that need it", () => {
+    const doc = missing("documentos", "doc_receita");
+    expect(
+      read({ usd: [doc, missing("pessoas", "cpf", "p1")], eur: [doc], intl: [missing("pessoas", "cpf", "p2")] }),
+    ).toEqual([
+      { ...doc, step: "documentos", rails: ["usd", "eur"] },
+      { ...missing("pessoas", "cpf", "p1"), step: "socios", rails: ["usd"] },
+      { ...missing("pessoas", "cpf", "p2"), step: "socios", rails: ["intl"] },
+    ]);
+  });
+
+  it("counts what reais miss for the currencies that depend on them", () => {
+    const first = missing("empresa", "pre_requisito_nivel1");
+    expect(read({ brl: [missing("empresa", "cnpj")], usd: [first], intl: [first] })).toEqual([
+      { ...missing("empresa", "cnpj"), step: "empresa", rails: ["brl", "usd", "intl"] },
+    ]);
+  });
+
+  it("is nothing with everything complete", () => expect(read({})).toEqual([]));
 });
 
 describe("steps", () => {

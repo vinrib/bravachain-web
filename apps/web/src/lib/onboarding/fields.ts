@@ -134,6 +134,12 @@ export const cpfRule: FieldRule<string> = rule(
   },
 );
 
+/** Enough to recognize the CPF, not to copy it. One that is not whole is not shown. */
+export function hiddenCpf(value: string): string {
+  const cpf = bareCpf(value);
+  return cpf.length === 11 ? `***.${cpf.slice(3, 6)}.${cpf.slice(6, 9)}-**` : "***";
+}
+
 // --- Date -------------------------------------------------------------------
 
 /** Today's civil date, YYYY-MM-DD, wherever the browser is. */

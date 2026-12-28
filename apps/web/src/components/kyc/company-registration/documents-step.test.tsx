@@ -13,6 +13,7 @@ import {
   dossierBody,
   missing,
   personBody,
+  submissionBody,
 } from "@/lib/onboarding/dossier.fixtures";
 
 const router = { push: vi.fn(), replace: vi.fn(), refresh: vi.fn() };
@@ -214,6 +215,7 @@ beforeEach(() => {
         missingDocuments: [],
       };
     }
+    if (url === `${DOSSIER}/submission`) return submissionBody();
     if (url === `${DOSSIER}/completeness`) return structuredClone(await completeness());
     if (init?.method === "POST") {
       const [path = "", query] = url.split("?");

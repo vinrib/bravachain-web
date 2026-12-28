@@ -92,6 +92,28 @@ export const documentBody = (type: string, over: Fields = {}) => ({
   ...over,
 });
 
+/** The body of `/submission`, in any situation. */
+export const submissionBody = (situacao = "nao_enviado", over: Fields = {}) => ({
+  situacao,
+  mensagem: situacao === "nao_enviado" ? null : `Mensagem da API: ${situacao}`,
+  atualizadoEm: situacao === "nao_enviado" ? null : "2026-12-20T01:30:00.000Z",
+  podeReenviar: false,
+  ...over,
+});
+
+/** The body of `/terms`, out of order as the API may send it. */
+export const termsBody = (over: Fields = {}) => ({
+  obrigatorio: true,
+  versao: "v1",
+  aceito: false,
+  aceitoEm: null,
+  documentos: [
+    { ordem: 2, nome: "Privacidade", url: "https://avenia.invalid/privacidade" },
+    { ordem: 1, nome: "Termos de uso", url: "https://avenia.invalid/termos" },
+  ],
+  ...over,
+});
+
 export const missing = (etapa: string, chave = "item", pessoaId?: string) => ({
   chave,
   rotulo: "Item",

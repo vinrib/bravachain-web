@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { ChevronLeft, Info, Save } from "lucide-react";
 import { useKycState } from "@/lib/hooks";
 import { parseOnboardingStatus } from "@/lib/company/validate";
 import {
@@ -20,14 +19,17 @@ import {
 } from "@/lib/onboarding/company-documents";
 import {
   isDossierDisabled,
+  onDossierLocked,
   saveCompany,
   saveDeclarations,
+  writesSettled,
   type Completeness,
   type CompanyFields,
   type DeclarationFields,
   type Dossier,
 } from "@/lib/onboarding/dossier";
 import { todayInSaoPaulo } from "@/lib/onboarding/fields";
+import { COMPANY_FILE_TYPES } from "@/lib/onboarding/files";
 import { fieldToCorrect, isMalformed, usePeople } from "@/lib/onboarding/people";
 import {
   completedSteps,
@@ -51,11 +53,14 @@ import {
   missingOfPeople,
 } from "@/lib/onboarding/requirements";
 import { useOnboardingStatus } from "@/lib/onboarding/status";
+import { isLocked, isReturned, type Submission } from "@/lib/onboarding/submission";
 import {
   useDossier,
   useDossierCompleteness,
   type ReadState,
 } from "@/lib/onboarding/use-dossier";
+import type { Unsettled } from "@/lib/onboarding/use-sending";
+import { useSubmission, type SubmissionState } from "@/lib/onboarding/use-submission";
 import { ActivityStep } from "@/components/kyc/company-registration/activity-step";
 import { CompanyStep } from "@/components/kyc/company-registration/company-step";
 import { DocumentsStep } from "@/components/kyc/company-registration/documents-step";
@@ -67,6 +72,9 @@ import {
 } from "@/components/kyc/company-registration/registration-fields";
 import { RegistrationFrame } from "@/components/kyc/company-registration/registration-frame";
 import { RegistrationStart } from "@/components/kyc/company-registration/registration-start";
+import { ReviewStep } from "@/components/kyc/company-registration/review-step";
+import { SituationBanner, SituationCard } from "@/components/kyc/company-registration/situation";
+import { BLOCKED_ID, StepBar } from "@/components/kyc/company-registration/step-bar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/spinner";
@@ -86,9 +94,7 @@ export function CompanyRegistration({ step }: { step: RegistrationStep }) {
   const kybStatus = parseOnboardingStatus(onboarding.data)?.kybStatus ?? null;
   const loading = kyc.loading || onboarding.loading;
   const failed = !loading && (kyc.error !== null || !kyc.data || !kybStatus);
-  const editable =
-    kyc.data?.accountKind === "COMPANY" && (kybStatus === "PENDING" || kybStatus === "RESUBMIT");
-  const leave = !loading && !failed && !editable;
+  const leave = !loading && !failed && kyc.data?.accountKind !== "COMPANY";
 
   useEffect(() => {
     if (leave) router.replace(VERIFICATION_PATH);
@@ -105,7 +111,41 @@ export function CompanyRegistration({ step }: { step: RegistrationStep }) {
     );
   }
   if (loading || leave) return <Loading />;
-  return <LoadedRegistration step={step} />;
+  return (
+    <CompanyGate step={step} canStart={kybStatus === "PENDING" || kybStatus === "RESUBMIT"} />
+  );
+}
+
+/**
+ * Where the submission stands decides what opens: the steps, or only the card.
+ * The company status only counts while nothing was sent from here.
+ */
+function CompanyGate({ step, canStart }: { step: RegistrationStep; canStart: boolean }) {
+  const router = useRouter();
+  const submission = useSubmission();
+  const { data: situation, failure, read } = submission;
+
+  const opens =
+    situation !== null &&
+    (isReturned(situation) || (situation.situacao === "nao_enviado" && canStart));
+  // Once open it stays, even when it locks: what was typed is in there.
+  const [opened, setOpened] = useState(false);
+  if (opens && !opened) setOpened(true);
+  const leave = situation?.situacao === "nao_enviado" && !opens && !opened;
+
+  useEffect(() => {
+    if (leave) router.replace(VERIFICATION_PATH);
+  }, [leave, router]);
+
+  // Sent from another tab, or another device.
+  useEffect(() => onDossierLocked(() => void read()), [read]);
+
+  if (isDossierDisabled(failure)) return <Unavailable />;
+  if (!situation) return failure ? <LoadError onRetry={() => void read()} /> : <Loading />;
+  if (opens || opened) {
+    return <LoadedRegistration step={step} submission={submission} situation={situation} />;
+  }
+  return isLocked(situation) ? <SituationCard submission={situation} /> : <Loading />;
 }
 
 function Loading() {
@@ -123,22 +163,34 @@ function LoadError({ onRetry }: { onRetry: () => void }) {
   return <ErrorState message={t("loadError")} retryLabel={t("retry")} onRetry={onRetry} />;
 }
 
-function LoadedRegistration({ step }: { step: RegistrationStep }) {
+function Unavailable() {
   const t = useTranslations("companyRegistration");
+  return (
+    <Card className="flex flex-col items-center gap-4 p-8 text-center">
+      <h1 className="font-serif text-lg font-bold text-foreground">{t("unavailable")}</h1>
+      <Button asChild variant="secondary">
+        <Link href={VERIFICATION_PATH}>{t("backToVerification")}</Link>
+      </Button>
+    </Card>
+  );
+}
+
+function LoadedRegistration({
+  step,
+  submission,
+  situation,
+}: {
+  step: RegistrationStep;
+  submission: SubmissionState;
+  situation: Submission;
+}) {
   // Before the reading starts: what is stored during it may not come in the answer.
   const [earlierUploads] = useState(uploadsUnderWay);
   const dossier = useDossier();
   const completeness = useDossierCompleteness();
 
   if (isDossierDisabled(dossier.failure) || isDossierDisabled(completeness.failure)) {
-    return (
-      <Card className="flex flex-col items-center gap-4 p-8 text-center">
-        <h1 className="font-serif text-lg font-bold text-foreground">{t("unavailable")}</h1>
-        <Button asChild variant="secondary">
-          <Link href={VERIFICATION_PATH}>{t("backToVerification")}</Link>
-        </Button>
-      </Card>
-    );
+    return <Unavailable />;
   }
   // Re-reading the completeness must not take the form off the screen.
   if (dossier.loading || !completeness.started) return <Loading />;
@@ -149,6 +201,8 @@ function LoadedRegistration({ step }: { step: RegistrationStep }) {
       dossier={dossier.data}
       completeness={completeness}
       earlierUploads={earlierUploads}
+      submission={submission}
+      situation={situation}
     />
   );
 }
@@ -254,12 +308,17 @@ function Registration({
   dossier,
   completeness,
   earlierUploads,
+  submission,
+  situation,
 }: {
   step: RegistrationStep;
   dossier: Dossier;
   completeness: ReadState<Completeness>;
   /** Uploads that a screen already left had on their way. */
   earlierUploads: UploadsUnderWay;
+  submission: SubmissionState;
+  /** The last one read. */
+  situation: Submission;
 }) {
   const t = useTranslations("companyRegistration");
   const locale = useLocale();
@@ -283,6 +342,16 @@ function Registration({
   const people = usePeople(dossier.pessoas, reading.stored);
   const { draft, actions } = people;
   const documents = useCompanyDocuments(dossier.documentosEmpresa, earlierUploads, reading.stored);
+  /** The account at Avenia, or a new sending, can only go on with the help center. */
+  const [needsSupport, setNeedsSupport] = useState(false);
+
+  const locked = isLocked(situation);
+  const wasLocked = useRef(locked);
+  useEffect(() => {
+    // Given back: what is missing may be another thing now.
+    if (wasLocked.current && !locked) reading.now();
+    wasLocked.current = locked;
+  }, [locked, reading]);
 
   useEffect(() => {
     if (shownStep.current === step) return;
@@ -352,6 +421,25 @@ function Registration({
     if (!keepsPerson) return push(href);
     // In this step, a failed request is already told in the form itself.
     stay(step !== "socios" || (person && fieldToCorrect(person)) ? href : null);
+  }
+
+  /** Before sending: waits for all that is on its way, and tells what did not arrive. */
+  async function settle(): Promise<Unsettled> {
+    const { uploads } = documents.actions.current();
+    const underWay = COMPANY_FILE_TYPES.filter((type) => uploads[type]?.status === "sending");
+    reading.wait();
+    const [saved, personSaved] = await Promise.all([
+      flush(),
+      actions.finish({ leaving: true }),
+      ...uploadsUnderWay().values(),
+    ]);
+    // Of a form already closed, or of who accepts the terms.
+    await writesSettled();
+    reading.stopWaiting();
+    reading.ifOwed();
+    if (!saved || !personSaved) return "unsaved";
+    const after = documents.actions.current().uploads;
+    return underWay.some((type) => after[type]?.status === "error") ? "file" : null;
   }
 
   function correctPerson() {
@@ -427,7 +515,23 @@ function Registration({
     .map((item) => ({ step: item, labels: missingIn(item) }))
     .filter(({ labels }) => labels.length > 0);
 
-  const canGoOn = section !== undefined || step === "socios" || step === "documentos";
+  if (isLocked(situation)) {
+    return (
+      <SituationCard
+        submission={situation}
+        focus
+        notSaved={
+          autosave.unsaved ||
+          people.unsaved ||
+          Object.values(documents.uploads).some(
+            (upload) => upload.status === "error" && upload.problem === "failed",
+          )
+        }
+      />
+    );
+  }
+
+  const canGoOn = !isStart && step !== "revisao";
   // On a phone the form of a person takes the screen, with its own buttons.
   const formOpen = step === "socios" && draft !== null;
   const heads: Partial<Record<RegistrationStep, { title: string; subtitle: string }>> = {
@@ -436,7 +540,36 @@ function Registration({
     atividade: { title: t("activity.title"), subtitle: t("activity.subtitle") },
     socios: { title: t("people.stepTitle"), subtitle: t("people.subtitle") },
     documentos: { title: t("documents.title"), subtitle: t("documents.subtitle") },
+    revisao: { title: t("steps.revisao"), subtitle: t("review.subtitle") },
   };
+  const back = () => void goTo(stepHref(previousStep(step)));
+  const saveForLater = () => void goTo(VERIFICATION_PATH);
+
+  const warning = stoppedAt && (fieldsLost || personLost) && (
+    <div
+      role="alert"
+      className="flex flex-wrap items-center gap-3 rounded-xl bg-amber-50 px-3.5 py-3 text-sm font-medium text-amber-900 ring-1 ring-inset ring-amber-300 dark:bg-amber-500/10 dark:text-amber-200 dark:ring-amber-500/40"
+    >
+      <div className="min-w-[200px] flex-1">
+        {fieldsLost && (
+          <p>
+            {t(lost.every((item) => item.incomplete) ? "leave.incomplete" : "leave.notSaved", {
+              count: lost.length,
+            })}
+          </p>
+        )}
+        {personLost && <p>{t("leave.person")}</p>}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Button onClick={() => (personLost ? correctPerson() : correct(lost[0]!))}>
+          {t("leave.fix")}
+        </Button>
+        <Button variant="secondary" onClick={() => push(stoppedAt)}>
+          {t("leave.anyway")}
+        </Button>
+      </div>
+    </div>
+  );
 
   return (
     <RegistrationFrame
@@ -454,6 +587,7 @@ function Registration({
       busy={leaving}
       onStep={(target) => goTo(stepHref(target))}
     >
+      {isReturned(situation) && <SituationBanner submission={situation} />}
       {isStart && (
         <RegistrationStart
           resume={resumeAt && { done: done.size, total: FILLED_STEPS_TOTAL }}
@@ -493,11 +627,9 @@ function Registration({
           onGoToPeople={() => void goTo(stepHref("socios"))}
         />
       )}
-      {!isStart && !canGoOn && (
-        <Card className="p-6 text-sm text-muted-foreground">{t("steps.unavailable")}</Card>
-      )}
 
-      {missing.length > 0 && (
+      {/* The review has its own list, with the way to each item. */}
+      {step !== "revisao" && missing.length > 0 && (
         <div
           role="note"
           className="flex flex-col gap-2 rounded-xl bg-muted/40 px-3.5 py-3 text-sm text-muted-foreground ring-1 ring-inset ring-border"
@@ -517,90 +649,66 @@ function Registration({
         </div>
       )}
 
-      {stoppedAt && (fieldsLost || personLost) && (
-        <div
-          role="alert"
-          className="flex flex-wrap items-center gap-3 rounded-xl bg-amber-50 px-3.5 py-3 text-sm font-medium text-amber-900 ring-1 ring-inset ring-amber-300 dark:bg-amber-500/10 dark:text-amber-200 dark:ring-amber-500/40"
-        >
-          <div className="min-w-[200px] flex-1">
-            {fieldsLost && (
-              <p>
-                {t(lost.every((item) => item.incomplete) ? "leave.incomplete" : "leave.notSaved", {
-                  count: lost.length,
-                })}
-              </p>
+      {step === "revisao" ? (
+        <ReviewStep
+          data={{
+            company: values.company,
+            declarations: values.declarations,
+            people: people.people,
+            documents: documents.documents,
+          }}
+          today={today}
+          completeness={completeness}
+          fresh={fresh}
+          submission={submission}
+          situation={situation}
+          invalid={status === "invalid"}
+          needsSupport={needsSupport}
+          busy={leaving}
+          warning={warning}
+          settle={settle}
+          onNeedsSupport={() => setNeedsSupport(true)}
+          onBusy={setLeaving}
+          onGoTo={(target) => void goTo(stepHref(target))}
+          onFix={draft ? correctPerson : unsaved[0] && (() => correct(unsaved[0]!))}
+          onBack={back}
+          onSaveForLater={saveForLater}
+        />
+      ) : (
+        <>
+          {warning}
+          <StepBar
+            isStart={isStart}
+            busy={leaving}
+            backOnPhone={!formOpen}
+            blocked={blocked}
+            onBack={back}
+            onSaveForLater={saveForLater}
+          >
+            {isStart && (
+              <Button
+                size="lg"
+                className="px-5 text-[15px] md:ml-auto"
+                disabled={leaving}
+                onClick={() => goTo(stepHref("empresa"))}
+              >
+                {t("actions.start")}
+              </Button>
             )}
-            {personLost && <p>{t("leave.person")}</p>}
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button onClick={() => (personLost ? correctPerson() : correct(lost[0]!))}>
-              {t("leave.fix")}
-            </Button>
-            <Button variant="secondary" onClick={() => push(stoppedAt)}>
-              {t("leave.anyway")}
-            </Button>
-          </div>
-        </div>
+            {canGoOn && (
+              <Button
+                size="lg"
+                className={cn("order-1 px-5 text-[15px] md:order-none", formOpen && "max-md:hidden")}
+                disabled={leaving || blocked !== null}
+                aria-describedby={blocked ? BLOCKED_ID : undefined}
+                onClick={goOn}
+              >
+                {t("actions.continue")}
+              </Button>
+            )}
+          </StepBar>
+        </>
       )}
-
-      <div className="flex flex-col gap-2 border-t border-border pt-3.5 md:flex-row md:items-center md:gap-3">
-        {!isStart && (
-          <Button
-            variant="secondary"
-            size="lg"
-            className={cn("order-last px-5 text-[15px] md:order-none", formOpen && "max-md:hidden")}
-            disabled={leaving}
-            onClick={() => goTo(stepHref(previousStep(step)))}
-          >
-            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-            {t("actions.back")}
-          </Button>
-        )}
-        {blocked && (
-          <p
-            id="cadastro-blocked"
-            className="flex min-w-0 items-start gap-2 text-sm text-muted-foreground md:flex-1"
-          >
-            <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{blocked}</span>
-          </p>
-        )}
-        <Button
-          variant="secondary"
-          size="lg"
-          className={
-            isStart
-              ? "order-2 px-5 text-[15px] md:hidden"
-              : "order-2 px-5 text-[15px] md:order-none md:ml-auto"
-          }
-          disabled={leaving}
-          onClick={() => goTo(VERIFICATION_PATH)}
-        >
-          <Save className="h-4 w-4" aria-hidden="true" />
-          {t("actions.saveForLater")}
-        </Button>
-        {isStart && (
-          <Button
-            size="lg"
-            className="px-5 text-[15px] md:ml-auto"
-            disabled={leaving}
-            onClick={() => goTo(stepHref("empresa"))}
-          >
-            {t("actions.start")}
-          </Button>
-        )}
-        {canGoOn && (
-          <Button
-            size="lg"
-            className={cn("order-1 px-5 text-[15px] md:order-none", formOpen && "max-md:hidden")}
-            disabled={leaving || blocked !== null}
-            aria-describedby={blocked ? "cadastro-blocked" : undefined}
-            onClick={goOn}
-          >
-            {t("actions.continue")}
-          </Button>
-        )}
-      </div>
     </RegistrationFrame>
   );
 }
