@@ -8,6 +8,7 @@ vi.mock("@/lib/client-api", async (importOriginal) => {
 });
 
 import {
+  createPerson,
   getDossier,
   getDossierCompleteness,
   isDossierDisabled,
@@ -15,7 +16,10 @@ import {
   parseDossier,
   saveCompany,
   saveDeclarations,
+  updatePerson,
+  uploadPersonDocument,
 } from "./dossier";
+import { missingLabels, missingOfPerson } from "./requirements";
 import {
   completedSteps,
   FILLED_STEPS_TOTAL,
@@ -23,7 +27,13 @@ import {
   hasSavedData,
   parseStep,
 } from "./registration-steps";
-import { completenessBody, dossierBody, missing } from "./dossier.fixtures";
+import {
+  completenessBody,
+  documentBody,
+  dossierBody,
+  missing,
+  personBody,
+} from "./dossier.fixtures";
 
 const request = () => {
   const [path, init] = apiFetchMock.mock.calls[0]!;
@@ -59,7 +69,9 @@ describe("reading the dossier", () => {
     ["purposes that are not a list", dossierBody({ declaracoes: { accountPurposes: null } })],
     ["yes/no as text", dossierBody({ declaracoes: { bearerShares: "nao" } })],
     ["people that are not a list", { ...dossierBody(), pessoas: {} }],
-    ["a person without id", { ...dossierBody(), pessoas: [{}] }],
+    ["a person without id", { ...dossierBody(), pessoas: [personBody({ id: undefined })] }],
+    ["a person without documents", { ...dossierBody(), pessoas: [personBody({ documentos: null })] }],
+    ["a person without roles", { ...dossierBody(), pessoas: [personBody({ roles: null })] }],
     ["documents missing", { ...dossierBody(), documentosEmpresa: undefined }],
   ])("treats %s as an error, not as an empty registration", async (_name, body) => {
     expect(parseDossier(body)).toBeNull();
@@ -161,6 +173,106 @@ describe("saving", () => {
   });
 });
 
+describe("people", () => {
+  const PEOPLE = "/v1/onboarding/dossier/people";
+
+  it("reads each person with the address flat, civil dates and the documents", () => {
+    const body = {
+      ...dossierBody(),
+      pessoas: [
+        personBody({
+          dateOfBirth: "1984-07-22T00:00:00.000Z",
+          roles: ["SOCIO"],
+          ownershipPercent: "33.33",
+          endereco: { city: "Rio Branco" },
+          acceptsTerms: true,
+          documentos: [
+            documentBody("COMPROVANTE_ENDERECO_PESSOA", { issuedAt: "2026-12-02T00:00:00.000Z" }),
+          ],
+        }),
+      ],
+    };
+    const [person] = parseDossier(body)!.pessoas;
+    expect(person).toMatchObject({
+      id: "p1",
+      acceptsTerms: true,
+      documents: [{ type: "COMPROVANTE_ENDERECO_PESSOA", issuedAt: "2026-12-02" }],
+      fields: {
+        fullName: "Ana Ribeiro",
+        dateOfBirth: "1984-07-22",
+        ownershipPercent: "33.33",
+        addressCity: "Rio Branco",
+        addressCountry: null,
+      },
+    });
+  });
+
+  it("creates with the ownership as a number and answers with the id", async () => {
+    apiFetchMock.mockResolvedValue({ id: "p9" });
+    expect(await createPerson({ fullName: "Ana", ownershipPercent: "33.33", email: " " })).toBe("p9");
+    expect(request()).toEqual({
+      path: PEOPLE,
+      method: "POST",
+      body: { fullName: "Ana", ownershipPercent: 33.33, email: null },
+    });
+  });
+
+  it("is not created when the answer has no id", async () => {
+    apiFetchMock.mockResolvedValue({});
+    await expect(createPerson({ fullName: "Ana" })).rejects.toThrow();
+  });
+
+  it("changes only what is given, and null clears", async () => {
+    apiFetchMock.mockResolvedValue({ id: "p1" });
+    await updatePerson("p1", { phone: null, ownershipPercent: null });
+    expect(request()).toEqual({
+      path: `${PEOPLE}/p1`,
+      method: "PATCH",
+      body: { phone: null, ownershipPercent: null },
+    });
+  });
+
+  it("sends a file as multipart, with the person and the date in the query and nothing else", async () => {
+    apiFetchMock.mockResolvedValue({
+      documentId: "d1",
+      type: "COMPROVANTE_ENDERECO_PESSOA",
+      personId: "p1",
+      issuedAt: "2026-12-02T00:00:00.000Z",
+    });
+    const file = new File(["x"], "SEGREDO.pdf", { type: "application/pdf" });
+    expect(
+      await uploadPersonDocument("COMPROVANTE_ENDERECO_PESSOA", "p1", file, "2026-12-02"),
+    ).toEqual({ id: "d1", type: "COMPROVANTE_ENDERECO_PESSOA", issuedAt: "2026-12-02" });
+    const [path, init] = apiFetchMock.mock.calls[0]!;
+    expect(path).toBe(
+      "/v1/onboarding/dossier/documents/COMPROVANTE_ENDERECO_PESSOA?personId=p1&issuedAt=2026-12-02",
+    );
+    expect(init.method).toBe("POST");
+    expect([...(init.body as FormData).keys()]).toEqual(["file"]);
+    expect(((init.body as FormData).get("file") as File).size).toBe(1);
+    expect(init.headers).toBeUndefined();
+  });
+
+  it("knows whose each missing item and each notice is", () => {
+    const body = parseCompleteness({
+      ...completenessBody({ brl: [missing("documentos", "pessoa_cnh_frente", "p1")] }),
+      avisos: [{ chave: "vinculo_eua", mensagem: "x", pessoaId: "p1" }],
+    })!;
+    expect(body.rails.brl.faltando[0]).toMatchObject({ pessoaId: "p1" });
+    expect(missingOfPerson(body, "p1")).toEqual(["Item"]);
+    expect(missingOfPerson(body, "p2")).toEqual([]);
+  });
+
+  it("counts the documents of a person in the people step, where they are sent", () => {
+    const body = parseCompleteness(
+      completenessBody({ brl: [missing("documentos", "pessoa_cnh_frente", "p1")] }),
+    )!;
+    expect([...completedSteps(body)]).toEqual(["empresa", "atividade", "documentos"]);
+    expect(missingLabels(body, "socios")).toEqual(["Item"]);
+    expect(missingLabels(body, "documentos")).toEqual([]);
+  });
+});
+
 describe("steps", () => {
   const parse = (body: unknown) => parseCompleteness(body)!;
 
@@ -222,7 +334,7 @@ describe("steps", () => {
       dossierBody({ empresa: { addressIsVirtual: false } }),
       dossierBody({ empresa: { endereco: { city: "Rio Branco" } } }),
       dossierBody({ declaracoes: { fundSources: ["X"] } }),
-      { ...dossierBody(), pessoas: [{ id: "p1" }] },
+      { ...dossierBody(), pessoas: [personBody()] },
       { ...dossierBody(), documentosEmpresa: [{ id: "d1", type: "CNPJ" }] },
     ]) {
       expect(hasSavedData(parseDossier(body)!)).toBe(true);

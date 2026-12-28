@@ -15,7 +15,11 @@ export type FieldErrorKey =
   | "cents"
   | "zero"
   | "amountMax"
-  | "tooLong";
+  | "tooLong"
+  | "cpf"
+  | "percent"
+  | "phone"
+  | "farDate";
 
 export interface FieldError {
   key: FieldErrorKey;
@@ -100,6 +104,36 @@ export const cnpjRule: FieldRule<string> = rule(
   },
 );
 
+// --- CPF --------------------------------------------------------------------
+
+const bareCpf = (text: string) => text.replace(/\D/g, "");
+
+function cpfDigit(cpf: string, length: number): number {
+  let sum = 0;
+  for (let i = 0; i < length; i++) sum += Number(cpf[i]) * (length + 1 - i);
+  return ((sum * 10) % 11) % 10;
+}
+
+function isCpf(cpf: string): boolean {
+  return (
+    /^\d{11}$/.test(cpf) &&
+    !/^(.)\1{10}$/.test(cpf) &&
+    cpfDigit(cpf, 9) === Number(cpf[9]) &&
+    cpfDigit(cpf, 10) === Number(cpf[10])
+  );
+}
+
+const maskCpf = (text: string) =>
+  punctuate(bareCpf(text).slice(0, 11), { 3: ".", 6: ".", 9: "-" });
+
+export const cpfRule: FieldRule<string> = rule(
+  (text) => (isCpf(bareCpf(text)) ? ok(bareCpf(text)) : fail("cpf")),
+  {
+    mask: maskCpf,
+    format: (value) => (bareCpf(value).length === 11 ? maskCpf(value) : value),
+  },
+);
+
 // --- Date -------------------------------------------------------------------
 
 /** Today's civil date, YYYY-MM-DD, wherever the browser is. */
@@ -118,7 +152,7 @@ function daysInMonth(year: number, month: number): number {
 }
 
 /** Civil date: text all the way, so no time zone can move it. */
-export const dateRule = (today: string): FieldRule<string> =>
+const civilDateRule = (check: (date: string) => FieldErrorKey | null): FieldRule<string> =>
   rule(
     (text) => {
       const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(text);
@@ -132,12 +166,25 @@ export const dateRule = (today: string): FieldRule<string> =>
         Number(day) <= daysInMonth(Number(year), Number(month));
       if (!exists) return fail("date");
       const date = `${year}-${month}-${day}`;
-      return date > today ? fail("futureDate") : ok(date);
+      const wrong = check(date);
+      return wrong ? fail(wrong) : ok(date);
     },
     {
       format: (value) => value.split("-").reverse().join("/"),
       mask: (text) => punctuate(text.replace(/\D/g, "").slice(0, 8), { 2: "/", 4: "/" }),
     },
+  );
+
+export const dateRule = (today: string): FieldRule<string> =>
+  civilDateRule((date) => (date > today ? "futureDate" : null));
+
+/** Years after the current one that the API takes. */
+const EXPIRY_YEARS_AHEAD = 30;
+
+/** An expired document is still a date: what to do about it is up to the API. */
+export const expiryDateRule = (today: string): FieldRule<string> =>
+  civilDateRule((date) =>
+    Number(date.slice(0, 4)) > Number(today.slice(0, 4)) + EXPIRY_YEARS_AHEAD ? "farDate" : null,
   );
 
 // --- Codes, contact and numbers ---------------------------------------------
@@ -156,6 +203,28 @@ export const emailRule: FieldRule<string> = rule((text) => {
   if (text.length > 254) return fail("tooLong", "254");
   return /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)*\.[^\s@.]{2,}$/.test(text) ? ok(text) : fail("email");
 });
+
+/** From any country, so it is kept as typed. */
+export const phoneRule: FieldRule<string> = rule((text) => {
+  const digits = text.replace(/\D/g, "").length;
+  const fits = /^\+?[\d\s().-]+$/.test(text) && digits >= 8 && digits <= 15 && text.length <= 32;
+  return fits ? ok(text) : fail("phone");
+});
+
+/** Decimal text with a point, whatever the language of the screen. */
+export function percentRule(locale: string): FieldRule<string> {
+  const { decimal } = separators(locale);
+  return rule(
+    (text) => {
+      const match = /^(\d{1,3})(?:[.,](\d{1,2}))?$/.exec(text);
+      if (!match) return fail("percent");
+      const hundredths = Number(match[1]) * 100 + Number((match[2] ?? "").padEnd(2, "0"));
+      if (hundredths === 0 || hundredths > 10_000) return fail("percent");
+      return ok(bareDecimal(`${Number(match[1])}${match[2] ? `.${match[2]}` : ""}`));
+    },
+    { format: (value) => bareDecimal(value).replace(".", decimal) },
+  );
+}
 
 const EMPLOYEES_MAX = 10_000_000;
 

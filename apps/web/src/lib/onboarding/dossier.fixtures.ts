@@ -50,7 +50,54 @@ export function dossierBody(over: { empresa?: Fields; declaracoes?: Fields } = {
   };
 }
 
-export const missing = (etapa: string, chave = "item") => ({ chave, rotulo: "Item", etapa });
+/** A person with nothing but the name, with the given fields replaced. */
+export function personBody(over: Fields = {}) {
+  const address = { street: null, city: null, state: null, postalCode: null, country: null };
+  const { endereco, ...rest } = over;
+  return {
+    id: "p1",
+    fullName: "Ana Ribeiro",
+    cpf: null,
+    dateOfBirth: null,
+    roles: [] as unknown,
+    ownershipPercent: null,
+    ownershipIsIndirect: false,
+    officerTitle: null,
+    nationality: null,
+    birthCountry: null,
+    email: null,
+    phone: null,
+    endereco: { ...address, ...(endereco as Fields | undefined) },
+    docType: null,
+    docNumber: null,
+    docIssuerCountry: null,
+    docExpiryDate: null,
+    acceptsTerms: false,
+    documentos: [] as unknown[],
+    ...rest,
+  };
+}
+
+/** A document as it is inside a person. */
+export const documentBody = (type: string, over: Fields = {}) => ({
+  id: `doc-${type}`,
+  type,
+  personId: "p1",
+  issuedAt: null,
+  referenceDate: null,
+  sizeBytes: 10,
+  mimeType: "image/png",
+  status: "READY",
+  createdAt: "2026-12-01T10:00:00.000Z",
+  ...over,
+});
+
+export const missing = (etapa: string, chave = "item", pessoaId?: string) => ({
+  chave,
+  rotulo: "Item",
+  etapa,
+  ...(pessoaId ? { pessoaId } : {}),
+});
 
 type Missing = ReturnType<typeof missing>[];
 

@@ -59,6 +59,32 @@ export const TX_COUNT_BANDS = [
   "GT_1000",
 ] as const;
 
+export const OFFICER_TITLES = [
+  "CEO",
+  "COO",
+  "CFO",
+  "CTO",
+  "CCO",
+  "DIRECTOR",
+  "PRESIDENT",
+  "VICE_PRESIDENT",
+  "MANAGING_DIRECTOR",
+  "MANAGING_PARTNER",
+  "OWNER",
+  "FOUNDER",
+  "MANAGER",
+  "AUTHORIZED_SIGNATORY",
+  "CHAIRMAN",
+  "BOARD_MEMBER",
+  "GENERAL_PARTNER",
+  "PARTNER",
+  "SECRETARY",
+  "TREASURER",
+  "GENERAL_COUNSEL",
+  "COMPTROLLER",
+  "MEMBER",
+] as const;
+
 /** The first of a stored list is the principal; a new choice goes to the end. */
 export function toggleChoice(chosen: readonly string[], value: string): string[] {
   return chosen.includes(value) ? chosen.filter((item) => item !== value) : [...chosen, value];

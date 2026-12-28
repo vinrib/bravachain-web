@@ -1,4 +1,10 @@
-import { RAILS, type Completeness, type Dossier, type DossierApiStep } from "./dossier";
+import {
+  RAILS,
+  type Completeness,
+  type Dossier,
+  type DossierApiStep,
+  type MissingItem,
+} from "./dossier";
 
 export const VERIFICATION_PATH = "/configuracoes/verificacao";
 
@@ -39,8 +45,19 @@ export function stepHref(step: RegistrationStep): string {
 /** Repeats what the BRL rail misses in the other rails; it is no field of a step. */
 export const LEVEL_1_PREREQUISITE = "pre_requisito_nivel1";
 
-export function apiStepOf(step: RegistrationStep): DossierApiStep | null {
-  return API_STEP.find(([own]) => own === step)?.[1] ?? null;
+/**
+ * What the API still misses in the registration, each with the step that asks
+ * for it here: the files of a person are sent in the people step.
+ */
+export function missingItems(
+  completeness: Completeness,
+): Array<MissingItem & { step: RegistrationStep }> {
+  return RAILS.flatMap((rail) => completeness.rails[rail].faltando)
+    .filter((item) => item.chave !== LEVEL_1_PREREQUISITE)
+    .map((item) => ({
+      ...item,
+      step: item.pessoaId ? "socios" : API_STEP.find(([, api]) => api === item.etapa)![0],
+    }));
 }
 
 export function nextStep(step: RegistrationStep): RegistrationStep {
@@ -50,12 +67,8 @@ export function nextStep(step: RegistrationStep): RegistrationStep {
 /** Steps with nothing missing in any rail; none without a valid reading. */
 export function completedSteps(completeness: Completeness | null): Set<RegistrationStep> {
   if (!completeness) return new Set();
-  const missing = new Set(
-    RAILS.flatMap((rail) => completeness.rails[rail].faltando)
-      .filter((item) => item.chave !== LEVEL_1_PREREQUISITE)
-      .map((item) => item.etapa),
-  );
-  return new Set(API_STEP.filter(([, api]) => !missing.has(api)).map(([step]) => step));
+  const missing = new Set(missingItems(completeness).map((item) => item.step));
+  return new Set(API_STEP.map(([step]) => step).filter((step) => !missing.has(step)));
 }
 
 /** Where to resume. With everything filled in, what is left is the review. */

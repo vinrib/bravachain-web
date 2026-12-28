@@ -23,6 +23,7 @@ import {
   type Dossier,
 } from "@/lib/onboarding/dossier";
 import { todayInSaoPaulo } from "@/lib/onboarding/fields";
+import { fieldToCorrect, isMalformed, usePeople } from "@/lib/onboarding/people";
 import {
   completedSteps,
   FILLED_STEPS_TOTAL,
@@ -41,6 +42,7 @@ import {
   declarationsBlocker,
   DEFAULT_COUNTRY,
   missingLabels,
+  missingOfNoOne,
 } from "@/lib/onboarding/requirements";
 import { useOnboardingStatus } from "@/lib/onboarding/status";
 import {
@@ -50,6 +52,8 @@ import {
 } from "@/lib/onboarding/use-dossier";
 import { ActivityStep } from "@/components/kyc/company-registration/activity-step";
 import { CompanyStep } from "@/components/kyc/company-registration/company-step";
+import { PeopleStep } from "@/components/kyc/company-registration/people-step";
+import { focusPersonField } from "@/components/kyc/company-registration/person-form";
 import {
   fieldId,
   type SectionForm,
@@ -60,6 +64,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/spinner";
 import { ErrorState } from "@/components/ui/state";
+import { cn } from "@/lib/utils";
 
 /**
  * /configuracoes/verificacao/empresa. Opens only once the API said that this is
@@ -154,6 +159,9 @@ const STEP_OF: Record<Section, RegistrationStep> = {
   declarations: "atividade",
 };
 
+/** Stands for the open person among the fields to focus. */
+const PERSON = "person";
+
 interface UnsavedField {
   section: Section;
   field: string;
@@ -189,6 +197,42 @@ function sectionForm<K extends Section>(
   };
 }
 
+/**
+ * When to read the completeness again: once for all that was stored, and only
+ * at the end while the step is changing.
+ */
+function createReading(reload: () => void) {
+  /** Something changed since it was last asked for. */
+  let owed = false;
+  let waiting = false;
+  const now = () => {
+    owed = false;
+    waiting = false;
+    reload();
+  };
+  const ifOwed = () => {
+    if (owed && !waiting) now();
+  };
+  return {
+    now,
+    ifOwed,
+    edited: () => {
+      owed = true;
+      waiting = false;
+    },
+    stored: () => {
+      owed = true;
+      ifOwed();
+    },
+    wait: () => {
+      waiting = true;
+    },
+    stopWaiting: () => {
+      waiting = false;
+    },
+  };
+}
+
 function Registration({
   step,
   dossier,
@@ -216,15 +260,21 @@ function Registration({
 
   const { values, problems, status, flush } = autosave;
   const { reload } = completeness;
+  const [reading] = useState(() => createReading(reload));
+  const people = usePeople(dossier.pessoas, reading.stored);
+  const { draft, actions } = people;
+
   useEffect(() => {
     if (shownStep.current === step) return;
     shownStep.current = step;
-    const field = fieldToFocus.current && document.getElementById(fieldId(fieldToFocus.current));
+    const target = fieldToFocus.current;
     fieldToFocus.current = null;
-    (field || heading.current)?.focus();
+    if (target === PERSON) focusPersonField(actions);
+    else ((target && document.getElementById(fieldId(target))) || heading.current)?.focus();
     // Also covers the browser's back button, which does not go through `goTo`.
-    void flush().then(reload);
-  }, [step, flush, reload]);
+    reading.wait();
+    void flush().then(reading.now);
+  }, [step, flush, reading, actions]);
 
   const section = SECTION_OF[step];
   const companyBlockedBy = companyBlocker(values.company, problems.company, today);
@@ -234,34 +284,61 @@ function Registration({
     (step === "atividade" &&
       activityBlockedBy &&
       t(`activity.blocked.${activityBlockedBy as "openingReason"}`)) ||
+    (step === "socios" && draft && isMalformed(draft) && t("people.blocked")) ||
     null;
 
   // With the step filled in, whether it is complete is up to the API.
   const answered = section !== undefined && blocked === null && status === "saved";
   useEffect(() => {
-    if (answered) reload();
-  }, [answered, reload]);
+    if (answered) reading.ifOwed();
+  }, [answered, reading]);
+
+  /** On each change in a field. */
+  function touched() {
+    setStoppedAt(null);
+    reading.edited();
+  }
 
   function push(href: string) {
     setStoppedAt(null);
     router.push(href);
   }
 
+  function stay(at: string | null) {
+    setStoppedAt(at);
+    reading.stopWaiting();
+    // What was saved on the way is not going to be read by a change of step.
+    if (["idle", "saved"].includes(autosave.current().status)) reading.ifOwed();
+  }
+
   /** Leaves only once everything is saved; otherwise stays, with the reason shown. */
   async function goTo(href: string) {
     setStoppedAt(null);
     setLeaving(true);
-    const saved = await flush();
+    reading.wait();
+    const [saved, personSaved] = await Promise.all([flush(), actions.finish({ leaving: true })]);
     setLeaving(false);
-    if (saved) return push(href);
+    if (saved && personSaved) return push(href);
     const now = autosave.current();
-    if (now.status !== "invalid") return;
+    if (!saved && now.status !== "invalid") return stay(null);
     // Another step keeps the fields of this one, but its warning would be late there.
+    const leavesAll = href === VERIFICATION_PATH;
     const lost = unsavedFields(now.problems).filter(
-      (item) => href === VERIFICATION_PATH || item.section === section,
+      (item) => leavesAll || item.section === section,
     );
-    if (lost.length > 0) setStoppedAt(href);
-    else push(href);
+    const person = actions.current().draft;
+    const keepsPerson = !personSaved && (leavesAll || step === "socios");
+    if (lost.length > 0) return stay(href);
+    if (!keepsPerson) return push(href);
+    // In this step, a failed request is already told in the form itself.
+    stay(step !== "socios" || (person && fieldToCorrect(person)) ? href : null);
+  }
+
+  function correctPerson() {
+    setStoppedAt(null);
+    if (step === "socios") return focusPersonField(actions);
+    fieldToFocus.current = PERSON;
+    router.push(stepHref("socios"));
   }
 
   function correct({ section: of, field }: UnsavedField) {
@@ -290,7 +367,12 @@ function Registration({
   const done = completedSteps(completeness.data);
   const started =
     status === "saved" ||
-    hasSavedData({ ...dossier, empresa: values.company, declaracoes: values.declarations });
+    hasSavedData({
+      ...dossier,
+      empresa: values.company,
+      declaracoes: values.declarations,
+      pessoas: people.people,
+    });
   const resumeAt = started && completeness.data ? firstIncompleteStep(completeness.data) : null;
   const isStart = step === "inicio";
 
@@ -298,25 +380,36 @@ function Registration({
   const elsewhere = unsaved.every((item) => item.section !== section) ? unsaved[0] : undefined;
   const lost = unsaved.filter((item) => stoppedAt === VERIFICATION_PATH || item.section === section);
 
-  // What the API still misses in the steps gone through. In this one, only when
-  // nothing here is left to do and the reading is not older than the answers.
-  const missing =
-    completeness.loading || status === "saving"
-      ? []
-      : (["empresa", "atividade"] as const)
-          .filter((item) =>
-            item === step
-              ? blocked === null
-              : REGISTRATION_STEPS.indexOf(item) < REGISTRATION_STEPS.indexOf(step),
-          )
-          .map((item) => ({ step: item, labels: missingLabels(completeness.data, item) }))
-          .filter(({ labels }) => labels.length > 0);
+  const personLost =
+    stoppedAt !== null && draft !== null && (step !== "socios" || fieldToCorrect(draft) !== null);
+  const fieldsLost = stoppedAt !== null && lost.length > 0 && status === "invalid";
 
-  const forget = () => setStoppedAt(null);
+  // Not older than the answers.
+  const fresh =
+    completeness.loading || status === "saving" || people.stale ? null : completeness.data;
+  // What the API still misses in the steps gone through. In this one, only when
+  // nothing here is left to do.
+  const missing = (["empresa", "atividade", "socios"] as const)
+    .filter((item) =>
+      item === step
+        ? blocked === null
+        : REGISTRATION_STEPS.indexOf(item) < REGISTRATION_STEPS.indexOf(step),
+    )
+    .map((item) => ({
+      step: item,
+      // In the people step, what is of a person is shown beside the name.
+      labels: item === "socios" && step === item ? missingOfNoOne(fresh) : missingLabels(fresh, item),
+    }))
+    .filter(({ labels }) => labels.length > 0);
+
+  const canGoOn = section !== undefined || step === "socios";
+  // On a phone the form of a person takes the screen, with its own buttons.
+  const formOpen = step === "socios" && draft !== null;
   const heads: Partial<Record<RegistrationStep, { title: string; subtitle: string }>> = {
     inicio: { title: t("start.title"), subtitle: t("start.subtitle") },
     empresa: { title: t("steps.empresa"), subtitle: t("company.subtitle") },
     atividade: { title: t("activity.title"), subtitle: t("activity.subtitle") },
+    socios: { title: t("people.stepTitle"), subtitle: t("people.subtitle") },
   };
 
   return (
@@ -343,10 +436,18 @@ function Registration({
         />
       )}
       {step === "empresa" && (
-        <CompanyStep form={sectionForm(autosave, "company", forget)} today={today} />
+        <CompanyStep form={sectionForm(autosave, "company", touched)} today={today} />
       )}
-      {step === "atividade" && <ActivityStep form={sectionForm(autosave, "declarations", forget)} />}
-      {!isStart && !section && (
+      {step === "atividade" && <ActivityStep form={sectionForm(autosave, "declarations", touched)} />}
+      {step === "socios" && (
+        <PeopleStep
+          people={people}
+          completeness={fresh}
+          today={today}
+          onEdit={() => setStoppedAt(null)}
+        />
+      )}
+      {!isStart && !canGoOn && (
         <Card className="p-6 text-sm text-muted-foreground">{t("steps.unavailable")}</Card>
       )}
 
@@ -370,18 +471,25 @@ function Registration({
         </div>
       )}
 
-      {stoppedAt && lost.length > 0 && status === "invalid" && (
+      {stoppedAt && (fieldsLost || personLost) && (
         <div
           role="alert"
           className="flex flex-wrap items-center gap-3 rounded-xl bg-amber-50 px-3.5 py-3 text-sm font-medium text-amber-900 ring-1 ring-inset ring-amber-300 dark:bg-amber-500/10 dark:text-amber-200 dark:ring-amber-500/40"
         >
-          <p className="min-w-[200px] flex-1">
-            {t(lost.every((item) => item.incomplete) ? "leave.incomplete" : "leave.notSaved", {
-              count: lost.length,
-            })}
-          </p>
+          <div className="min-w-[200px] flex-1">
+            {fieldsLost && (
+              <p>
+                {t(lost.every((item) => item.incomplete) ? "leave.incomplete" : "leave.notSaved", {
+                  count: lost.length,
+                })}
+              </p>
+            )}
+            {personLost && <p>{t("leave.person")}</p>}
+          </div>
           <div className="flex flex-wrap gap-2">
-            <Button onClick={() => correct(lost[0]!)}>{t("leave.fix")}</Button>
+            <Button onClick={() => (personLost ? correctPerson() : correct(lost[0]!))}>
+              {t("leave.fix")}
+            </Button>
             <Button variant="secondary" onClick={() => push(stoppedAt)}>
               {t("leave.anyway")}
             </Button>
@@ -394,7 +502,7 @@ function Registration({
           <Button
             variant="secondary"
             size="lg"
-            className="order-last px-5 text-[15px] md:order-none"
+            className={cn("order-last px-5 text-[15px] md:order-none", formOpen && "max-md:hidden")}
             disabled={leaving}
             onClick={() => goTo(stepHref(previousStep(step)))}
           >
@@ -435,10 +543,10 @@ function Registration({
             {t("actions.start")}
           </Button>
         )}
-        {section && (
+        {canGoOn && (
           <Button
             size="lg"
-            className="order-1 px-5 text-[15px] md:order-none"
+            className={cn("order-1 px-5 text-[15px] md:order-none", formOpen && "max-md:hidden")}
             disabled={leaving || blocked !== null}
             aria-describedby={blocked ? "cadastro-blocked" : undefined}
             onClick={goOn}

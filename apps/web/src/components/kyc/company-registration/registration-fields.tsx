@@ -25,11 +25,20 @@ type KeyOf<F, V> = { [K in keyof F]: F[K] extends V | null ? K : never }[keyof F
 /** Id of the control of a field, to take the person to it. */
 export const fieldId = (field: string) => `cadastro-${field}`;
 
+/** The fields that cannot be repeated, each with its message. */
+const CONFLICTS: Partial<Record<string, "conflictCnpj" | "conflictCpf">> = {
+  cnpj: "conflictCnpj",
+  cpf: "conflictCpf",
+};
+
 /** Message for a field the API did not take. */
 export function useRefusal() {
   const t = useTranslations("companyRegistration.errors");
-  return (problem: FieldProblem | undefined): string | null =>
-    problem && problem.reason !== "format" ? t(problem.reason) : null;
+  return (problem: FieldProblem | undefined, field = ""): string | null => {
+    if (!problem || problem.reason === "format") return null;
+    // A 409 in any other field is not about a repeated document.
+    return t((problem.reason === "conflict" && CONFLICTS[field]) || "refused");
+  };
 }
 
 const countClass = (enough: boolean) => cn(enough && "text-[#0b6b4f] dark:text-primary");
@@ -47,6 +56,7 @@ export function TextField<F, V extends string | number = string>({
   badge,
   hint,
   emptyError,
+  demanded = false,
   minimum,
   rows,
   prefix,
@@ -65,13 +75,15 @@ export function TextField<F, V extends string | number = string>({
   hint?: string;
   /** Shown once the field is left empty. */
   emptyError?: string;
+  /** Shows `emptyError` without waiting: something was tried that needs the field. */
+  demanded?: boolean;
   /** Shows the count of characters against this minimum. */
   minimum?: number;
   /** Several lines. */
   rows?: number;
   prefix?: string;
   placeholder?: string;
-  inputMode?: "numeric" | "email" | "url";
+  inputMode?: "numeric" | "decimal" | "email" | "url" | "tel";
   mono?: boolean;
   /** To store more than the field itself. */
   onSave?: (value: V | null) => void;
@@ -92,11 +104,13 @@ export function TextField<F, V extends string | number = string>({
   if (problem?.reason === "format") text = problem.text;
 
   const parsed = rule.parse(text);
-  let error = refusal(problem);
+  const empty = parsed.ok && parsed.value === null;
+  let error = refusal(problem, field);
   if (!editing && !error) {
     if (!parsed.ok) error = t(`errors.${parsed.error.key}`, { max: parsed.error.max ?? "" });
-    else if (left && parsed.value === null) error = emptyError ?? null;
+    else if (left && empty) error = emptyError ?? null;
   }
+  if (demanded && empty) error ??= emptyError ?? null;
 
   function change(control: HTMLInputElement | HTMLTextAreaElement, pasted: boolean) {
     const next = maskText(rule, control.value, control.selectionStart ?? control.value.length, pasted);
