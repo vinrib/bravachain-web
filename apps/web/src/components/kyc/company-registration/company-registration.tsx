@@ -14,6 +14,11 @@ import {
   type AutosaveSnapshot,
 } from "@/lib/onboarding/autosave";
 import {
+  uploadsUnderWay,
+  useCompanyDocuments,
+  type UploadsUnderWay,
+} from "@/lib/onboarding/company-documents";
+import {
   isDossierDisabled,
   saveCompany,
   saveDeclarations,
@@ -43,6 +48,7 @@ import {
   DEFAULT_COUNTRY,
   missingLabels,
   missingOfNoOne,
+  missingOfPeople,
 } from "@/lib/onboarding/requirements";
 import { useOnboardingStatus } from "@/lib/onboarding/status";
 import {
@@ -52,6 +58,7 @@ import {
 } from "@/lib/onboarding/use-dossier";
 import { ActivityStep } from "@/components/kyc/company-registration/activity-step";
 import { CompanyStep } from "@/components/kyc/company-registration/company-step";
+import { DocumentsStep } from "@/components/kyc/company-registration/documents-step";
 import { PeopleStep } from "@/components/kyc/company-registration/people-step";
 import { focusPersonField } from "@/components/kyc/company-registration/person-form";
 import {
@@ -118,6 +125,8 @@ function LoadError({ onRetry }: { onRetry: () => void }) {
 
 function LoadedRegistration({ step }: { step: RegistrationStep }) {
   const t = useTranslations("companyRegistration");
+  // Before the reading starts: what is stored during it may not come in the answer.
+  const [earlierUploads] = useState(uploadsUnderWay);
   const dossier = useDossier();
   const completeness = useDossierCompleteness();
 
@@ -134,7 +143,14 @@ function LoadedRegistration({ step }: { step: RegistrationStep }) {
   // Re-reading the completeness must not take the form off the screen.
   if (dossier.loading || !completeness.started) return <Loading />;
   if (!dossier.data) return <LoadError onRetry={dossier.reload} />;
-  return <Registration step={step} dossier={dossier.data} completeness={completeness} />;
+  return (
+    <Registration
+      step={step}
+      dossier={dossier.data}
+      completeness={completeness}
+      earlierUploads={earlierUploads}
+    />
+  );
 }
 
 /** Sections of the registration, one per PUT of the API. */
@@ -237,10 +253,13 @@ function Registration({
   step,
   dossier,
   completeness,
+  earlierUploads,
 }: {
   step: RegistrationStep;
   dossier: Dossier;
   completeness: ReadState<Completeness>;
+  /** Uploads that a screen already left had on their way. */
+  earlierUploads: UploadsUnderWay;
 }) {
   const t = useTranslations("companyRegistration");
   const locale = useLocale();
@@ -263,6 +282,7 @@ function Registration({
   const [reading] = useState(() => createReading(reload));
   const people = usePeople(dossier.pessoas, reading.stored);
   const { draft, actions } = people;
+  const documents = useCompanyDocuments(dossier.documentosEmpresa, earlierUploads, reading.stored);
 
   useEffect(() => {
     if (shownStep.current === step) return;
@@ -372,6 +392,7 @@ function Registration({
       empresa: values.company,
       declaracoes: values.declarations,
       pessoas: people.people,
+      documentosEmpresa: documents.documents,
     });
   const resumeAt = started && completeness.data ? firstIncompleteStep(completeness.data) : null;
   const isStart = step === "inicio";
@@ -385,24 +406,28 @@ function Registration({
   const fieldsLost = stoppedAt !== null && lost.length > 0 && status === "invalid";
 
   // Not older than the answers.
-  const fresh =
-    completeness.loading || status === "saving" || people.stale ? null : completeness.data;
+  const isFresh =
+    !completeness.loading && status !== "saving" && !people.stale && !documents.stale;
+  const fresh = isFresh ? completeness.data : null;
+  function missingIn(item: RegistrationStep): string[] {
+    if (item !== "socios") return missingLabels(fresh, item);
+    // In the people step, what is of a person is shown beside the name; in the
+    // documents step, so are the files of each one.
+    if (step === "socios") return missingOfNoOne(fresh);
+    return step === "documentos" ? missingOfPeople(fresh) : missingLabels(fresh, item);
+  }
   // What the API still misses in the steps gone through. In this one, only when
   // nothing here is left to do.
-  const missing = (["empresa", "atividade", "socios"] as const)
+  const missing = (["empresa", "atividade", "socios", "documentos"] as const)
     .filter((item) =>
       item === step
         ? blocked === null
         : REGISTRATION_STEPS.indexOf(item) < REGISTRATION_STEPS.indexOf(step),
     )
-    .map((item) => ({
-      step: item,
-      // In the people step, what is of a person is shown beside the name.
-      labels: item === "socios" && step === item ? missingOfNoOne(fresh) : missingLabels(fresh, item),
-    }))
+    .map((item) => ({ step: item, labels: missingIn(item) }))
     .filter(({ labels }) => labels.length > 0);
 
-  const canGoOn = section !== undefined || step === "socios";
+  const canGoOn = section !== undefined || step === "socios" || step === "documentos";
   // On a phone the form of a person takes the screen, with its own buttons.
   const formOpen = step === "socios" && draft !== null;
   const heads: Partial<Record<RegistrationStep, { title: string; subtitle: string }>> = {
@@ -410,6 +435,7 @@ function Registration({
     empresa: { title: t("steps.empresa"), subtitle: t("company.subtitle") },
     atividade: { title: t("activity.title"), subtitle: t("activity.subtitle") },
     socios: { title: t("people.stepTitle"), subtitle: t("people.subtitle") },
+    documentos: { title: t("documents.title"), subtitle: t("documents.subtitle") },
   };
 
   return (
@@ -436,7 +462,11 @@ function Registration({
         />
       )}
       {step === "empresa" && (
-        <CompanyStep form={sectionForm(autosave, "company", touched)} today={today} />
+        <CompanyStep
+          form={sectionForm(autosave, "company", touched)}
+          suggestion={dossier.sugestao}
+          today={today}
+        />
       )}
       {step === "atividade" && <ActivityStep form={sectionForm(autosave, "declarations", touched)} />}
       {step === "socios" && (
@@ -445,6 +475,22 @@ function Registration({
           completeness={fresh}
           today={today}
           onEdit={() => setStoppedAt(null)}
+        />
+      )}
+      {step === "documentos" && (
+        <DocumentsStep
+          documents={documents}
+          conditions={{
+            virtual: values.company.addressIsVirtual === true,
+            indirect: people.people.some(({ fields }) => fields.ownershipIsIndirect === true),
+            thirdParties: values.declarations.actsForThirdParties === true,
+          }}
+          people={people.people}
+          completeness={completeness.data}
+          fresh={isFresh}
+          today={today}
+          busy={leaving}
+          onGoToPeople={() => void goTo(stepHref("socios"))}
         />
       )}
       {!isStart && !canGoOn && (

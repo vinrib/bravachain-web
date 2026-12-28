@@ -85,7 +85,7 @@ export interface PersonDraft {
 }
 
 /** `text`: what was typed, while it is not a date. */
-interface ProofDate {
+export interface ProofDate {
   value: string | null;
   text: string | null;
 }
@@ -145,6 +145,12 @@ function isUncertain(error: unknown): boolean {
 }
 
 const statusOf = (error: unknown) => (error instanceof ApiError ? error.status : null);
+
+const PROBLEMS: Record<number, UploadProblem> = { 400: "refused", 401: "expired", 413: "tooLarge" };
+
+/** The answers that say what happened to a file; `null` for any other failure. */
+export const problemOfStatus = (error: unknown): UploadProblem | null =>
+  PROBLEMS[statusOf(error) ?? 0] ?? null;
 
 /** A field the chosen role does not show cannot hold the person. */
 const isShown = (values: PersonFields, field: string) =>
@@ -553,8 +559,7 @@ class PeopleStore {
       }));
       return null;
     } catch (error) {
-      const known: Record<number, UploadProblem> = { 400: "refused", 401: "expired", 413: "tooLarge" };
-      return known[statusOf(error) ?? 0] ?? "failed";
+      return problemOfStatus(error) ?? "failed";
     }
   }
 

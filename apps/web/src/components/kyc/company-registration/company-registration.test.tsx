@@ -249,10 +249,7 @@ describe("frame", () => {
     await screen.findByText("4 de 4 etapas preenchidas");
   });
 
-  it.each([
-    ["documentos", "Documentos"],
-    ["revisao", "Revisão"],
-  ])("shows only the frame in %s", async (etapa, name) => {
+  it.each([["revisao", "Revisão"]])("shows only the frame in %s", async (etapa, name) => {
     await show(etapa);
     await title(name);
     expect(text()).toContain("Esta etapa ainda não está disponível.");
@@ -263,6 +260,7 @@ describe("frame", () => {
   it.each([
     ["empresa", "Empresa"],
     ["atividade", "Atividade e declarações"],
+    ["documentos", "Documentos da empresa"],
   ])("shows the fields in %s", async (etapa, name) => {
     await show(etapa);
     await title(name);

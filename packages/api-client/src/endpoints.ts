@@ -172,6 +172,14 @@ export const endpoints = {
       const query = new URLSearchParams({ personId, ...(issuedAt ? { issuedAt } : {}) });
       return `/v1/onboarding/dossier/documents/${encodeURIComponent(type)}?${query}`;
     },
+    /** POST multipart (`file`), with no person; the date it asks for goes in the query. */
+    dossierCompanyDocument: (
+      type: string,
+      date: { issuedAt?: string; referenceDate?: string } = {},
+    ) => {
+      const query = new URLSearchParams(date).toString();
+      return `/v1/onboarding/dossier/documents/${encodeURIComponent(type)}${query && `?${query}`}`;
+    },
   },
   /**
    * Read-only Avenia sub-account operational limits (GET /v1/limits).

@@ -10,7 +10,7 @@ import { SearchCombobox } from "@/components/ui/search-combobox";
 import { Select } from "@/components/ui/select";
 import { ACTIVITIES } from "@/lib/onboarding/activities";
 import { LEGAL_NATURES } from "@/lib/onboarding/choices";
-import type { CompanyFields } from "@/lib/onboarding/dossier";
+import type { CompanyFields, Suggestion } from "@/lib/onboarding/dossier";
 import {
   cnpjRule,
   countRule,
@@ -18,6 +18,7 @@ import {
   emailRule,
   naicsRule,
   textRule,
+  type FieldRule,
 } from "@/lib/onboarding/fields";
 import { DESCRIPTION_MAX, DESCRIPTION_MIN } from "@/lib/onboarding/requirements";
 import { AddressFields } from "./address-fields";
@@ -26,10 +27,18 @@ import { fieldId, TextField, useRefusal, type SectionForm } from "./registration
 type Form = SectionForm<CompanyFields>;
 
 /** "Empresa": who the company is, where it is and what it does. */
-export function CompanyStep({ form, today }: { form: Form; today: string }) {
+export function CompanyStep({
+  form,
+  suggestion,
+  today,
+}: {
+  form: Form;
+  suggestion: Suggestion;
+  today: string;
+}) {
   return (
     <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,5fr)_minmax(0,4fr)] lg:gap-[18px]">
-      <CompanyData form={form} today={today} />
+      <CompanyData form={form} suggestion={suggestion} today={today} />
       <Card className="flex flex-col gap-4 p-4 md:px-[22px] md:py-5">
         <MainActivity form={form} />
         <Description form={form} />
@@ -38,7 +47,54 @@ export function CompanyStep({ form, today }: { form: Form; today: string }) {
   );
 }
 
-function CompanyData({ form, today }: { form: Form; today: string }) {
+/** What the account has for an empty field. Only "Usar" fills it in. */
+function SuggestedValue({
+  form,
+  field,
+  rule,
+  label,
+  value,
+}: {
+  form: Form;
+  field: keyof Suggestion;
+  rule: FieldRule<string>;
+  label: string;
+  value: string | null;
+}) {
+  const t = useTranslations("companyRegistration.company");
+  const parsed = rule.parse(value ?? "");
+  const empty = !form.values[field]?.trim() && !form.problems[field];
+  if (!empty || !parsed.ok || parsed.value === null) return null;
+  const suggested = parsed.value;
+  return (
+    <p className="break-words text-[13px] text-muted-foreground">
+      {t("suggestion", { value: rule.format(suggested) })}
+      {" · "}
+      <button
+        type="button"
+        aria-label={t("useSuggestionIn", { field: label })}
+        onClick={() => {
+          form.edit({ [field]: suggested });
+          // This button is about to leave the screen.
+          document.getElementById(fieldId(field))?.focus();
+        }}
+        className="min-h-[44px] rounded px-1 font-bold text-[#0b6b4f] underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-primary"
+      >
+        {t("useSuggestion")}
+      </button>
+    </p>
+  );
+}
+
+function CompanyData({
+  form,
+  suggestion,
+  today,
+}: {
+  form: Form;
+  suggestion: Suggestion;
+  today: string;
+}) {
   const t = useTranslations("companyRegistration");
   const refusal = useRefusal();
   const { values, problems, edit } = form;
@@ -49,14 +105,16 @@ function CompanyData({ form, today }: { form: Form; today: string }) {
       <h2 className="text-[17px] font-bold text-foreground">{t("company.data")}</h2>
 
       <div className="grid gap-3.5 sm:grid-cols-3">
-        <TextField
-          form={form}
-          field="cnpj"
-          rule={cnpjRule}
-          label={t("company.cnpj")}
-          mono
-          className="sm:col-span-2"
-        />
+        <div className="flex min-w-0 flex-col gap-1 sm:col-span-2">
+          <TextField form={form} field="cnpj" rule={cnpjRule} label={t("company.cnpj")} mono />
+          <SuggestedValue
+            form={form}
+            field="cnpj"
+            rule={cnpjRule}
+            label={t("company.cnpj")}
+            value={suggestion.cnpj}
+          />
+        </div>
         <TextField
           form={form}
           field="dataConstituicao"
@@ -67,7 +125,16 @@ function CompanyData({ form, today }: { form: Form; today: string }) {
           mono
         />
       </div>
-      <TextField form={form} field="razaoSocial" rule={textRule(300)} label={t("company.legalName")} />
+      <div className="flex min-w-0 flex-col gap-1">
+        <TextField form={form} field="razaoSocial" rule={textRule(300)} label={t("company.legalName")} />
+        <SuggestedValue
+          form={form}
+          field="razaoSocial"
+          rule={textRule(300)}
+          label={t("company.legalName")}
+          value={suggestion.razaoSocial}
+        />
+      </div>
 
       <h3 className="mt-1 text-[14.5px] font-bold text-foreground">{t("company.address")}</h3>
       <AddressFields form={form} />

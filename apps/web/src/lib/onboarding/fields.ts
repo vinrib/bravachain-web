@@ -151,6 +151,16 @@ function daysInMonth(year: number, month: number): number {
   return [4, 6, 9, 11].includes(month) ? 30 : 31;
 }
 
+/** Calendar months; the end of a shorter month stands for the days it lacks. */
+export function addMonths(date: string, months: number): string {
+  const [year, month, day] = date.split("-").map(Number) as [number, number, number];
+  const index = month - 1 + months;
+  const nextYear = year + Math.floor(index / 12);
+  const nextMonth = (index % 12) + 1;
+  const nextDay = Math.min(day, daysInMonth(nextYear, nextMonth));
+  return [nextYear, nextMonth, nextDay].map((part) => String(part).padStart(2, "0")).join("-");
+}
+
 /** Civil date: text all the way, so no time zone can move it. */
 const civilDateRule = (check: (date: string) => FieldErrorKey | null): FieldRule<string> =>
   rule(

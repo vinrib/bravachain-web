@@ -140,6 +140,25 @@ export const missingLabels = (completeness: Completeness | null, step: Registrat
 export const missingOfNoOne = (completeness: Completeness | null) =>
   labelsOf(completeness, (item) => item.step === "socios" && !item.pessoaId);
 
+const isPersonDocument = (item: Missing) =>
+  item.pessoaId !== undefined && item.etapa === "documentos";
+
+/** What it misses in the people step, without the files. */
+export const missingOfPeople = (completeness: Completeness | null) =>
+  labelsOf(completeness, (item) => item.step === "socios" && !isPersonDocument(item));
+
+/** The people who miss a file, with the files of each. */
+export function missingPersonDocuments(completeness: Completeness | null) {
+  if (!completeness) return [];
+  const ids = missingItems(completeness).flatMap((item) =>
+    isPersonDocument(item) ? [item.pessoaId!] : [],
+  );
+  return [...new Set(ids)].map((id) => ({
+    id,
+    labels: labelsOf(completeness, (item) => isPersonDocument(item) && item.pessoaId === id),
+  }));
+}
+
 /** What it misses of one person, the files included. */
 export const missingOfPerson = (completeness: Completeness | null, id: string) =>
   labelsOf(completeness, (item) => item.pessoaId === id);

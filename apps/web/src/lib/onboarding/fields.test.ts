@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
+  addMonths,
   amountRule,
   cnpjRule,
   countRule,
@@ -21,6 +22,15 @@ const parse = <V,>(rule: FieldRule<V>, text: string) => {
   const parsed = rule.parse(text);
   return parsed.ok ? parsed.value : parsed.error.key;
 };
+
+it.each([
+  ["2026-06-27", "2026-12-27"],
+  ["2026-07-15", "2027-01-15"],
+  ["2026-08-31", "2027-02-28"],
+  ["2027-08-31", "2028-02-29"],
+])("six months after %s is %s", (from, to) => {
+  expect(addMonths(from, 6)).toBe(to);
+});
 
 describe("CNPJ", () => {
   it.each([

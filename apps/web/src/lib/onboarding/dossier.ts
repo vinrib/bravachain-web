@@ -97,8 +97,24 @@ export interface Dossier {
   empresa: CompanyFields;
   declaracoes: DeclarationFields;
   pessoas: Person[];
-  /** Only what this version reads; the step that sends them adds the rest. */
-  documentosEmpresa: Array<{ id: string; type: string }>;
+  documentosEmpresa: CompanyDocument[];
+  sugestao: Suggestion;
+}
+
+/** A file of the company the API has; the replaced ones do not come. */
+export interface CompanyDocument {
+  id: string;
+  type: string;
+  /** Civil dates. */
+  issuedAt: string | null;
+  referenceDate: string | null;
+  sizeBytes: number | null;
+}
+
+/** What the account has for the fields still empty. Never filled in by itself. */
+export interface Suggestion {
+  razaoSocial: string | null;
+  cnpj: string | null;
 }
 
 export const RAILS = ["brl", "usd", "eur", "intl"] as const;
@@ -123,7 +139,15 @@ export interface RailCompleteness {
 
 export interface Completeness {
   rails: Record<Rail, RailCompleteness>;
-  avisos: Array<{ chave: string; mensagem: string }>;
+  avisos: CompletenessNotice[];
+}
+
+/** Something to know, in the words of the API. Holds nothing. */
+export interface CompletenessNotice {
+  chave: string;
+  mensagem: string;
+  /** Given when it is of one person. */
+  pessoaId?: string;
 }
 
 /** The API answered, but not with what the contract says. Carries no content. */
@@ -295,6 +319,26 @@ function readPerson(raw: unknown): Person {
   };
 }
 
+/** `idKey`: the upload answers with the id under another name. */
+function readCompanyDocument(raw: unknown, idKey = "id"): CompanyDocument {
+  const doc = record(raw);
+  return {
+    id: filledText(doc[idKey]),
+    type: filledText(doc.type),
+    // Without these it is still a file, only one that cannot be told to be valid.
+    issuedAt: orNull(doc.issuedAt ?? null, civilDate),
+    referenceDate: orNull(doc.referenceDate ?? null, civilDate),
+    sizeBytes: orNull(doc.sizeBytes ?? null, count),
+  };
+}
+
+/** Only a help: whatever is wrong with it is as if it had not come. */
+function readSuggestion(raw: unknown): Suggestion {
+  const r = (raw ?? {}) as Raw;
+  const read = (value: unknown) => (typeof value === "string" && value.trim()) || null;
+  return { razaoSocial: read(r.razaoSocial), cnpj: read(r.cnpj) };
+}
+
 export function parseDossier(raw: unknown): Dossier | null {
   return attempt(() => {
     const r = record(raw);
@@ -302,10 +346,8 @@ export function parseDossier(raw: unknown): Dossier | null {
       empresa: readCompany(r.empresa),
       declaracoes: readDeclarations(r.declaracoes),
       pessoas: list(r.pessoas).map(readPerson),
-      documentosEmpresa: list(r.documentosEmpresa).map((item) => {
-        const doc = record(item);
-        return { id: filledText(doc.id), type: filledText(doc.type) };
-      }),
+      documentosEmpresa: list(r.documentosEmpresa).map((item) => readCompanyDocument(item)),
+      sugestao: readSuggestion(r.sugestao),
     };
   });
 }
@@ -344,7 +386,11 @@ export function parseCompleteness(raw: unknown): Completeness | null {
       },
       avisos: list(r.avisos).map((item) => {
         const notice = record(item);
-        return { chave: filledText(notice.chave), mensagem: filledText(notice.mensagem) };
+        return {
+          chave: filledText(notice.chave),
+          mensagem: filledText(notice.mensagem),
+          ...(notice.pessoaId == null ? null : { pessoaId: filledText(notice.pessoaId) }),
+        };
       }),
     };
   });
@@ -447,6 +493,23 @@ export async function setTermsPerson(id: string): Promise<void> {
 
 export async function deletePerson(id: string): Promise<void> {
   await apiFetch<unknown>(endpoints.onboarding.dossierPerson(id), { method: "DELETE" });
+}
+
+/** Sending again replaces the file of the same type; there is no removing it. */
+export async function uploadCompanyDocument(
+  type: string,
+  file: File,
+  date: { issuedAt?: string; referenceDate?: string },
+  signal?: AbortSignal,
+): Promise<CompanyDocument> {
+  const body = new FormData();
+  body.append("file", file);
+  const raw = await apiFetch<unknown>(endpoints.onboarding.dossierCompanyDocument(type, date), {
+    method: "POST",
+    body,
+    signal,
+  });
+  return orMalformed(attempt(() => readCompanyDocument(raw, "documentId")));
 }
 
 /** Sending again replaces the file of the same type. */

@@ -69,6 +69,8 @@ let puts: Array<{ path: string; body: Body }>;
 /** Decides the failure of a PUT. */
 let failing: (body: Body) => Error | null;
 let completeness: unknown;
+/** What the GET suggests; absent in the versions of the API before it. */
+let sugestao: unknown;
 
 const settle = () => act(() => vi.advanceTimersByTimeAsync(1000));
 const sent = () => Object.assign({}, ...puts.map((put) => put.body)) as Body;
@@ -125,6 +127,7 @@ beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
   puts = [];
+  sugestao = undefined;
   failing = () => null;
   completeness = completenessBody({ brl: [missing("empresa"), missing("declaracoes")] });
   apiFetchMock.mockImplementation(async (path: string, init?: RequestInit) => {
@@ -151,12 +154,72 @@ beforeEach(() => {
         else section[key] = value;
       }
     }
-    return { ...structuredClone(stored), pessoas: [], documentosEmpresa: [], lockedFields: [] };
+    return {
+      ...structuredClone(stored),
+      sugestao,
+      pessoas: [],
+      documentosEmpresa: [],
+      lockedFields: [],
+    };
   });
 });
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+});
+
+describe("suggestion from the account", () => {
+  const SUGGESTED = { razaoSocial: "Nova Importadora Ltda.", cnpj: "11222333000181" };
+  const use = (name: string) => screen.queryByRole("button", { name: `Usar em ${name}` });
+
+  it("is shown below the empty fields, and fills in and saves nothing by itself", async () => {
+    sugestao = SUGGESTED;
+    await show("empresa");
+    expect(text()).toContain("Do seu cadastro: 11.222.333/0001-81 · Usar");
+    expect(text()).toContain("Do seu cadastro: Nova Importadora Ltda. · Usar");
+    expect(field("CNPJ").value + field("Razão social").value).toBe("");
+    type("Cidade", "Rio Branco");
+    await settle();
+    expect(sent()).toEqual({ addressCity: "Rio Branco", addressCountry: "BR" });
+  });
+
+  it("fills in and saves only the field whose Usar was pressed", async () => {
+    sugestao = SUGGESTED;
+    await show("empresa");
+    fireEvent.click(use("CNPJ")!);
+    expect(field("CNPJ").value).toBe("11.222.333/0001-81");
+    expect(document.activeElement).toBe(field("CNPJ"));
+    await settle();
+    expect(sent()).toEqual({ cnpj: "11222333000181" });
+    expect(use("CNPJ")).toBeNull();
+    fireEvent.click(use("Razão social")!);
+    await settle();
+    expect(sent()).toEqual(SUGGESTED);
+    expect(use("Razão social")).toBeNull();
+  });
+
+  it("is not over something typed, even if it is not a value yet", async () => {
+    sugestao = SUGGESTED;
+    await show("empresa", { empresa: { razaoSocial: "Outra" } });
+    expect(use("Razão social")).toBeNull();
+    type("CNPJ", "11.2");
+    expect(use("CNPJ")).toBeNull();
+    type("CNPJ", "");
+    expect(use("CNPJ")).not.toBeNull();
+  });
+
+  it.each([
+    ["absent", undefined],
+    ["null", null],
+    ["of nulls", { razaoSocial: null, cnpj: null }],
+    ["without the keys", {}],
+    ["blank or not a CNPJ", { razaoSocial: "  ", cnpj: "123" }],
+  ])("is not there when %s", async (_name, value) => {
+    sugestao = value;
+    await show("empresa");
+    expect(field("CNPJ")).toBeTruthy();
+    expect(text()).not.toContain("Do seu cadastro");
+  });
 });
 
 describe("a field that cannot be saved", () => {

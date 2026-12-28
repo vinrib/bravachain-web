@@ -182,6 +182,9 @@
       "openingDate": "Data de constituição",
       "datePlaceholder": "dd/mm/aaaa",
       "legalName": "Razão social",
+      "suggestion": "Do seu cadastro: {value}",
+      "useSuggestion": "Usar",
+      "useSuggestionIn": "Usar em {field}",
       "address": "Endereço da empresa",
       "street": "Rua, número e complemento",
       "city": "Cidade",
@@ -456,6 +459,65 @@
           "failed": "Não foi possível enviar o arquivo."
         }
       }
+    },
+    "documents": {
+      "title": "Documentos da empresa",
+      "subtitle": "Um cartão por documento.",
+      "count": "{ready} de {total} prontos",
+      "uses": {
+        "all": "Usado para todas as moedas",
+        "foreign": "Usado para dólar, euro e pagamentos internacionais",
+        "usdEur": "Usado para dólar e euro",
+        "intl": "Usado para pagamentos internacionais"
+      },
+      "because": {
+        "virtual": "aparece porque o endereço é virtual",
+        "indirect": "aparece porque há participação por outra empresa",
+        "thirdParties": "aparece porque há terceiros"
+      },
+      "names": {
+        "cnpjCard": "Cartão CNPJ",
+        "ownership": "Quadro societário",
+        "address": "Comprovante de endereço da empresa",
+        "operatingAddress": "Comprovante do endereço onde a empresa opera",
+        "balance": "Balanço, balancete ou DRE",
+        "revenue": "Comprovante de receita",
+        "chart": "Organograma societário assinado por um diretor",
+        "acts": "Atos das empresas sócias",
+        "agreement": "Acordo de sócios"
+      },
+      "oneIsEnough": "Basta um destes",
+      "paths": {
+        "articles": "Contrato social consolidado",
+        "certificate": "Certidão da Junta com a alteração contratual",
+        "record": "Ficha cadastral da Junta"
+      },
+      "files": {
+        "CONTRATO_SOCIAL": "Arquivo do contrato social",
+        "CERTIDAO_JUNTA": "Certidão da Junta",
+        "ALTERACAO_CONTRATUAL": "Alteração contratual",
+        "FICHA_CADASTRAL_JUNTA": "Arquivo da ficha cadastral"
+      },
+      "needsBoth": "O cartão fica pronto com os dois arquivos.",
+      "bothReady": "Pronto · os dois arquivos enviados",
+      "readyWith": "Este item já está pronto com: {path}.",
+      "optional": "Opcional: envie se a empresa tiver.",
+      "covered": "O organograma enviado já atende a este item.",
+      "issuedAt": "Data de emissão",
+      "issuedAtRequired": "Informe a data de emissão para enviar o arquivo.",
+      "referenceDate": "Data de referência",
+      "referenceDateRequired": "Informe a data de referência para enviar o arquivo.",
+      "referenceHint": "Último dia do período do documento.",
+      "status": {
+        "ready": "Pronto",
+        "expiring": "{days, plural, one {Pronto · vence em # dia} other {Pronto · vence em # dias}}",
+        "old": "Pronto · emitido há mais de 90 dias",
+        "expired": "Documento vencido. Envie um mais recente.",
+        "sent": "Arquivo enviado",
+        "notCounted": "Arquivo recebido, mas este item ainda falta no cadastro."
+      },
+      "ofPeople": "Documentos que faltam dos sócios e administradores",
+      "goToPeople": "Ir para Sócios"
     },
     "resume": {
       "title": "Você tem um cadastro salvo pela metade",
