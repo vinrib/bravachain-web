@@ -336,6 +336,8 @@
       "empty": "Nenhuma pessoa cadastrada ainda.",
       "noName": "Pessoa sem nome",
       "add": "Adicionar pessoa",
+      "updatingList": "Atualizando a lista…",
+      "listError": "Não foi possível atualizar a lista.",
       "edit": "Editar {name}",
       "complete": "Cadastro completo",
       "missing": "Falta: {items}",

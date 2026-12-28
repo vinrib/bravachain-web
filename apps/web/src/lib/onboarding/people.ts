@@ -94,6 +94,8 @@ export interface PeopleSnapshot {
   people: Person[];
   /** Whether something was stored that the completeness was not read again for. */
   stale: boolean;
+  /** While a new form waits for the list to have whom a closed one may have created. */
+  adding: "waiting" | "failed" | null;
   draft: PersonDraft | null;
   terms: { saving: string | null; failed: boolean };
   /** Whether closing the page now would lose something. */
@@ -107,8 +109,6 @@ interface Attempt {
   /** Who was there before it. */
   known: Set<string>;
   names: Set<string>;
-  /** Whether the registration was read after it. */
-  read: boolean;
 }
 
 interface OpenPerson {
@@ -124,7 +124,9 @@ interface OpenPerson {
   uncertain: Set<string>;
   /** Counts the edits, to tell whether a running save has them all. */
   version: number;
-  running: { version: number; done: Promise<boolean> } | null;
+  running: { version: number; sent: Changes; done: Promise<boolean> } | null;
+  /** Closed by the person: nothing else of it is to be stored. */
+  closed: boolean;
   attempt: Attempt | null;
   proofDate: ProofDate;
   uploads: Map<PersonFileType, UploadState>;
@@ -178,8 +180,9 @@ class PeopleStore {
   private terms: PeopleSnapshot["terms"] = { saving: null, failed: false };
   private lastKey = 0;
   private stale = false;
-  /** Outlives the form: cancelling and adding again is also a new try. */
-  private unread: Attempt | null = null;
+  /** Closed form whose creation may have worked. Only to wait for it: never to change it. */
+  private unsettled: OpenPerson | null = null;
+  private adding: PeopleSnapshot["adding"] = null;
   private listeners = new Set<() => void>();
   private snapshot: PeopleSnapshot;
 
@@ -200,9 +203,36 @@ class PeopleStore {
 
   // --- Form -----------------------------------------------------------------
 
-  /** Opens a person, or a new one without an id. */
-  edit = (id: string | null) => {
+  /**
+   * Opens a new person. After a creation whose outcome is not known, the list
+   * is updated first, so that nobody types again who is already there.
+   */
+  add = async (): Promise<void> => {
+    if (this.open || this.adding === "waiting") return;
+    if (this.unsettled) {
+      this.adding = "waiting";
+      this.emit();
+      try {
+        await this.unsettled.running?.done;
+        await this.reread();
+        this.unsettled = null;
+        this.adding = null;
+      } catch {
+        this.adding = "failed";
+      }
+      this.emit();
+      this.report();
+      if (this.adding || this.open) return;
+    }
+    this.start();
+  };
+
+  edit = (id: string) => {
     const person = this.people.find((item) => item.id === id);
+    if (person && this.adding !== "waiting") this.start(person);
+  };
+
+  private start(person?: Person) {
     const proof = person?.documents.find((item) => item.type === ADDRESS_PROOF);
     this.open = {
       key: ++this.lastKey,
@@ -216,19 +246,22 @@ class PeopleStore {
       uncertain: new Set(),
       version: 0,
       running: null,
-      attempt: person ? null : this.unread,
+      closed: false,
+      attempt: null,
       proofDate: { value: proof?.issuedAt ?? null, text: null },
       uploads: new Map(),
       files: new Map(),
       sending: new Map(),
     };
+    this.adding = null;
     this.emit();
-  };
+  }
 
   /** Closes the form and forgets what was not saved. */
   close = () => {
-    if (this.open && this.open.id === null) {
-      this.unread = this.open.attempt?.read === false ? this.open.attempt : null;
+    if (this.open) {
+      this.open.closed = true;
+      if (this.open.attempt) this.unsettled = this.open;
     }
     this.open = null;
     this.emit();
@@ -246,7 +279,9 @@ class PeopleStore {
     for (const [field, value] of Object.entries(changes)) {
       const key = field as keyof PersonFields;
       delete open.problems[key];
-      if (same(value, open.stored[key]) && !open.uncertain.has(key)) delete open.changes[key];
+      // One on its way is about to be the stored one, whatever is stored now.
+      const settled = !open.uncertain.has(key) && !(open.running && key in open.running.sent);
+      if (settled && same(value, open.stored[key])) delete open.changes[key];
       else Object.assign(open.changes, { [key]: value });
     }
     this.edited(open);
@@ -304,6 +339,7 @@ class PeopleStore {
       if (isMalformed(this.toDraft(open))) return false;
       const saved = await this.save(open);
       this.report();
+      if (open.closed) return true;
       if (!saved) return false;
     }
     const failed = await Promise.all(
@@ -332,26 +368,38 @@ class PeopleStore {
       if (open.running.version === open.version) return open.running.done;
       await open.running.done;
     }
+    if (open.closed) return false;
     if (!this.valuesOf(open).fullName?.trim()) {
       open.nameMissing = true;
       this.emit();
       return false;
     }
     if (open.id !== null && Object.keys(open.changes).length === 0) return true;
-    const done = this.deliver(open, { ...open.changes }).finally(() => {
+    const sent = { ...open.changes };
+    const done = this.deliver(open, sent).finally(() => {
       open.running = null;
       this.emit();
     });
-    open.running = { version: open.version, done };
+    open.running = { version: open.version, sent, done };
     this.emit();
     return done;
   }
 
-  private async deliver(open: OpenPerson, sent: Changes): Promise<boolean> {
+  private async deliver(open: OpenPerson, changes: Changes): Promise<boolean> {
     open.failure = null;
+    let sent = changes;
     try {
-      if (open.id === null) await this.create(open, sent);
-      else await updatePerson(open.id, sent);
+      if (open.id !== null) {
+        await updatePerson(open.id, sent);
+      } else {
+        const outcome = await this.create(open, sent);
+        if (outcome !== "created") {
+          // Cancelled: whoever was created is in the list, and is left as is.
+          if (open.closed) return true;
+          sent = this.adopt(open, sent);
+          await updatePerson(open.id!, sent);
+        }
+      }
     } catch (error) {
       this.explain(open, sent, error);
       return false;
@@ -370,20 +418,19 @@ class PeopleStore {
   /**
    * Creates the person, once: after a POST without an answer, the registration
    * is read again and the person that is there is used, instead of a new one.
+   * Only within one form: another one is of another person.
    */
-  private async create(open: OpenPerson, sent: Changes): Promise<void> {
+  private async create(open: OpenPerson, sent: Changes): Promise<"created" | "found" | "cancelled"> {
     const retrying = open.attempt !== null;
     if (open.attempt) {
-      const id = await this.findCreated(open.attempt);
-      if (id) return this.adopt(open, id, sent);
+      if (await this.findCreated(open, open.attempt)) return "found";
+      if (open.closed) return "cancelled";
     }
     open.attempt ??= {
       known: new Set(this.people.map((person) => person.id)),
       names: new Set(),
-      read: false,
     };
     open.attempt.names.add(sent.fullName!);
-    open.attempt.read = false;
     try {
       open.id = await createPerson(sent);
     } catch (error) {
@@ -392,35 +439,40 @@ class PeopleStore {
         throw error;
       }
       // Unread, the attempt stays open, and the next save starts by reading.
-      const id = await this.findCreated(open.attempt).catch(() => null);
-      if (!id) throw error;
-      return this.adopt(open, id, sent);
+      if (await this.findCreated(open, open.attempt).catch(() => false)) return "found";
+      throw error;
     }
     this.settle(open);
+    return "created";
   }
 
   /** The outcome of the POST is known, also for a form closed meanwhile. */
   private settle(open: OpenPerson) {
-    if (this.unread === open.attempt) this.unread = null;
+    if (this.unsettled === open) this.unsettled = null;
     open.attempt = null;
   }
 
-  private async adopt(open: OpenPerson, id: string, sent: Changes): Promise<void> {
-    open.id = id;
-    this.settle(open);
-    open.stored = this.people.find((person) => person.id === id)!.fields;
-    // The one that got there may be older than what is on the screen now.
-    await updatePerson(id, sent);
+  /**
+   * What is stored may be of an older version of the form, so all of the
+   * current one goes over it, with `null` in what is empty.
+   */
+  private adopt(open: OpenPerson, sent: Changes): Changes {
+    const current = this.valuesOf(open);
+    open.stored = this.people.find((person) => person.id === open.id)!.fields;
+    open.changes = { ...current };
+    // The API does not take an empty name.
+    return { ...current, fullName: current.fullName ?? sent.fullName };
   }
 
-  private async findCreated(attempt: Attempt): Promise<string | null> {
+  private async findCreated(open: OpenPerson, { known, names }: Attempt): Promise<boolean> {
     await this.reread();
-    attempt.read = true;
-    const { known, names } = attempt;
     const created = this.people.find(
       ({ id, fields }) => !known.has(id) && fields.fullName !== null && names.has(fields.fullName),
     );
-    return created?.id ?? null;
+    if (!created) return false;
+    open.id = created.id;
+    this.settle(open);
+    return true;
   }
 
   private async reread(): Promise<void> {
@@ -614,6 +666,7 @@ class PeopleStore {
     return {
       people: this.people,
       stale: this.stale,
+      adding: this.adding,
       draft,
       terms: this.terms,
       unsaved: sending || this.terms.saving !== null || Boolean(draft?.dirty || draft?.saving),
@@ -623,6 +676,7 @@ class PeopleStore {
 
 export type PeopleActions = Pick<
   PeopleStore,
+  | "add"
   | "edit"
   | "close"
   | "showPart"

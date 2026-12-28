@@ -336,6 +336,8 @@
       "empty": "No one registered yet.",
       "noName": "Person without a name",
       "add": "Add person",
+      "updatingList": "Updating the list…",
+      "listError": "We couldn't update the list.",
       "edit": "Edit {name}",
       "complete": "Registration complete",
       "missing": "Missing: {items}",

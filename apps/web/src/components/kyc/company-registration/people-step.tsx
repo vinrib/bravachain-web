@@ -44,7 +44,8 @@ export function PeopleStep({
 }) {
   const t = useTranslations("companyRegistration");
   const locale = useLocale();
-  const { draft, terms, actions } = people;
+  const { draft, adding, terms, actions } = people;
+  const busy = draft !== null || adding === "waiting";
   const [removing, setRemoving] = useState<Person | null>(null);
   const addButton = useRef<HTMLButtonElement>(null);
   const formHeading = useRef<HTMLHeadingElement>(null);
@@ -81,7 +82,7 @@ export function PeopleStep({
                   person={person}
                   name={nameOf(person)}
                   missing={completeness && missingOfPerson(completeness, person.id)}
-                  busy={draft !== null}
+                  busy={busy}
                   onEdit={() => actions.edit(person.id)}
                   onRemove={() => setRemoving(person)}
                 />
@@ -93,12 +94,30 @@ export function PeopleStep({
             variant="secondary"
             className="self-start aria-disabled:cursor-default aria-disabled:opacity-50"
             // Not `disabled`: the focus comes back here when the form closes.
-            aria-disabled={draft !== null}
-            onClick={() => draft === null && actions.edit(null)}
+            aria-disabled={busy}
+            onClick={() => void actions.add()}
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             {t("people.add")}
           </Button>
+          <p role="status" className="text-sm text-muted-foreground empty:hidden">
+            {adding === "waiting" && t("people.updatingList")}
+          </p>
+          {adding === "failed" && (
+            <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-destructive">
+              <p>{t("people.listError")}</p>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  // This button is about to leave the screen.
+                  addButton.current?.focus();
+                  void actions.add();
+                }}
+              >
+                {t("retry")}
+              </Button>
+            </div>
+          )}
         </Card>
 
         {sumIsOff && <Notice>{t("people.sum", { sum })}</Notice>}

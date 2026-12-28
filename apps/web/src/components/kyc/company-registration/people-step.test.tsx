@@ -493,8 +493,8 @@ describe("saving a person", () => {
     expect(rows()).toHaveLength(1);
   });
 
-  it("does not create again after cancelling a try that is not known to have failed", async () => {
-    await show();
+  /** Creates Carlos and loses the answer; the registration cannot be read until `back`. */
+  async function loseCarlos() {
     const answer = apiFetchMock.getMockImplementation()!;
     let offline = false;
     apiFetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
@@ -502,21 +502,161 @@ describe("saving a person", () => {
       return answer(url, init);
     });
     after = (call) => {
-      offline = call.method === "POST";
-      if (offline) throw LOST;
+      if (call.method !== "POST") return;
+      after = () => {};
+      offline = true;
+      throw LOST;
     };
     click("Adicionar pessoa");
     type("Nome completo", "Carlos Mendes");
+    type("CPF", "12345678909");
+    type("Telefone", "(68) 99999-0000");
+    click("Salvar pessoa");
+    await settle();
+    return { back: () => (offline = false) };
+  }
+  const CARLOS = {
+    id: "new1",
+    fullName: "Carlos Mendes",
+    cpf: "12345678909",
+    phone: "(68) 99999-0000",
+  };
+  async function saveMaria() {
+    type("Nome completo", "Maria Souza");
+    type("Cidade", "Xapuri");
+    click("Salvar pessoa");
+    await settle();
+  }
+
+  it("does not create again after cancelling a try that is not known to have failed", async () => {
+    await show();
+    const { back } = await loseCarlos();
+    click("Cancelar");
+    expect(screen.queryByRole("list", { name: "Pessoas cadastradas" })).toBeNull();
+    back();
+    click("Adicionar pessoa");
+    await settle();
+    // There to be seen, before anyone types the same person again.
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0]).toContain("Carlos Mendes");
+    expect(of("POST")).toHaveLength(1);
+  });
+
+  it("never changes, from a new form, the person of a cancelled try", async () => {
+    await show();
+    const { back } = await loseCarlos();
+    click("Cancelar");
+    back();
+    click("Adicionar pessoa");
+    await settle();
+    await saveMaria();
+    expect(of("PATCH")).toEqual([]);
+    expect(people).toHaveLength(2);
+    expect(people[0]).toMatchObject({ ...CARLOS, endereco: { city: null } });
+    expect(people[1]).toMatchObject({ fullName: "Maria Souza", cpf: null, phone: null });
+    expect(rows()).toHaveLength(2);
+  });
+
+  it.each([
+    ["is answered", false],
+    ["loses its answer", true],
+  ])("never does it either when the creation, still on its way, %s", async (_name, lost) => {
+    await show();
+    const release = hold((call) => call.body.fullName === "Carlos Mendes");
+    if (lost) {
+      after = (call) => {
+        if (call.body.fullName === "Carlos Mendes") throw LOST;
+      };
+    }
+    click("Adicionar pessoa");
+    type("Nome completo", "Carlos Mendes");
+    type("CPF", "12345678909");
+    type("Telefone", "(68) 99999-0000");
     click("Salvar pessoa");
     await settle();
     click("Cancelar");
-    offline = false;
     click("Adicionar pessoa");
-    type("Nome completo", "Carlos Mendes");
+    click("Adicionar pessoa");
+    await settle();
+    const openedEarly = maybe("Nome completo") !== null;
+    await release();
+    await saveMaria();
+    expect(of("PATCH")).toEqual([]);
+    expect(people).toHaveLength(2);
+    expect(people[0]).toMatchObject({ ...CARLOS, endereco: { city: null } });
+    expect(people[1]).toMatchObject({ fullName: "Maria Souza", cpf: null, phone: null });
+    expect(openedEarly).toBe(false);
+  });
+
+  it("does not open a new form until the list could be updated", async () => {
+    await show();
+    const { back } = await loseCarlos();
+    click("Cancelar");
+    click("Adicionar pessoa");
+    await settle();
+    expect(maybe("Nome completo")).toBeNull();
+    expect(screen.getByRole("alert").textContent).toContain("Não foi possível atualizar a lista.");
+    click("Tentar de novo");
+    await settle();
+    expect(maybe("Nome completo")).toBeNull();
+    back();
+    click("Tentar de novo");
+    await settle();
+    expect(field("Nome completo").value).toBe("");
+    expect(text()).not.toContain("Não foi possível atualizar a lista.");
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0]).toContain("Carlos Mendes");
+  });
+
+  it("leaves nothing of the older version when trying again in the same form", async () => {
+    await show();
+    const { back } = await loseCarlos();
+    back();
+    type("Telefone", "");
     click("Salvar pessoa");
     await settle();
     expect(of("POST")).toHaveLength(1);
     expect(people).toHaveLength(1);
+    expect(people[0]).toMatchObject({ ...CARLOS, phone: null });
+    // The whole form, and not only what was touched.
+    expect(of("PATCH")[0]!.body).toMatchObject({ phone: null, email: null, addressCity: null });
+  });
+
+  it.each([
+    ["answered", false],
+    ["lost", true],
+  ])("keeps what was cleared while the creation was on its way (%s)", async (_name, lost) => {
+    await show();
+    const release = hold((call) => call.method === "POST");
+    if (lost) {
+      after = (call) => {
+        if (call.method === "POST") throw LOST;
+      };
+    }
+    click("Adicionar pessoa");
+    type("Nome completo", "Carlos Mendes");
+    type("Telefone", "(68) 99999-0000");
+    click("Salvar pessoa");
+    await settle();
+    type("Telefone", "");
+    await release();
+    expect(people).toHaveLength(1);
+    expect(people[0]).toMatchObject({ phone: null });
+    expect(maybe("Nome completo")).toBeNull();
+  });
+
+  it("does not store what was typed after the save and then cancelled", async () => {
+    await show();
+    const release = hold((call) => call.method === "POST");
+    click("Adicionar pessoa");
+    type("Nome completo", "Carlos Mendes");
+    click("Salvar pessoa");
+    await settle();
+    type("Cidade", "Xapuri");
+    click("Cancelar");
+    await release();
+    expect(of("PATCH")).toEqual([]);
+    expect(rows()).toHaveLength(1);
   });
 
   it("takes as another person the one added after a creation cancelled halfway", async () => {
