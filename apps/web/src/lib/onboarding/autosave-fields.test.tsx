@@ -48,6 +48,23 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+describe("a registration that was already sent", () => {
+  it("keeps what was typed to be sent later, and blames no field", async () => {
+    const { result } = mount();
+    answer = () => new ApiError(409, RAW, "dossier_locked");
+    act(() => result.current.edit("company", { cnpj: "NEW", name: "A" }));
+    await wait();
+    expect(sent).toHaveLength(1);
+    expect(result.current.problems.company).toEqual({});
+    expect(result.current).toMatchObject({ status: "error", unsaved: true });
+    expect(result.current.values.company).toMatchObject({ cnpj: "NEW", name: "A" });
+    answer = () => null;
+    await act(async () => void (await result.current.flush()));
+    expect(sent[1]).toEqual({ cnpj: "NEW", name: "A" });
+    expect(result.current.status).toBe("saved");
+  });
+});
+
 describe("a field with an invalid format", () => {
   it("is kept as typed and never sent, while the others are saved", async () => {
     const { result } = mount();

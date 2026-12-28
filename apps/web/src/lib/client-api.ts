@@ -19,19 +19,24 @@ export class ApiError extends Error {
     message: string,
     /** Machine-readable error code from the backend body, when present. */
     public code?: string,
+    /** The whole body, not validated, for the errors that say more than a code. */
+    public body: unknown = null,
   ) {
     super(message);
     this.name = "ApiError";
   }
 }
 
-async function parseError(res: Response): Promise<{ message: string; code?: string }> {
+async function parseError(
+  res: Response,
+): Promise<{ message: string; code?: string; body: unknown }> {
   const body = (await res.json().catch(() => null)) as
     | { message?: string; code?: string }
     | null;
   return {
     message: body?.message ?? res.statusText,
     code: body?.code,
+    body,
   };
 }
 
@@ -52,7 +57,7 @@ export async function apiFetch<T>(
   });
 
   if (!res.ok) {
-    const { message, code } = await parseError(res);
+    const { message, code, body } = await parseError(res);
     // Central interceptor: any authenticated admin call that comes back with
     // "MFA enrollment required" sends the user to the activation wizard, so no
     // individual screen has to handle it. Guarded against a redirect loop when
@@ -63,7 +68,7 @@ export async function apiFetch<T>(
     ) {
       window.location.assign(`${MFA_ENROLLMENT_PATH}?required=1`);
     }
-    throw new ApiError(res.status, message, code);
+    throw new ApiError(res.status, message, code, body);
   }
   if (res.status === 204) return undefined as T;
   return res.json() as Promise<T>;

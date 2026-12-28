@@ -163,39 +163,45 @@ export function isDossierDisabled(err: unknown): boolean {
   return err instanceof ApiError && err.status === 404 && err.code === "feature_disabled";
 }
 
+/** The registration was already sent, so nothing of it can be changed. */
+export function isDossierLocked(err: unknown): boolean {
+  return err instanceof ApiError && err.status === 409 && err.code === "dossier_locked";
+}
+
 // --- Validation -------------------------------------------------------------
+// The readers are also used by `submission.ts`.
 
 type Raw = Record<string, unknown>;
 
-class Mismatch extends Error {}
+export class Mismatch extends Error {}
 
-function record(value: unknown): Raw {
+export function record(value: unknown): Raw {
   if (typeof value !== "object" || value === null || Array.isArray(value)) throw new Mismatch();
   return value as Raw;
 }
 
-function list(value: unknown): unknown[] {
+export function list(value: unknown): unknown[] {
   if (!Array.isArray(value)) throw new Mismatch();
   return value;
 }
 
-function text(value: unknown): string {
+export function text(value: unknown): string {
   if (typeof value !== "string") throw new Mismatch();
   return value;
 }
 
-function filledText(value: unknown): string {
+export function filledText(value: unknown): string {
   const result = text(value);
   if (!result.trim()) throw new Mismatch();
   return result;
 }
 
-function count(value: unknown): number {
+export function count(value: unknown): number {
   if (typeof value !== "number" || !Number.isFinite(value)) throw new Mismatch();
   return value;
 }
 
-function flag(value: unknown): boolean {
+export function flag(value: unknown): boolean {
   if (typeof value !== "boolean") throw new Mismatch();
   return value;
 }
@@ -215,14 +221,14 @@ function civilDate(value: unknown): string {
 }
 
 /** `null` is an empty field; an absent key is a mismatch. */
-function orNull<T>(value: unknown, read: (value: unknown) => T): T | null {
+export function orNull<T>(value: unknown, read: (value: unknown) => T): T | null {
   return value === null ? null : read(value);
 }
 
 const textOrNull = (value: unknown) => orNull(value, text);
 const flagOrNull = (value: unknown) => orNull(value, flag);
 
-function attempt<T>(read: () => T): T | null {
+export function attempt<T>(read: () => T): T | null {
   try {
     return read();
   } catch (err) {
@@ -352,20 +358,22 @@ export function parseDossier(raw: unknown): Dossier | null {
   });
 }
 
+export function readMissing(raw: unknown): MissingItem {
+  const missing = record(raw);
+  const etapa = API_STEPS.find((step) => step === missing.etapa);
+  if (!etapa) throw new Mismatch();
+  return {
+    chave: filledText(missing.chave),
+    rotulo: filledText(missing.rotulo),
+    etapa,
+    ...(missing.pessoaId == null ? null : { pessoaId: filledText(missing.pessoaId) }),
+  };
+}
+
 function readRail(raw: unknown): RailCompleteness {
   const r = record(raw);
   const completo = flag(r.completo);
-  const faltando = list(r.faltando).map((item): MissingItem => {
-    const missing = record(item);
-    const etapa = API_STEPS.find((step) => step === missing.etapa);
-    if (!etapa) throw new Mismatch();
-    return {
-      chave: filledText(missing.chave),
-      rotulo: filledText(missing.rotulo),
-      etapa,
-      ...(missing.pessoaId == null ? null : { pessoaId: filledText(missing.pessoaId) }),
-    };
-  });
+  const faltando = list(r.faltando).map(readMissing);
   // Contradictory rails could mark an unfinished step as done.
   if (completo !== (faltando.length === 0)) throw new Mismatch();
   return r.vencendoEmDias == null
@@ -396,12 +404,44 @@ export function parseCompleteness(raw: unknown): Completeness | null {
   });
 }
 
-function orMalformed<T>(parsed: T | null): T {
+export function orMalformed<T>(parsed: T | null): T {
   if (parsed === null) throw new DossierResponseError("malformed");
   return parsed;
 }
 
 // --- Requests ---------------------------------------------------------------
+
+const lockedListeners = new Set<() => void>();
+const writesUnderWay = new Set<Promise<void>>();
+
+/** Calls `listener` whenever a write finds the registration locked. Returns how to stop. */
+export function onDossierLocked(listener: () => void): () => void {
+  lockedListeners.add(listener);
+  return () => void lockedListeners.delete(listener);
+}
+
+/** Resolves once no write is on its way, whether they worked or not. */
+export async function writesSettled(): Promise<void> {
+  while (writesUnderWay.size > 0) await Promise.all(writesUnderWay);
+}
+
+/** Every request that changes the registration goes through here. */
+function write(path: string, init: RequestInit): Promise<unknown> {
+  const request = (async () => {
+    try {
+      return await apiFetch<unknown>(path, init);
+    } catch (error) {
+      if (isDossierLocked(error)) lockedListeners.forEach((listener) => listener());
+      throw error;
+    }
+  })();
+  const done: Promise<void> = request.then(
+    () => void writesUnderWay.delete(done),
+    () => void writesUnderWay.delete(done),
+  );
+  writesUnderWay.add(done);
+  return request;
+}
 
 export async function getDossier(): Promise<Dossier> {
   return orMalformed(parseDossier(await apiFetch<unknown>(endpoints.onboarding.dossier)));
@@ -424,7 +464,7 @@ function blankToNull(changes: object): Raw {
 }
 
 function put(path: string, body: Raw): Promise<unknown> {
-  return apiFetch<unknown>(path, { method: "PUT", body: JSON.stringify(body) });
+  return write(path, { method: "PUT", body: JSON.stringify(body) });
 }
 
 /** Turns decimal text into the numbers the API takes. */
@@ -468,7 +508,7 @@ const personJson = (changes: Partial<PersonFields>) =>
 
 /** Answers with the id. Without one there is no telling whether it was created. */
 export async function createPerson(fields: Partial<PersonFields>): Promise<string> {
-  const raw = await apiFetch<unknown>(endpoints.onboarding.dossierPeople, {
+  const raw = await write(endpoints.onboarding.dossierPeople, {
     method: "POST",
     body: personJson(fields),
   });
@@ -477,7 +517,7 @@ export async function createPerson(fields: Partial<PersonFields>): Promise<strin
 
 /** Partial: only the given keys change, and `null` clears. */
 export async function updatePerson(id: string, changes: Partial<PersonFields>): Promise<void> {
-  await apiFetch<unknown>(endpoints.onboarding.dossierPerson(id), {
+  await write(endpoints.onboarding.dossierPerson(id), {
     method: "PATCH",
     body: personJson(changes),
   });
@@ -485,14 +525,14 @@ export async function updatePerson(id: string, changes: Partial<PersonFields>): 
 
 /** Makes this the one person who accepts the terms: the API clears the others. */
 export async function setTermsPerson(id: string): Promise<void> {
-  await apiFetch<unknown>(endpoints.onboarding.dossierPerson(id), {
+  await write(endpoints.onboarding.dossierPerson(id), {
     method: "PATCH",
     body: JSON.stringify({ acceptsTerms: true }),
   });
 }
 
 export async function deletePerson(id: string): Promise<void> {
-  await apiFetch<unknown>(endpoints.onboarding.dossierPerson(id), { method: "DELETE" });
+  await write(endpoints.onboarding.dossierPerson(id), { method: "DELETE" });
 }
 
 /** Sending again replaces the file of the same type; there is no removing it. */
@@ -504,7 +544,7 @@ export async function uploadCompanyDocument(
 ): Promise<CompanyDocument> {
   const body = new FormData();
   body.append("file", file);
-  const raw = await apiFetch<unknown>(endpoints.onboarding.dossierCompanyDocument(type, date), {
+  const raw = await write(endpoints.onboarding.dossierCompanyDocument(type, date), {
     method: "POST",
     body,
     signal,
@@ -521,7 +561,7 @@ export async function uploadPersonDocument(
 ): Promise<PersonDocument> {
   const body = new FormData();
   body.append("file", file);
-  const raw = await apiFetch<unknown>(
+  const raw = await write(
     endpoints.onboarding.dossierPersonDocument(type, personId, issuedAt),
     { method: "POST", body },
   );

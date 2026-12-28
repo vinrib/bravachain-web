@@ -6,7 +6,12 @@ import { NextIntlClientProvider } from "next-intl";
 import pt from "@/locales/pt.json";
 import en from "@/locales/en.json";
 import { ApiError } from "@/lib/client-api";
-import { completenessBody, dossierBody, missing } from "@/lib/onboarding/dossier.fixtures";
+import {
+  completenessBody,
+  dossierBody,
+  missing,
+  submissionBody,
+} from "@/lib/onboarding/dossier.fixtures";
 
 const router = { push: vi.fn(), replace: vi.fn(), refresh: vi.fn() };
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
@@ -142,6 +147,7 @@ beforeEach(() => {
         missingDocuments: [],
       };
     }
+    if (path === `${DOSSIER}/submission`) return submissionBody();
     if (path === `${DOSSIER}/completeness`) return completeness;
     if (init?.method === "PUT") {
       const body = JSON.parse(String(init.body)) as Body;

@@ -45,19 +45,17 @@ export function stepHref(step: RegistrationStep): string {
 /** Repeats what the BRL rail misses in the other rails; it is no field of a step. */
 export const LEVEL_1_PREREQUISITE = "pre_requisito_nivel1";
 
-/**
- * What the API still misses in the registration, each with the step that asks
- * for it here: the files of a person are sent in the people step.
- */
+/** The step that asks for an item here: the files of a person are sent in the people step. */
+export const stepOfItem = (item: MissingItem): RegistrationStep =>
+  item.pessoaId ? "socios" : API_STEP.find(([, api]) => api === item.etapa)![0];
+
+/** What the API still misses in the registration, each with the step that asks for it. */
 export function missingItems(
   completeness: Completeness,
 ): Array<MissingItem & { step: RegistrationStep }> {
   return RAILS.flatMap((rail) => completeness.rails[rail].faltando)
     .filter((item) => item.chave !== LEVEL_1_PREREQUISITE)
-    .map((item) => ({
-      ...item,
-      step: item.pessoaId ? "socios" : API_STEP.find(([, api]) => api === item.etapa)![0],
-    }));
+    .map((item) => ({ ...item, step: stepOfItem(item) }));
 }
 
 export function nextStep(step: RegistrationStep): RegistrationStep {

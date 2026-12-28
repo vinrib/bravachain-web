@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { ApiError } from "@/lib/client-api";
+import { isDossierLocked } from "./dossier";
 
 /** Pause in the typing before a change is sent. */
 export const AUTOSAVE_DELAY_MS = 800;
@@ -58,7 +59,8 @@ function same(a: unknown, b: unknown): boolean {
 
 /** Answers that are about the content sent: sending it again would change nothing. */
 function refusalOf(error: unknown): "refused" | "conflict" | null {
-  if (!(error instanceof ApiError)) return null;
+  // A locked registration is not about any field: the changes stay to be sent.
+  if (!(error instanceof ApiError) || isDossierLocked(error)) return null;
   if (error.status === 400) return "refused";
   return error.status === 409 ? "conflict" : null;
 }

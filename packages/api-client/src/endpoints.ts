@@ -159,7 +159,21 @@ export const endpoints = {
     dossier: "/v1/onboarding/dossier",
     /** GET -> what is missing per rail (brl/usd/eur/intl). */
     dossierCompleteness: "/v1/onboarding/dossier/completeness",
-    /** PUT partial (absent = unchanged, null = clear) -> dossier + `lockedFields`. */
+    /** POST, no body -> { pronto: true }. Creates the account at Avenia: only on a
+     *  click. 409 `dossier_incomplete` | `account_needs_support`, 403
+     *  `EMAIL_NOT_VERIFIED`, 503 `account_unavailable`. */
+    dossierAccount: "/v1/onboarding/dossier/account",
+    /** GET -> the terms of Avenia. 409 `account_not_ready`, 503 `terms_unavailable`. */
+    dossierTerms: "/v1/onboarding/dossier/terms",
+    /** POST { versao: number, aceito: true }. 409 `terms_version_changed`, 503 `terms_accept_failed`. */
+    dossierTermsAccept: "/v1/onboarding/dossier/terms/accept",
+    /** GET -> { situacao, mensagem, atualizadoEm, podeReenviar }; POST
+     *  { declaracao: true, termosVersao } -> 202 with the same body. */
+    dossierSubmission: "/v1/onboarding/dossier/submission",
+    /** POST, as the one above, after a submission that can be sent again. */
+    dossierSubmissionResend: "/v1/onboarding/dossier/submission/resend",
+    /** PUT partial (absent = unchanged, null = clear) -> dossier + `lockedFields`.
+     *  Every write answers 409 `dossier_locked` once the registration was sent. */
     dossierCompany: "/v1/onboarding/dossier/company",
     /** PUT partial (absent = unchanged, null = clear) -> dossier. */
     dossierDeclarations: "/v1/onboarding/dossier/declarations",

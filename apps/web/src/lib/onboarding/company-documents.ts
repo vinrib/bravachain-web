@@ -268,7 +268,10 @@ class CompanyDocumentsStore {
 }
 
 export interface CompanyDocuments extends CompanyDocumentsSnapshot {
-  actions: Pick<CompanyDocumentsStore, "choosePath" | "setDate" | "upload" | "retry">;
+  actions: Pick<CompanyDocumentsStore, "choosePath" | "setDate" | "upload" | "retry"> & {
+    /** The state right now, for whoever waited for an upload. */
+    current: () => CompanyDocumentsSnapshot;
+  };
 }
 
 /**
@@ -282,7 +285,10 @@ export function useCompanyDocuments(
   onStored: () => void,
 ): CompanyDocuments {
   const [store] = useState(() => new CompanyDocumentsStore([...initial], earlier, onStored));
-  const [actions] = useState<CompanyDocuments["actions"]>(() => ({ ...store }));
+  const [actions] = useState<CompanyDocuments["actions"]>(() => ({
+    ...store,
+    current: store.getSnapshot,
+  }));
   const snapshot = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
 
   useEffect(() => {

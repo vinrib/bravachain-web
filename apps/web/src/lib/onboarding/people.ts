@@ -7,6 +7,7 @@ import {
   createPerson,
   deletePerson,
   getDossier,
+  isDossierLocked,
   setTermsPerson,
   updatePerson,
   uploadPersonDocument,
@@ -495,7 +496,7 @@ class PeopleStore {
       // Typed over since: the refusal was of the older value.
       if (same(current[field], sent[field])) open.problems[field] ??= { reason };
     };
-    if (status === 409 && sent.cpf) return refuse("cpf", "conflict");
+    if (status === 409 && sent.cpf && !isDossierLocked(error)) return refuse("cpf", "conflict");
     if (status === 400 && error instanceof Error) {
       // The messages of the API begin with the name of the field.
       const words = new Set(error.message.match(/\w+/g));

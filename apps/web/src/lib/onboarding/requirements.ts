@@ -1,5 +1,12 @@
 import type { FieldProblems } from "./autosave";
-import type { CompanyFields, Completeness, DeclarationFields } from "./dossier";
+import {
+  RAILS,
+  type CompanyFields,
+  type Completeness,
+  type DeclarationFields,
+  type MissingItem,
+  type Rail,
+} from "./dossier";
 import {
   amountRule,
   cnpjRule,
@@ -10,7 +17,7 @@ import {
   textRule,
   type FieldRule,
 } from "./fields";
-import { missingItems, type RegistrationStep } from "./registration-steps";
+import { LEVEL_1_PREREQUISITE, missingItems, type RegistrationStep } from "./registration-steps";
 
 export const DESCRIPTION_MIN = 200;
 export const DESCRIPTION_MAX = 2000;
@@ -126,6 +133,37 @@ export function declarationsBlocker(
 }
 
 type Missing = ReturnType<typeof missingItems>[number];
+
+/** Whether the API misses nothing, in any currency. */
+export const isComplete = ({ rails }: Completeness) => RAILS.every((rail) => rails[rail].completo);
+
+/** An item to fill in before sending, with the currencies that wait for it. */
+export type MissingToSend = Missing & { rails: Rail[] };
+
+export const sameItem = (a: MissingItem, b: MissingItem) =>
+  a.chave === b.chave && a.pessoaId === b.pessoaId;
+
+/** Everything the API still misses, each item once. */
+export function missingToSend(completeness: Completeness): MissingToSend[] {
+  const { rails } = completeness;
+  const lists = (rail: Rail, wanted: (item: MissingItem) => boolean) =>
+    rails[rail].faltando.some(wanted);
+  return missingItems(completeness)
+    .filter((item, index, all) => all.findIndex((other) => sameItem(item, other)) === index)
+    .map((item) => {
+      const ofReais = lists("brl", (other) => sameItem(item, other));
+      return {
+        ...item,
+        rails: RAILS.filter((rail) =>
+          lists(
+            rail,
+            (other) =>
+              sameItem(item, other) || (ofReais && other.chave === LEVEL_1_PREREQUISITE),
+          ),
+        ),
+      };
+    });
+}
 
 function labelsOf(completeness: Completeness | null, wanted: (item: Missing) => boolean): string[] {
   if (!completeness) return [];

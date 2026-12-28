@@ -4,7 +4,12 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { NextIntlClientProvider } from "next-intl";
 import pt from "@/locales/pt.json";
 import { ApiError } from "@/lib/client-api";
-import { completenessBody, dossierBody, missing } from "@/lib/onboarding/dossier.fixtures";
+import {
+  completenessBody,
+  dossierBody,
+  missing,
+  submissionBody,
+} from "@/lib/onboarding/dossier.fixtures";
 import type { AutosaveStatus } from "@/lib/onboarding/autosave";
 
 const router = { push: vi.fn(), replace: vi.fn(), refresh: vi.fn() };
@@ -96,6 +101,7 @@ beforeEach(() => {
     "/v1/onboarding/status": status("PENDING"),
     [DOSSIER]: NAMED,
     [COMPLETENESS]: completenessBody({ brl: [missing("empresa")] }),
+    [`${DOSSIER}/submission`]: submissionBody(),
   };
   apiFetchMock.mockImplementation((path: string) => {
     const body = bodies[path];
@@ -249,11 +255,10 @@ describe("frame", () => {
     await screen.findByText("4 de 4 etapas preenchidas");
   });
 
-  it.each([["revisao", "Revisão"]])("shows only the frame in %s", async (etapa, name) => {
-    await show(etapa);
-    await title(name);
-    expect(text()).toContain("Esta etapa ainda não está disponível.");
-    expect(document.querySelectorAll("input, select, textarea")).toHaveLength(0);
+  // The rest of it is in review-step.test.tsx.
+  it("goes no further than the review", async () => {
+    await show("revisao");
+    await title("Revisão");
     expect(screen.queryByRole("button", { name: "Continuar" })).toBeNull();
   });
 
@@ -264,7 +269,6 @@ describe("frame", () => {
   ])("shows the fields in %s", async (etapa, name) => {
     await show(etapa);
     await title(name);
-    expect(text()).not.toContain("Esta etapa ainda não está disponível.");
     expect(document.querySelectorAll("input, select, textarea").length).toBeGreaterThan(0);
   });
 });

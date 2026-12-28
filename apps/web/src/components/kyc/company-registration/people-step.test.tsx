@@ -12,6 +12,7 @@ import {
   dossierBody,
   missing,
   personBody,
+  submissionBody,
 } from "@/lib/onboarding/dossier.fixtures";
 
 const router = { push: vi.fn(), replace: vi.fn(), refresh: vi.fn() };
@@ -192,6 +193,7 @@ beforeEach(() => {
         missingDocuments: [],
       };
     }
+    if (url === `${DOSSIER}/submission`) return submissionBody();
     if (url === `${DOSSIER}/completeness`) return completeness();
     if (init?.method) {
       const [path = "", query] = url.split("?");

@@ -23,6 +23,7 @@ import {
   type CompanyVerificationState,
   type VerificationTone,
 } from "@/lib/onboarding/company-verification";
+import { formatDate } from "@/lib/onboarding/format-date";
 import { VERIFICATION_PATH } from "@/lib/onboarding/registration-steps";
 import { kycStatusMeta } from "@/components/kyc/status-meta";
 import {
@@ -56,19 +57,6 @@ const COMPANY_ICON: Record<CompanyStep, IconType> = {
   rejected: XCircle,
   approved: ShieldCheck,
 };
-
-/** dd/mm/yyyy in São Paulo time, or `null` when the API sent no usable date. */
-function formatDate(value: string | null, locale: string): string | null {
-  if (!value) return null;
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return null;
-  return date.toLocaleDateString(locale, {
-    timeZone: "America/Sao_Paulo",
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  });
-}
 
 function StepCard({
   title,
