@@ -3,10 +3,14 @@ import {
   amountRule,
   cnpjRule,
   countRule,
+  cpfRule,
   dateRule,
   emailRule,
+  expiryDateRule,
   maskText,
   naicsRule,
+  percentRule,
+  phoneRule,
   postalCodeRule,
   textRule,
   todayInSaoPaulo,
@@ -166,6 +170,46 @@ describe("the other fields", () => {
     expect(parse(rule, "  abcde  ")).toBe("abcde");
     expect(parse(rule, "abcdef")).toBe("tooLong");
     expect(parse(rule, "   ")).toBeNull();
+  });
+});
+
+describe("a person", () => {
+  it("CPF: checked, masked and sent bare", () => {
+    expect(parse(cpfRule, "123.456.789-09")).toBe("12345678909");
+    expect(cpfRule.mask!("12345678909", false)).toBe("123.456.789-09");
+    expect(cpfRule.format("12345678909")).toBe("123.456.789-09");
+    for (const text of ["123.456.789-00", "123.456.789-19", "123.456.789", "111.111.111-11"]) {
+      expect(parse(cpfRule, text)).toBe("cpf");
+    }
+  });
+
+  it("ownership: above 0 and up to 100, with two decimals, in the language of the screen", () => {
+    const pt = percentRule("pt");
+    expect(parse(pt, "40")).toBe("40");
+    expect(parse(pt, "33,33")).toBe("33.33");
+    expect(parse(pt, "100")).toBe("100");
+    expect(pt.format("33.30")).toBe("33,3");
+    expect(percentRule("en").format("33.33")).toBe("33.33");
+    for (const text of ["0", "0,00", "100,01", "101", "33,333", "dez", ","]) {
+      expect(parse(pt, text)).toBe("percent");
+    }
+  });
+
+  it("phone: a country code or an area code, kept as typed", () => {
+    expect(parse(phoneRule, "(68) 99999-0000")).toBe("(68) 99999-0000");
+    expect(parse(phoneRule, "+1 415 555 0100")).toBe("+1 415 555 0100");
+    for (const text of ["9999", "telefone", "1234567890123456"]) {
+      expect(parse(phoneRule, text)).toBe("phone");
+    }
+  });
+
+  it("expiry date: past or future, up to the limit of the API", () => {
+    const rule = expiryDateRule("2026-12-27");
+    expect(parse(rule, "10/05/2031")).toBe("2031-05-10");
+    expect(parse(rule, "10/05/2020")).toBe("2020-05-10");
+    expect(parse(rule, "31/12/2056")).toBe("2056-12-31");
+    expect(parse(rule, "01/01/2057")).toBe("farDate");
+    expect(parse(rule, "31/02/2031")).toBe("date");
   });
 });
 

@@ -219,7 +219,7 @@ describe("frame", () => {
   it("marks as done, and lets go back to, only what the completeness confirms", async () => {
     bodies[COMPLETENESS] = completenessBody({ usd: [missing("pessoas")] });
     await show("socios");
-    await title("Sócios");
+    await title("Sócios e administradores");
     expect(
       steps()
         .getAllByRole("button")
@@ -250,7 +250,6 @@ describe("frame", () => {
   });
 
   it.each([
-    ["socios", "Sócios"],
     ["documentos", "Documentos"],
     ["revisao", "Revisão"],
   ])("shows only the frame in %s", async (etapa, name) => {

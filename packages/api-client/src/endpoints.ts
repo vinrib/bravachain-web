@@ -163,6 +163,15 @@ export const endpoints = {
     dossierCompany: "/v1/onboarding/dossier/company",
     /** PUT partial (absent = unchanged, null = clear) -> dossier. */
     dossierDeclarations: "/v1/onboarding/dossier/declarations",
+    /** POST (`fullName` required) -> { id }. 409: the CPF is of another person here. */
+    dossierPeople: "/v1/onboarding/dossier/people",
+    /** PATCH partial (absent = unchanged, null = clear) -> { id }; DELETE. */
+    dossierPerson: (id: string) => `/v1/onboarding/dossier/people/${encodeURIComponent(id)}`,
+    /** POST multipart (`file`); the person and the date go in the query. */
+    dossierPersonDocument: (type: string, personId: string, issuedAt?: string | null) => {
+      const query = new URLSearchParams({ personId, ...(issuedAt ? { issuedAt } : {}) });
+      return `/v1/onboarding/dossier/documents/${encodeURIComponent(type)}?${query}`;
+    },
   },
   /**
    * Read-only Avenia sub-account operational limits (GET /v1/limits).

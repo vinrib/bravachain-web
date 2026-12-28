@@ -231,6 +231,19 @@ describe("a field that cannot be saved", () => {
     expect(text()).not.toContain("Prisma");
   });
 
+  it.each([
+    ["empresa", "Site", "nova.com.br", "website"],
+    ["empresa", "Cidade", "Rio Branco", "addressCity"],
+    ["atividade", "Por que a empresa quer abrir a conta?", "Pagar", "openingReason"],
+  ] as const)("in %s, a 409 in %s does not speak of the CNPJ", async (step, name, value, key) => {
+    failing = (body) => (key in body ? new ApiError(409, RAW) : null);
+    await show(step);
+    type(name, value);
+    await settle();
+    expect(errorOf(name)).toContain("não foi aceito");
+    expect(text()).not.toContain("Este CNPJ já está cadastrado");
+  });
+
   it("shows a 400 in the field at fault and saves the rest", async () => {
     failing = (body) => ("website" in body ? new ApiError(400, RAW) : null);
     await show("empresa");
@@ -395,6 +408,56 @@ describe("company step", () => {
     click("Continuar");
     await settle();
     expect(sent()).toEqual({ addressCountry: "BR" });
+  });
+});
+
+describe("reading the completeness of a step filled in", () => {
+  const reads = () =>
+    apiFetchMock.mock.calls.filter(([path]) => path === `${DOSSIER}/completeness`).length;
+
+  it("happens once for each time it is saved", async () => {
+    await show("empresa", { empresa: COMPANY });
+    const start = reads();
+    type("Cidade", "Xapuri");
+    await settle();
+    expect(reads()).toBe(start + 1);
+    type("Cidade", "Brasileia");
+    await settle();
+    expect(reads()).toBe(start + 2);
+  });
+
+  it("happens once on Continuar, which saves and changes the step", async () => {
+    const view = await show("empresa", { empresa: COMPANY, declaracoes: DECLARATIONS });
+    const start = reads();
+    type("Cidade", "Xapuri");
+    click("Continuar");
+    await settle();
+    expect(router.push).toHaveBeenCalledTimes(1);
+    await view.go("atividade");
+    expect(reads()).toBe(start + 1);
+  });
+
+  it("happens once when the browser changes the step with something to save", async () => {
+    const view = await show("empresa", { empresa: COMPANY, declaracoes: DECLARATIONS });
+    const start = reads();
+    type("Cidade", "Xapuri");
+    await view.go("atividade");
+    expect(sent()).toEqual({ addressCity: "Xapuri" });
+    expect(reads()).toBe(start + 1);
+  });
+
+  it("goes on happening after a change of step that was given up", async () => {
+    failing = (body) => ("website" in body ? new ApiError(500, RAW) : null);
+    await show("empresa", { empresa: COMPANY });
+    type("Site", "x.com.br");
+    click("Continuar");
+    await settle();
+    expect(router.push).not.toHaveBeenCalled();
+    failing = () => null;
+    const start = reads();
+    click("Tentar de novo");
+    await settle();
+    expect(reads()).toBe(start + 1);
   });
 });
 

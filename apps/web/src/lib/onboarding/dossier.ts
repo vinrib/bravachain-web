@@ -53,11 +53,51 @@ export interface DeclarationFields {
   accountUseDescription: string | null;
 }
 
+/** The body of a person, with the address flat as in the POST and the PATCH. */
+export interface PersonFields {
+  fullName: string | null;
+  cpf: string | null;
+  dateOfBirth: string | null;
+  nationality: string | null;
+  birthCountry: string | null;
+  /** SOCIO and/or ADMIN. */
+  roles: string[];
+  /** Decimal text. */
+  ownershipPercent: string | null;
+  ownershipIsIndirect: boolean | null;
+  officerTitle: string | null;
+  email: string | null;
+  phone: string | null;
+  addressStreet: string | null;
+  addressCity: string | null;
+  addressState: string | null;
+  addressPostalCode: string | null;
+  addressCountry: string | null;
+  docType: string | null;
+  docNumber: string | null;
+  docIssuerCountry: string | null;
+  docExpiryDate: string | null;
+}
+
+/** A file the API has; the replaced ones do not come. */
+export interface PersonDocument {
+  id: string;
+  type: string;
+  issuedAt: string | null;
+}
+
+export interface Person {
+  id: string;
+  fields: PersonFields;
+  acceptsTerms: boolean;
+  documents: PersonDocument[];
+}
+
 export interface Dossier {
   empresa: CompanyFields;
   declaracoes: DeclarationFields;
-  /** Only what this version reads; the steps that edit them add the rest. */
-  pessoas: Array<{ id: string }>;
+  pessoas: Person[];
+  /** Only what this version reads; the step that sends them adds the rest. */
   documentosEmpresa: Array<{ id: string; type: string }>;
 }
 
@@ -71,6 +111,8 @@ export interface MissingItem {
   chave: string;
   rotulo: string;
   etapa: DossierApiStep;
+  /** Given when it is of one person. */
+  pessoaId?: string;
 }
 
 export interface RailCompleteness {
@@ -214,13 +256,52 @@ function readDeclarations(raw: unknown): DeclarationFields {
   };
 }
 
+function readPerson(raw: unknown): Person {
+  const r = record(raw);
+  const address = record(r.endereco);
+  return {
+    id: filledText(r.id),
+    fields: {
+      fullName: textOrNull(r.fullName),
+      cpf: textOrNull(r.cpf),
+      dateOfBirth: orNull(r.dateOfBirth, civilDate),
+      nationality: textOrNull(r.nationality),
+      birthCountry: textOrNull(r.birthCountry),
+      roles: list(r.roles).map(text),
+      ownershipPercent: orNull(r.ownershipPercent, decimal),
+      ownershipIsIndirect: flagOrNull(r.ownershipIsIndirect),
+      officerTitle: textOrNull(r.officerTitle),
+      email: textOrNull(r.email),
+      phone: textOrNull(r.phone),
+      addressStreet: textOrNull(address.street),
+      addressCity: textOrNull(address.city),
+      addressState: textOrNull(address.state),
+      addressPostalCode: textOrNull(address.postalCode),
+      addressCountry: textOrNull(address.country),
+      docType: textOrNull(r.docType),
+      docNumber: textOrNull(r.docNumber),
+      docIssuerCountry: textOrNull(r.docIssuerCountry),
+      docExpiryDate: orNull(r.docExpiryDate, civilDate),
+    },
+    acceptsTerms: flag(r.acceptsTerms),
+    documents: list(r.documentos).map((item) => {
+      const doc = record(item);
+      return {
+        id: filledText(doc.id),
+        type: filledText(doc.type),
+        issuedAt: orNull(doc.issuedAt, civilDate),
+      };
+    }),
+  };
+}
+
 export function parseDossier(raw: unknown): Dossier | null {
   return attempt(() => {
     const r = record(raw);
     return {
       empresa: readCompany(r.empresa),
       declaracoes: readDeclarations(r.declaracoes),
-      pessoas: list(r.pessoas).map((item) => ({ id: filledText(record(item).id) })),
+      pessoas: list(r.pessoas).map(readPerson),
       documentosEmpresa: list(r.documentosEmpresa).map((item) => {
         const doc = record(item);
         return { id: filledText(doc.id), type: filledText(doc.type) };
@@ -236,7 +317,12 @@ function readRail(raw: unknown): RailCompleteness {
     const missing = record(item);
     const etapa = API_STEPS.find((step) => step === missing.etapa);
     if (!etapa) throw new Mismatch();
-    return { chave: filledText(missing.chave), rotulo: filledText(missing.rotulo), etapa };
+    return {
+      chave: filledText(missing.chave),
+      rotulo: filledText(missing.rotulo),
+      etapa,
+      ...(missing.pessoaId == null ? null : { pessoaId: filledText(missing.pessoaId) }),
+    };
   });
   // Contradictory rails could mark an unfinished step as done.
   if (completo !== (faltando.length === 0)) throw new Mismatch();
@@ -295,6 +381,19 @@ function put(path: string, body: Raw): Promise<unknown> {
   return apiFetch<unknown>(path, { method: "PUT", body: JSON.stringify(body) });
 }
 
+/** Turns decimal text into the numbers the API takes. */
+function withNumbers(body: Raw, keys: readonly string[]): Raw {
+  const result = { ...body };
+  for (const key of keys) {
+    if (typeof result[key] !== "string") continue;
+    const amount = Number(result[key]);
+    // NaN would go out as null in JSON and erase the stored amount.
+    if (!Number.isFinite(amount)) throw new DossierResponseError("amount");
+    result[key] = amount;
+  }
+  return result;
+}
+
 /** Partial: only the given keys change, and `null` clears. */
 export async function saveCompany(changes: Partial<CompanyFields>): Promise<CompanyFields> {
   const raw = await put(endpoints.onboarding.dossierCompany, blankToNull(changes));
@@ -311,14 +410,66 @@ const AMOUNTS = ["annualRevenueUsd", "estimatedMonthlyVolumeUsd"] as const;
 export async function saveDeclarations(
   changes: Partial<DeclarationFields>,
 ): Promise<DeclarationFields> {
-  const body = blankToNull(changes);
-  for (const key of AMOUNTS) {
-    if (typeof body[key] !== "string") continue;
-    const amount = Number(body[key]);
-    // NaN would go out as null in JSON and erase the stored amount.
-    if (!Number.isFinite(amount)) throw new DossierResponseError("amount");
-    body[key] = amount;
-  }
+  const body = withNumbers(blankToNull(changes), AMOUNTS);
   return orMalformed(parseDossier(await put(endpoints.onboarding.dossierDeclarations, body)))
     .declaracoes;
+}
+
+// --- People -----------------------------------------------------------------
+
+const personJson = (changes: Partial<PersonFields>) =>
+  JSON.stringify(withNumbers(blankToNull(changes), ["ownershipPercent"]));
+
+/** Answers with the id. Without one there is no telling whether it was created. */
+export async function createPerson(fields: Partial<PersonFields>): Promise<string> {
+  const raw = await apiFetch<unknown>(endpoints.onboarding.dossierPeople, {
+    method: "POST",
+    body: personJson(fields),
+  });
+  return orMalformed(attempt(() => filledText(record(raw).id)));
+}
+
+/** Partial: only the given keys change, and `null` clears. */
+export async function updatePerson(id: string, changes: Partial<PersonFields>): Promise<void> {
+  await apiFetch<unknown>(endpoints.onboarding.dossierPerson(id), {
+    method: "PATCH",
+    body: personJson(changes),
+  });
+}
+
+/** Makes this the one person who accepts the terms: the API clears the others. */
+export async function setTermsPerson(id: string): Promise<void> {
+  await apiFetch<unknown>(endpoints.onboarding.dossierPerson(id), {
+    method: "PATCH",
+    body: JSON.stringify({ acceptsTerms: true }),
+  });
+}
+
+export async function deletePerson(id: string): Promise<void> {
+  await apiFetch<unknown>(endpoints.onboarding.dossierPerson(id), { method: "DELETE" });
+}
+
+/** Sending again replaces the file of the same type. */
+export async function uploadPersonDocument(
+  type: string,
+  personId: string,
+  file: File,
+  issuedAt: string | null,
+): Promise<PersonDocument> {
+  const body = new FormData();
+  body.append("file", file);
+  const raw = await apiFetch<unknown>(
+    endpoints.onboarding.dossierPersonDocument(type, personId, issuedAt),
+    { method: "POST", body },
+  );
+  return orMalformed(
+    attempt(() => {
+      const r = record(raw);
+      return {
+        id: filledText(r.documentId),
+        type: filledText(r.type),
+        issuedAt: orNull(r.issuedAt ?? null, civilDate),
+      };
+    }),
+  );
 }

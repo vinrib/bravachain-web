@@ -1,10 +1,5 @@
 import type { FieldProblems } from "./autosave";
-import {
-  RAILS,
-  type CompanyFields,
-  type Completeness,
-  type DeclarationFields,
-} from "./dossier";
+import type { CompanyFields, Completeness, DeclarationFields } from "./dossier";
 import {
   amountRule,
   cnpjRule,
@@ -15,7 +10,7 @@ import {
   textRule,
   type FieldRule,
 } from "./fields";
-import { apiStepOf, LEVEL_1_PREREQUISITE, type RegistrationStep } from "./registration-steps";
+import { missingItems, type RegistrationStep } from "./registration-steps";
 
 export const DESCRIPTION_MIN = 200;
 export const DESCRIPTION_MAX = 2000;
@@ -28,7 +23,8 @@ export const ACCOUNT_USE_MAX = 8000;
 /** The country shown until the person chooses one. */
 export const DEFAULT_COUNTRY = "BR";
 
-export const countryOf = (values: CompanyFields) => values.addressCountry ?? DEFAULT_COUNTRY;
+export const countryOf = (values: Pick<CompanyFields, "addressCountry">) =>
+  values.addressCountry ?? DEFAULT_COUNTRY;
 
 /** Parts of the address that count as filling it in. */
 export const ADDRESS_PARTS = [
@@ -129,15 +125,21 @@ export function declarationsBlocker(
   );
 }
 
-/** What the API still misses in a step, in its own words, each once. */
-export function missingLabels(
-  completeness: Completeness | null,
-  step: RegistrationStep,
-): string[] {
-  const etapa = apiStepOf(step);
-  if (!completeness || !etapa) return [];
-  const labels = RAILS.flatMap((rail) => completeness.rails[rail].faltando)
-    .filter((item) => item.etapa === etapa && item.chave !== LEVEL_1_PREREQUISITE)
-    .map((item) => item.rotulo);
-  return [...new Set(labels)];
+type Missing = ReturnType<typeof missingItems>[number];
+
+function labelsOf(completeness: Completeness | null, wanted: (item: Missing) => boolean): string[] {
+  if (!completeness) return [];
+  return [...new Set(missingItems(completeness).filter(wanted).map((item) => item.rotulo))];
 }
+
+/** What the API still misses in a step, in its own words, each once. */
+export const missingLabels = (completeness: Completeness | null, step: RegistrationStep) =>
+  labelsOf(completeness, (item) => item.step === step);
+
+/** What it misses in the people step that is of no one in particular. */
+export const missingOfNoOne = (completeness: Completeness | null) =>
+  labelsOf(completeness, (item) => item.step === "socios" && !item.pessoaId);
+
+/** What it misses of one person, the files included. */
+export const missingOfPerson = (completeness: Completeness | null, id: string) =>
+  labelsOf(completeness, (item) => item.pessoaId === id);

@@ -77,6 +77,91 @@ export function CheckboxPills({
   );
 }
 
+/** One choice of a few, as boxes over native radios. Nothing is chosen for the person. */
+export function RadioBoxes<V extends string>({
+  id,
+  label,
+  badge,
+  options,
+  value,
+  error,
+  disabled = false,
+  onChoose,
+  className,
+}: {
+  id: string;
+  label: string;
+  /** Beside the label. */
+  badge?: React.ReactNode;
+  options: ReadonlyArray<{ value: V; label: string; note?: string }>;
+  value: string | null;
+  error?: string | null;
+  disabled?: boolean;
+  onChoose: (value: V) => void;
+  /** Of the boxes, such as the columns of a grid. */
+  className?: string;
+}) {
+  return (
+    <div
+      role="radiogroup"
+      id={id}
+      tabIndex={-1}
+      aria-labelledby={`${id}-label`}
+      aria-describedby={error ? `${id}-error` : undefined}
+      className="flex min-w-0 flex-col gap-2 focus:outline-none"
+    >
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <p id={`${id}-label`} className="text-[13.5px] font-bold text-foreground">
+          {label}
+        </p>
+        {badge}
+      </div>
+      <div className={cn("grid gap-2", className)}>
+        {options.map((option) => {
+          const on = option.value === value;
+          return (
+            <label
+              key={option.value}
+              className={cn(
+                "flex min-h-[44px] min-w-0 cursor-pointer items-start gap-2.5 rounded-xl px-3.5 py-3 text-sm text-foreground ring-1 ring-inset transition-colors",
+                focusRing,
+                on
+                  ? "bg-primary/10 ring-[#0b6b4f] dark:ring-primary"
+                  : "bg-card ring-muted-foreground/35 hover:bg-muted",
+              )}
+            >
+              <input
+                type="radio"
+                name={id}
+                className="sr-only"
+                checked={on}
+                disabled={disabled}
+                onChange={() => onChoose(option.value)}
+              />
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "mt-0.5 h-4 w-4 shrink-0 rounded-full ring-inset",
+                  on ? "ring-[5px] ring-[#0b6b4f] dark:ring-primary" : "ring-[1.5px] ring-muted-foreground",
+                )}
+              />
+              <span className="min-w-0 break-words font-medium">
+                {option.label}
+                {option.note && (
+                  <span className="mt-0.5 block text-[13px] font-normal text-muted-foreground">
+                    {option.note}
+                  </span>
+                )}
+              </span>
+            </label>
+          );
+        })}
+      </div>
+      {error && <FieldError id={id}>{error}</FieldError>}
+    </div>
+  );
+}
+
 /** A question with two answers over native radios. Nothing is chosen for the person. */
 export function YesNoQuestion({
   id,
