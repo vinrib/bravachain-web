@@ -29,6 +29,19 @@ describe("terms of the platform", () => {
     expect(platformTerms()).toBeNull();
   });
 
+  it.each(["2026-12", "v1.0_b", "3", "a".repeat(32)])("takes the version %s", (version) => {
+    vi.stubEnv(VERSION, version);
+    expect(platformTerms()?.version).toBe(version);
+  });
+
+  it.each(["2026/12", "versão-1", "v 1", "v1\nv2", "a".repeat(33)])(
+    "has none with the version %j, which the API refuses",
+    (version) => {
+      vi.stubEnv(VERSION, version);
+      expect(platformTerms()).toBeNull();
+    },
+  );
+
   it.each([TERMS, PRIVACY])("has none when %s is not https", (name) => {
     for (const url of ["http://exemplo.invalid", "javascript:alert(1)", "/termos", "https://"]) {
       vi.stubEnv(name, url);

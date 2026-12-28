@@ -165,7 +165,7 @@ export const endpoints = {
     dossierAccount: "/v1/onboarding/dossier/account",
     /** GET -> the terms of Avenia. 409 `account_not_ready`, 503 `terms_unavailable`. */
     dossierTerms: "/v1/onboarding/dossier/terms",
-    /** POST { versao, aceito: true }. 409 `terms_version_changed`, 503 `terms_accept_failed`. */
+    /** POST { versao: number, aceito: true }. 409 `terms_version_changed`, 503 `terms_accept_failed`. */
     dossierTermsAccept: "/v1/onboarding/dossier/terms/accept",
     /** GET -> { situacao, mensagem, atualizadoEm, podeReenviar }; POST
      *  { declaracao: true, termosVersao } -> 202 with the same body. */

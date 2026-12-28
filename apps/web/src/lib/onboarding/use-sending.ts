@@ -76,7 +76,7 @@ export function useSending({
   const [notice, setNotice] = useState<SendingNotice | null>(null);
   const [task, setTask] = useState<Task | null>(null);
   /** The version whose box is ticked, so that a new one comes not ticked. */
-  const [acceptedVersion, setAcceptedVersion] = useState<string | null>(null);
+  const [acceptedVersion, setAcceptedVersion] = useState<number | null>(null);
   /** Not a state: the second click of a double one comes before the screen changes. */
   const running = useRef(false);
   const onScreen = useRef(true);
@@ -156,7 +156,7 @@ export function useSending({
 
   async function deliver(
     platformVersion: string,
-    toAccept: string | null,
+    toAccept: number | null,
     again: boolean,
   ): Promise<SendingNotice | null> {
     const unsettled = await settle();
@@ -174,7 +174,7 @@ export function useSending({
     }
     if (!onScreen.current) return null;
 
-    if (toAccept) {
+    if (toAccept !== null) {
       try {
         await acceptAveniaTerms(toAccept);
       } catch (error) {
@@ -192,7 +192,7 @@ export function useSending({
       submission.put(sent);
       return isLocked(sent) ? null : { kind: "notSent" };
     } catch (error) {
-      if (toAccept) terms.reload();
+      if (toAccept !== null) terms.reload();
       const known = await explain(error);
       if (known !== undefined) return known;
       return isUncertain(error) ? readSituation("notArrived") : { kind: "notSent" };
@@ -229,7 +229,7 @@ export function useSending({
     acceptedVersion,
     setAcceptedVersion,
     /** `toAccept`: version of the terms of Avenia still to be accepted, if any. */
-    send: (platformVersion: string, toAccept: string | null, again: boolean) =>
+    send: (platformVersion: string, toAccept: number | null, again: boolean) =>
       void run("send", () => deliver(platformVersion, toAccept, again)),
     prepare: () => void run("prepare", openAccount),
     check: () => void run("check", () => readSituation("notArrived")),

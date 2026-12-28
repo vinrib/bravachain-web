@@ -51,9 +51,10 @@ export interface AveniaDocument {
 
 export interface AveniaTerms {
   obrigatorio: boolean;
-  /** Always given when there is something to accept. */
-  versao: string | null;
+  /** A whole number from 1, and sent back as a number: the API refuses text. */
+  versao: number;
   aceito: boolean;
+  /** `null` also when they were accepted, if the API does not say when. */
   aceitoEm: string | null;
   documentos: AveniaDocument[];
 }
@@ -79,6 +80,12 @@ function moment(value: unknown): string {
   return result;
 }
 
+function termsVersion(value: unknown): number {
+  const result = count(value);
+  if (!Number.isSafeInteger(result) || result < 1) throw new Mismatch();
+  return result;
+}
+
 function readSubmission(raw: unknown): Submission {
   const r = record(raw);
   const situacao = SITUATIONS.find((item) => item === r.situacao);
@@ -95,9 +102,9 @@ function readTerms(raw: unknown): AveniaTerms {
   const r = record(raw);
   const terms: AveniaTerms = {
     obrigatorio: flag(r.obrigatorio),
-    versao: orNull(r.versao, filledText),
+    versao: termsVersion(r.versao),
     aceito: flag(r.aceito),
-    aceitoEm: orNull(r.aceitoEm, moment),
+    aceitoEm: attempt(() => moment(r.aceitoEm)),
     documentos: list(r.documentos)
       .map((item) => {
         const document = record(item);
@@ -107,10 +114,8 @@ function readTerms(raw: unknown): AveniaTerms {
       })
       .sort((a, b) => a.ordem - b.ordem),
   };
-  if (terms.aceito && !terms.aceitoEm) throw new Mismatch();
   // Nobody can accept what is not shown.
-  const toAccept = terms.obrigatorio && !terms.aceito;
-  if (toAccept && (!terms.versao || terms.documentos.length === 0)) throw new Mismatch();
+  if (terms.obrigatorio && !terms.aceito && terms.documentos.length === 0) throw new Mismatch();
   return terms;
 }
 
@@ -153,6 +158,6 @@ export async function getAveniaTerms(): Promise<AveniaTerms> {
 }
 
 /** The contract gives no body for the answer. */
-export async function acceptAveniaTerms(versao: string): Promise<void> {
+export async function acceptAveniaTerms(versao: number): Promise<void> {
   await post(endpoints.onboarding.dossierTermsAccept, { versao, aceito: true });
 }

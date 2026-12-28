@@ -545,6 +545,7 @@
       "platformUnavailable": "O envio está indisponível: os Termos de Uso e a Política de Privacidade não estão publicados aqui ainda.",
       "avenia": "Aceito os termos da Avenia, em nome da empresa.",
       "aveniaTerms": "Termos da Avenia",
+      "accepted": "Aceito",
       "acceptedOn": "Aceito em {date}",
       "termsLater": "Os termos da Avenia aparecem aqui quando o cadastro estiver completo.",
       "termsLoading": "Carregando os termos da Avenia…",

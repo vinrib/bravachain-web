@@ -91,24 +91,54 @@ describe("terms of Avenia", () => {
     const terms = await getAveniaTerms();
     expect(apiFetchMock).toHaveBeenCalledWith(`${BASE}/terms`);
     expect(terms.documentos.map(({ nome }) => nome)).toEqual(["Termos de uso", "Privacidade"]);
-    expect(terms).toMatchObject({ obrigatorio: true, versao: "v1", aceito: false, aceitoEm: null });
+    expect(terms).toMatchObject({ obrigatorio: true, versao: 1, aceito: false, aceitoEm: null });
   });
 
-  it("takes terms that are not needed, without a version", async () => {
-    apiFetchMock.mockResolvedValue(termsBody({ obrigatorio: false, versao: null, documentos: [] }));
-    expect(await getAveniaTerms()).toMatchObject({ obrigatorio: false, versao: null });
+  it("reads the body exactly as the API sends it", async () => {
+    apiFetchMock.mockResolvedValue(
+      JSON.parse(
+        '{"obrigatorio":true,"versao":3,"aceito":false,"aceitoEm":null,"documentos":[{"ordem":1,"nome":"Termos de Uso","url":"https://example.com/termos.pdf"}]}',
+      ),
+    );
+    expect(await getAveniaTerms()).toEqual({
+      obrigatorio: true,
+      versao: 3,
+      aceito: false,
+      aceitoEm: null,
+      documentos: [{ ordem: 1, nome: "Termos de Uso", url: "https://example.com/termos.pdf" }],
+    });
   });
+
+  it("takes terms that are not needed, without documents", async () => {
+    apiFetchMock.mockResolvedValue(termsBody({ obrigatorio: false, documentos: [] }));
+    expect(await getAveniaTerms()).toMatchObject({ obrigatorio: false, versao: 1 });
+  });
+
+  it("keeps when they were accepted", async () => {
+    const aceitoEm = "2026-12-20T01:30:00.000Z";
+    apiFetchMock.mockResolvedValue(termsBody({ aceito: true, aceitoEm }));
+    expect(await getAveniaTerms()).toMatchObject({ aceito: true, aceitoEm });
+  });
+
+  it.each([null, undefined, "", "ontem", "20/12/2026", "2026-13-45T00:00:00Z", 1766194200000, {}])(
+    "takes accepted terms with the date %j as having none",
+    async (aceitoEm) => {
+      apiFetchMock.mockResolvedValue(termsBody({ aceito: true, aceitoEm }));
+      expect(await getAveniaTerms()).toMatchObject({ aceito: true, aceitoEm: null });
+    },
+  );
 
   const doc = { ordem: 1, nome: "Termos", url: "https://exemplo.invalid/a" };
   it.each([
     null,
     termsBody({ obrigatorio: "sim" }),
     termsBody({ aceito: null }),
-    // Nothing to be accepted, or accepted without saying when.
-    termsBody({ versao: null }),
+    // The version is a whole number from 1, also when nothing has to be accepted.
+    ...[null, "3", "v1", 0, -1, 1.5].map((versao) => termsBody({ versao })),
+    without(termsBody(), "versao"),
+    termsBody({ obrigatorio: false, versao: null, documentos: [] }),
+    // Nothing to be read before accepting.
     termsBody({ documentos: [] }),
-    termsBody({ aceito: true, aceitoEm: null }),
-    termsBody({ aceito: true, aceitoEm: "ontem" }),
     termsBody({ documentos: [{ ...doc, nome: " " }] }),
     termsBody({ documentos: [{ ...doc, ordem: "1" }] }),
     termsBody({ documentos: [{ ...doc, url: "http://exemplo.invalid" }] }),
@@ -120,11 +150,11 @@ describe("terms of Avenia", () => {
 
   it("accepts the version shown", async () => {
     apiFetchMock.mockResolvedValue(undefined);
-    await acceptAveniaTerms("v1");
+    await acceptAveniaTerms(3);
     const [url, init] = apiFetchMock.mock.calls[0]!;
     expect(url).toBe(`${BASE}/terms/accept`);
     expect(init.method).toBe("POST");
-    expect(JSON.parse(init.body)).toEqual({ versao: "v1", aceito: true });
+    expect(JSON.parse(init.body)).toEqual({ versao: 3, aceito: true });
   });
 });
 

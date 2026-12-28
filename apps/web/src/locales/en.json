@@ -545,6 +545,7 @@
       "platformUnavailable": "Sending is unavailable: the Terms of Use and the Privacy Policy are not published here yet.",
       "avenia": "I accept Avenia's terms, on behalf of the company.",
       "aveniaTerms": "Avenia's terms",
+      "accepted": "Accepted",
       "acceptedOn": "Accepted on {date}",
       "termsLater": "Avenia's terms will show here once the registration is complete.",
       "termsLoading": "Loading Avenia's terms…",

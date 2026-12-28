@@ -126,7 +126,7 @@ export function ReviewStep({
     if (!platformAccepted) return t("blocked.platform");
     if (terms.loading) return t("blocked.termsLoading");
     if (!terms.data) return t(accountNotReady ? "blocked.account" : "blocked.terms");
-    if (toAccept && acceptedVersion !== toAccept) return t("blocked.avenia");
+    if (toAccept !== null && acceptedVersion !== toAccept) return t("blocked.avenia");
     return null;
   }
   const blocked = blocker();
@@ -362,6 +362,7 @@ function AveniaConsent({
   const t = useTranslations("companyRegistration");
   const locale = useLocale();
   const { data } = terms;
+  const acceptedOn = formatDate(data?.aceitoEm ?? null, locale);
   const muted = "text-sm text-muted-foreground";
 
   if (!wanted) return <p className={muted}>{t("review.termsLater")}</p>;
@@ -400,7 +401,7 @@ function AveniaConsent({
         <div className="text-sm">
           <h3 className="font-bold text-foreground">{t("review.aveniaTerms")}</h3>
           <p className="text-muted-foreground">
-            {t("review.acceptedOn", { date: formatDate(data.aceitoEm, locale) ?? "" })}
+            {acceptedOn ? t("review.acceptedOn", { date: acceptedOn }) : t("review.accepted")}
           </p>
         </div>
       ) : (

@@ -104,7 +104,7 @@ export const submissionBody = (situacao = "nao_enviado", over: Fields = {}) => (
 /** The body of `/terms`, out of order as the API may send it. */
 export const termsBody = (over: Fields = {}) => ({
   obrigatorio: true,
-  versao: "v1",
+  versao: 1,
   aceito: false,
   aceitoEm: null,
   documentos: [

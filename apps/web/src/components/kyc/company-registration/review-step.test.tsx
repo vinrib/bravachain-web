@@ -302,6 +302,7 @@ describe("boxes", () => {
     ["NEXT_PUBLIC_BRAVACHAIN_TERMS_URL", ""],
     ["NEXT_PUBLIC_BRAVACHAIN_PRIVACY_URL", ""],
     ["NEXT_PUBLIC_BRAVACHAIN_TERMS_VERSION", ""],
+    ["NEXT_PUBLIC_BRAVACHAIN_TERMS_VERSION", "versão 1"],
     ["NEXT_PUBLIC_BRAVACHAIN_TERMS_URL", "http://brava.invalid/termos"],
   ])("cannot send with %s as '%s', and says so", async (name, value) => {
     vi.stubEnv(name, value);
@@ -322,8 +323,29 @@ describe("boxes", () => {
     expect(writes()).toEqual([SUBMIT]);
   });
 
+  it.each([
+    ["pt", "Aceito", null],
+    ["pt", "Aceito", "ontem"],
+    ["en", "Accepted", null],
+    ["es", "Aceptado", null],
+  ] as const)("shows them accepted without a date (%s: %s, %j)", async (locale, label, aceitoEm) => {
+    terms = termsBody({ aceito: true, aceitoEm });
+    await show("revisao", locale);
+    expect(screen.getByText(label, { exact: true })).toBeTruthy();
+    // Only the two of Bravachain are left.
+    expect(screen.getAllByRole("checkbox")).toHaveLength(2);
+  });
+
+  it("sends with terms accepted without a date", async () => {
+    terms = termsBody({ aceito: true, aceitoEm: null });
+    await show();
+    tick(DECLARATION, PLATFORM);
+    await click(SEND);
+    expect(writes()).toEqual([SUBMIT]);
+  });
+
   it("does not ask for terms that are not needed", async () => {
-    terms = termsBody({ obrigatorio: false, versao: null, documentos: [] });
+    terms = termsBody({ obrigatorio: false, documentos: [] });
     await show();
     expect(screen.queryByRole("checkbox", { name: AVENIA })).toBeNull();
     tick(DECLARATION, PLATFORM);
@@ -420,7 +442,7 @@ describe("sending", () => {
     await show();
     await send();
     expect(writes()).toEqual([ACCEPT, SUBMIT]);
-    expect(bodyOf(ACCEPT)).toEqual({ versao: "v1", aceito: true });
+    expect(bodyOf(ACCEPT)).toEqual({ versao: 1, aceito: true });
     expect(bodyOf(SUBMIT)).toEqual({ declaracao: true, termosVersao: "2026-12" });
     expect(text()).toContain("Mensagem da API: enviando");
     expect(screen.queryByRole("button", { name: SEND })).toBeNull();
@@ -498,7 +520,7 @@ describe("sending", () => {
   it("asks for a new acceptance when the terms changed", async () => {
     await show();
     answers[ACCEPT] = conflict("terms_version_changed");
-    terms = termsBody({ versao: "v2" });
+    terms = termsBody({ versao: 2 });
     await send();
     expect(count(SUBMIT)).toBe(0);
     expect(box(AVENIA).checked).toBe(false);
@@ -507,7 +529,7 @@ describe("sending", () => {
     delete answers[ACCEPT];
     tick(AVENIA);
     await click(SEND);
-    expect(calls.filter(({ key }) => key === ACCEPT).at(-1)?.body).toEqual({ versao: "v2", aceito: true });
+    expect(calls.filter(({ key }) => key === ACCEPT).at(-1)?.body).toEqual({ versao: 2, aceito: true });
     expect(count(SUBMIT)).toBe(1);
   });
 
