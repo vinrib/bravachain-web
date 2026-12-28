@@ -1,14 +1,14 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { Check, Upload } from "lucide-react";
+import { Check, Info, Upload } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { FieldError } from "@/components/ui/field";
 import {
   acceptedTypes,
   documentOfFile,
-  PERSON_FILE_MAX_MB,
-  type PersonFileType,
+  maxMegabytes,
+  type FileType,
 } from "@/lib/onboarding/files";
 import type { UploadProblem, UploadState } from "@/lib/onboarding/people";
 import { cn } from "@/lib/utils";
@@ -17,26 +17,42 @@ import { fieldId } from "./registration-fields";
 /** Problems that sending the same file again may solve. */
 const WORTH_RETRYING: readonly UploadProblem[] = ["person", "expired", "failed"];
 
-/** One file of a person: what it is, whether the API has it, and the sending. */
+/** What to say of a file the API has. */
+export interface FileStatus {
+  text: string;
+  /** `done`: ready. `soon`: ready, with something to know. `open`: not ready. */
+  tone: "done" | "soon" | "open";
+}
+
+/** One file: what it is, whether the API has it, and the sending. */
 export function FileSlot({
   type,
   label,
   note,
   badge,
   ready,
+  status,
   state,
+  plain = false,
+  replaceable = false,
   onPick,
   onFile,
   onRetry,
 }: {
-  type: PersonFileType;
+  type: FileType;
   label: string;
   /** Before the hint with the formats. */
   note?: string;
   badge?: string;
   /** Whether the API has a file of this type. */
   ready: boolean;
+  /** In place of a plain "ready". */
+  status?: FileStatus;
   state: UploadState | undefined;
+  /** Without the box and the visible label, for a card that already has them. */
+  plain?: boolean;
+  /** Takes another file while one is being sent. */
+  replaceable?: boolean;
   /** Called before the files are opened; `false` keeps them closed. */
   onPick?: () => boolean;
   onFile: (file: File) => void;
@@ -47,21 +63,25 @@ export function FileSlot({
   const isImage = documentOfFile(type) !== null;
   const sending = state?.status === "sending";
   const problem = state?.status === "error" ? state.problem : null;
-  const shownReady = ready && !state;
+  const shown: FileStatus | null =
+    ready && !state ? (status ?? { text: t("ready"), tone: "done" }) : null;
+  const disabled = sending && !replaceable;
 
   let error = problem && t(`problems.${problem}`);
   if (problem === "wrongType") error = t(isImage ? "imageOnly" : "anyOnly");
+  const StatusIcon = shown?.tone === "open" ? Info : Check;
 
   return (
     <div
       data-slot-type={type}
       className={cn(
-        "flex min-w-0 flex-col gap-2 rounded-xl px-3.5 py-3 ring-1 ring-inset",
-        problem ? "ring-destructive" : "ring-border",
-        shownReady && "bg-primary/5",
+        "flex min-w-0 flex-col gap-2",
+        !plain && "rounded-xl px-3.5 py-3 ring-1 ring-inset",
+        !plain && (problem ? "ring-destructive" : "ring-border"),
+        !plain && shown && shown.tone !== "open" && "bg-primary/5",
       )}
     >
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+      <div className={cn("flex flex-wrap items-center gap-x-2 gap-y-1", plain && "sr-only")}>
         <label htmlFor={id} className="text-[13.5px] font-bold text-foreground">
           {label}
         </label>
@@ -69,22 +89,23 @@ export function FileSlot({
       </div>
       <p id={`${id}-hint`} className="text-[13px] text-muted-foreground">
         {note && `${note} `}
-        {t(isImage ? "imageHint" : "anyHint", { max: PERSON_FILE_MAX_MB })}
+        {t(isImage ? "imageHint" : "anyHint", { max: maxMegabytes(type) })}
       </p>
       {/* Always there: a live region added together with its text is not read. */}
       <p
         id={`${id}-status`}
         role="status"
         className={cn(
-          "flex items-center gap-1.5 text-sm font-semibold",
-          sending ? "text-muted-foreground" : "text-[#0b6b4f] dark:text-primary",
+          "flex items-start gap-1.5 text-sm font-semibold text-muted-foreground",
+          shown?.tone === "done" && "text-[#0b6b4f] dark:text-primary",
+          shown?.tone === "soon" && "text-amber-900 dark:text-amber-200",
         )}
       >
         {sending && t("sending")}
-        {shownReady && (
+        {shown && (
           <>
-            <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
-            {t("ready")}
+            <StatusIcon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            {shown.text}
           </>
         )}
       </p>
@@ -107,7 +128,7 @@ export function FileSlot({
             type="file"
             className="sr-only"
             accept={acceptedTypes(type).join(",")}
-            disabled={sending}
+            disabled={disabled}
             aria-invalid={problem ? true : undefined}
             aria-describedby={cn(`${id}-hint ${id}-status`, problem && `${id}-error`)}
             onClick={(event) => {
@@ -124,11 +145,11 @@ export function FileSlot({
             htmlFor={id}
             className={cn(
               "inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl bg-card px-3.5 text-sm font-semibold text-foreground ring-1 ring-inset ring-muted-foreground/35 hover:bg-muted",
-              sending && "pointer-events-none opacity-50",
+              disabled && "pointer-events-none opacity-50",
             )}
           >
             <Upload className="h-4 w-4" aria-hidden="true" />
-            {t(shownReady ? "replace" : "send")}
+            {t(shown || (sending && replaceable) ? "replace" : "send")}
           </label>
         </div>
       </div>

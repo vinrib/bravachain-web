@@ -1,7 +1,25 @@
-/** The files of a person: which ones there are and what can be sent as each. */
+/** The files of the registration: which ones there are and what can be sent as each. */
 
-/** The one place with the limit: the check, the hint and the tests come from it. */
+/** The one place with each limit: the check, the hint and the tests come from it. */
 export const PERSON_FILE_MAX_MB = 10;
+export const COMPANY_FILE_MAX_BYTES = 20_000_000;
+
+/** Documents of the company. */
+export const COMPANY_FILE_TYPES = [
+  "CARTAO_CNPJ",
+  "CONTRATO_SOCIAL",
+  "CERTIDAO_JUNTA",
+  "ALTERACAO_CONTRATUAL",
+  "FICHA_CADASTRAL_JUNTA",
+  "COMPROVANTE_ENDERECO_EMPRESA",
+  "COMPROVANTE_ENDERECO_OPERACIONAL",
+  "COMPROVANTE_CAPACIDADE_FINANCEIRA",
+  "COMPROVANTE_RECEITA",
+  "ORGANOGRAMA_ASSINADO",
+  "ATOS_HOLDINGS",
+  "ACORDO_SOCIOS",
+] as const;
+export type CompanyFileType = (typeof COMPANY_FILE_TYPES)[number];
 
 /** Documents of identity, with the files each one is made of. */
 export const ID_DOCUMENTS = {
@@ -26,13 +44,24 @@ export type PersonFileType =
   | typeof ADDRESS_PROOF
   | typeof POWERS_PROOF;
 
+export type FileType = PersonFileType | CompanyFileType;
+
+const isOfCompany = (type: FileType) => COMPANY_FILE_TYPES.includes(type as CompanyFileType);
+
+/** The limit as it is shown. */
+export const maxMegabytes = (type: FileType) =>
+  isOfCompany(type) ? COMPANY_FILE_MAX_BYTES / 1_000_000 : PERSON_FILE_MAX_MB;
+
+const maxBytes = (type: FileType) =>
+  isOfCompany(type) ? COMPANY_FILE_MAX_BYTES : PERSON_FILE_MAX_MB * 1024 * 1024;
+
 /** Files of a kind of document; none for one that is not known here. */
 export function filesOfDocument(kind: string | null) {
   return ID_DOCUMENT_KINDS.includes(kind as IdDocument) ? ID_DOCUMENTS[kind as IdDocument] : [];
 }
 
-/** The kind of document that has this file; `null` for the proofs. */
-export function documentOfFile(type: PersonFileType): IdDocument | null {
+/** The kind of document that has this file; `null` for the others. */
+export function documentOfFile(type: FileType): IdDocument | null {
   return (
     ID_DOCUMENT_KINDS.find((kind) => ID_DOCUMENTS[kind].some((file) => file.type === type)) ?? null
   );
@@ -41,7 +70,7 @@ export function documentOfFile(type: PersonFileType): IdDocument | null {
 const IMAGES = ["image/jpeg", "image/png"];
 
 /** What the API takes: identity only as an image. */
-export const acceptedTypes = (type: PersonFileType) =>
+export const acceptedTypes = (type: FileType) =>
   documentOfFile(type) ? IMAGES : ["application/pdf", ...IMAGES];
 
 const MIME_BY_EXTENSION: Record<string, string> = {
@@ -52,9 +81,9 @@ const MIME_BY_EXTENSION: Record<string, string> = {
 };
 
 /** What can be told without sending it. */
-export function fileProblem(type: PersonFileType, file: File): "tooLarge" | "wrongType" | null {
+export function fileProblem(type: FileType, file: File): "tooLarge" | "wrongType" | null {
   // Some systems do not tell the type of the file.
   const mime = file.type || MIME_BY_EXTENSION[file.name.split(".").pop()!.toLowerCase()] || "";
   if (!acceptedTypes(type).includes(mime)) return "wrongType";
-  return file.size > PERSON_FILE_MAX_MB * 1024 * 1024 ? "tooLarge" : null;
+  return file.size > maxBytes(type) ? "tooLarge" : null;
 }

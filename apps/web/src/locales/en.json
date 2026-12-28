@@ -182,6 +182,9 @@
       "openingDate": "Incorporation date",
       "datePlaceholder": "dd/mm/yyyy",
       "legalName": "Legal name",
+      "suggestion": "From your account: {value}",
+      "useSuggestion": "Use",
+      "useSuggestionIn": "Use in {field}",
       "address": "Company address",
       "street": "Street, number and complement",
       "city": "City",
@@ -456,6 +459,65 @@
           "failed": "We couldn't send the file."
         }
       }
+    },
+    "documents": {
+      "title": "Company documents",
+      "subtitle": "One card for each document.",
+      "count": "{ready} of {total} ready",
+      "uses": {
+        "all": "Used for all currencies",
+        "foreign": "Used for dollars, euros and international payments",
+        "usdEur": "Used for dollars and euros",
+        "intl": "Used for international payments"
+      },
+      "because": {
+        "virtual": "shown because the address is virtual",
+        "indirect": "shown because there is ownership through another company",
+        "thirdParties": "shown because there are third parties"
+      },
+      "names": {
+        "cnpjCard": "CNPJ card",
+        "ownership": "Ownership structure",
+        "address": "Proof of the company's address",
+        "operatingAddress": "Proof of the address where the company operates",
+        "balance": "Balance sheet, trial balance or income statement",
+        "revenue": "Proof of revenue",
+        "chart": "Ownership chart signed by a director",
+        "acts": "Corporate documents of the partner companies",
+        "agreement": "Partners' agreement"
+      },
+      "oneIsEnough": "One of these is enough",
+      "paths": {
+        "articles": "Consolidated articles of association",
+        "certificate": "Commercial registry certificate with the amendment to the articles",
+        "record": "Commercial registry record"
+      },
+      "files": {
+        "CONTRATO_SOCIAL": "File of the articles of association",
+        "CERTIDAO_JUNTA": "Commercial registry certificate",
+        "ALTERACAO_CONTRATUAL": "Amendment to the articles",
+        "FICHA_CADASTRAL_JUNTA": "File of the registry record"
+      },
+      "needsBoth": "The card is ready with both files.",
+      "bothReady": "Ready · both files sent",
+      "readyWith": "This item is already ready with: {path}.",
+      "optional": "Optional: send it if the company has one.",
+      "covered": "The chart you sent already covers this item.",
+      "issuedAt": "Issue date",
+      "issuedAtRequired": "Enter the issue date to send the file.",
+      "referenceDate": "Reference date",
+      "referenceDateRequired": "Enter the reference date to send the file.",
+      "referenceHint": "Last day of the period of the document.",
+      "status": {
+        "ready": "Ready",
+        "expiring": "{days, plural, one {Ready · expires in # day} other {Ready · expires in # days}}",
+        "old": "Ready · issued more than 90 days ago",
+        "expired": "Expired document. Send a more recent one.",
+        "sent": "File sent",
+        "notCounted": "File received, but this item is still missing in the registration."
+      },
+      "ofPeople": "Missing documents of the partners and administrators",
+      "goToPeople": "Go to Partners"
     },
     "resume": {
       "title": "You have a partly filled registration saved",

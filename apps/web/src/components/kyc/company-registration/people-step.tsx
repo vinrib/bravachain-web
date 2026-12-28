@@ -62,6 +62,14 @@ export function PeopleStep({
   const administrators = people.people.filter((person) => isAdministrator(person.fields));
   const sumIsOff = completeness?.avisos.some((notice) => notice.chave === "soma_participacoes");
   const sum = percentRule(locale).format(sumOfShares(people.people));
+  /** In the words of the API. The sum and the US have their own texts here. */
+  const notices = (completeness?.avisos ?? []).flatMap(({ chave, mensagem, pessoaId }) => {
+    if (chave === "sem_socio_25_porcento") return [mensagem];
+    if (chave !== "documento_identidade_vencendo" && chave !== "documento_antigo") return [];
+    // An old document of the company is told in the documents step.
+    const person = people.people.find((item) => item.id === pessoaId);
+    return person ? [`${nameOf(person)}: ${mensagem}`] : [];
+  });
 
   return (
     <div
@@ -121,6 +129,9 @@ export function PeopleStep({
         </Card>
 
         {sumIsOff && <Notice>{t("people.sum", { sum })}</Notice>}
+        {[...new Set(notices)].map((notice) => (
+          <Notice key={notice}>{notice}</Notice>
+        ))}
         <Notice>
           {t("people.administratorNeeded")}
           {administrators.length > 0 &&

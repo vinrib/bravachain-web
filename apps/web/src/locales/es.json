@@ -182,6 +182,9 @@
       "openingDate": "Fecha de constitución",
       "datePlaceholder": "dd/mm/aaaa",
       "legalName": "Razón social",
+      "suggestion": "De tu registro: {value}",
+      "useSuggestion": "Usar",
+      "useSuggestionIn": "Usar en {field}",
       "address": "Dirección de la empresa",
       "street": "Calle, número y complemento",
       "city": "Ciudad",
@@ -456,6 +459,65 @@
           "failed": "No se pudo enviar el archivo."
         }
       }
+    },
+    "documents": {
+      "title": "Documentos de la empresa",
+      "subtitle": "Una tarjeta por documento.",
+      "count": "{ready} de {total} listos",
+      "uses": {
+        "all": "Se usa para todas las monedas",
+        "foreign": "Se usa para dólar, euro y pagos internacionales",
+        "usdEur": "Se usa para dólar y euro",
+        "intl": "Se usa para pagos internacionales"
+      },
+      "because": {
+        "virtual": "aparece porque la dirección es virtual",
+        "indirect": "aparece porque hay participación por medio de otra empresa",
+        "thirdParties": "aparece porque hay terceros"
+      },
+      "names": {
+        "cnpjCard": "Tarjeta CNPJ",
+        "ownership": "Composición societaria",
+        "address": "Comprobante de domicilio de la empresa",
+        "operatingAddress": "Comprobante de la dirección donde opera la empresa",
+        "balance": "Balance general, balance de comprobación o estado de resultados",
+        "revenue": "Comprobante de ingresos",
+        "chart": "Organigrama societario firmado por un director",
+        "acts": "Actos de las empresas socias",
+        "agreement": "Acuerdo de socios"
+      },
+      "oneIsEnough": "Basta con uno de estos",
+      "paths": {
+        "articles": "Contrato social consolidado",
+        "certificate": "Certificado de la Junta Comercial con la modificación del contrato social",
+        "record": "Ficha registral de la Junta Comercial"
+      },
+      "files": {
+        "CONTRATO_SOCIAL": "Archivo del contrato social",
+        "CERTIDAO_JUNTA": "Certificado de la Junta Comercial",
+        "ALTERACAO_CONTRATUAL": "Modificación del contrato social",
+        "FICHA_CADASTRAL_JUNTA": "Archivo de la ficha registral"
+      },
+      "needsBoth": "La tarjeta queda lista con los dos archivos.",
+      "bothReady": "Listo · los dos archivos enviados",
+      "readyWith": "Este ítem ya está listo con: {path}.",
+      "optional": "Opcional: envíalo si la empresa lo tiene.",
+      "covered": "El organigrama enviado ya cubre este ítem.",
+      "issuedAt": "Fecha de emisión",
+      "issuedAtRequired": "Ingresa la fecha de emisión para enviar el archivo.",
+      "referenceDate": "Fecha de referencia",
+      "referenceDateRequired": "Ingresa la fecha de referencia para enviar el archivo.",
+      "referenceHint": "Último día del período del documento.",
+      "status": {
+        "ready": "Listo",
+        "expiring": "{days, plural, one {Listo · vence en # día} other {Listo · vence en # días}}",
+        "old": "Listo · emitido hace más de 90 días",
+        "expired": "Documento vencido. Envía uno más reciente.",
+        "sent": "Archivo enviado",
+        "notCounted": "Archivo recibido, pero este ítem aún falta en el registro."
+      },
+      "ofPeople": "Documentos que faltan de los socios y administradores",
+      "goToPeople": "Ir a Socios"
     },
     "resume": {
       "title": "Tienes un registro guardado a medias",

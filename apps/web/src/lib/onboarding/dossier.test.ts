@@ -17,6 +17,7 @@ import {
   saveCompany,
   saveDeclarations,
   updatePerson,
+  uploadCompanyDocument,
   uploadPersonDocument,
 } from "./dossier";
 import { missingLabels, missingOfPerson } from "./requirements";
@@ -55,6 +56,51 @@ describe("reading the dossier", () => {
     expect(dossier.empresa.dataConstituicao).toBe("2019-03-08");
     expect(dossier.declaracoes.annualRevenueUsd).toBe("2400000.5");
     expect(dossier.declaracoes.estimatedMonthlyVolumeUsd).toBe("180000");
+  });
+
+  it("reads the documents of the company, with civil dates and the size", () => {
+    const documentosEmpresa = [
+      documentBody("COMPROVANTE_CAPACIDADE_FINANCEIRA", {
+        personId: null,
+        referenceDate: "2025-12-31T00:00:00.000Z",
+      }),
+    ];
+    expect(parseDossier({ ...dossierBody(), documentosEmpresa })!.documentosEmpresa).toEqual([
+      {
+        id: "doc-COMPROVANTE_CAPACIDADE_FINANCEIRA",
+        type: "COMPROVANTE_CAPACIDADE_FINANCEIRA",
+        issuedAt: null,
+        referenceDate: "2025-12-31",
+        sizeBytes: 10,
+      },
+    ]);
+  });
+
+  it.each([
+    [undefined, { razaoSocial: null, cnpj: null }],
+    [{ razaoSocial: " Nova ", cnpj: 1 }, { razaoSocial: "Nova", cnpj: null }],
+  ])("takes an absent suggestion as none: %j", (sugestao, expected) => {
+    expect(parseDossier({ ...dossierBody(), sugestao })!.sugestao).toEqual(expected);
+  });
+
+  it.each([
+    ["issuedAt", { issuedAt: "2026-12-02" }, "?issuedAt=2026-12-02"],
+    ["referenceDate", { referenceDate: "2025-12-31" }, "?referenceDate=2025-12-31"],
+    ["no date", {}, ""],
+  ])("sends a file of the company with %s and no person", async (_name, date, query) => {
+    apiFetchMock.mockResolvedValue({ documentId: "d1", type: "X", sizeBytes: 1, ...date });
+    const file = new File(["x"], "SEGREDO.pdf", { type: "application/pdf" });
+    expect(await uploadCompanyDocument("X", file, date)).toEqual({
+      id: "d1",
+      type: "X",
+      issuedAt: null,
+      referenceDate: null,
+      sizeBytes: 1,
+      ...date,
+    });
+    const [path, init] = apiFetchMock.mock.calls[0]!;
+    expect(path).toBe(`/v1/onboarding/dossier/documents/X${query}`);
+    expect([...(init.body as FormData).keys()]).toEqual(["file"]);
   });
 
   it.each([
