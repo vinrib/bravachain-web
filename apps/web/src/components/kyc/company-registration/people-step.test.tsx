@@ -896,6 +896,8 @@ describe("files", () => {
     await settle();
     expect(calls).toEqual([]);
     expect(slot(FRONT)).toContain("Envie um arquivo JPG ou PNG.");
+    expect(slot(POWERS)).toContain("PDF, JPG ou PNG, até 10 MB.");
+    expect(slot(PROOF)).toContain("PDF, JPG ou PNG, até 10 MB.");
     send(POWERS, pdf());
     await settle();
     expect(of("POST").map((call) => call.path.split("/").pop())).toEqual(["PROVA_PODERES"]);

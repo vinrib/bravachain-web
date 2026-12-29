@@ -69,9 +69,13 @@ export function documentOfFile(type: FileType): IdDocument | null {
 
 const IMAGES = ["image/jpeg", "image/png"];
 
-/** What the API takes: identity only as an image. */
-export const acceptedTypes = (type: FileType) =>
-  documentOfFile(type) ? IMAGES : ["application/pdf", ...IMAGES];
+const PDF = ["application/pdf"];
+
+/** What can be sent: identity only as an image, a document of the company only as a PDF. */
+export const acceptedTypes = (type: FileType) => {
+  if (documentOfFile(type)) return IMAGES;
+  return isOfCompany(type) ? PDF : [...PDF, ...IMAGES];
+};
 
 const MIME_BY_EXTENSION: Record<string, string> = {
   pdf: "application/pdf",
