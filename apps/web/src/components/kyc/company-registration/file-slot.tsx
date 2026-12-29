@@ -60,7 +60,9 @@ export function FileSlot({
 }) {
   const t = useTranslations("companyRegistration.people.files");
   const id = fieldId(`file-${type}`);
-  const isImage = documentOfFile(type) !== null;
+  const accepted = acceptedTypes(type);
+  // Which texts tell the formats.
+  const format = documentOfFile(type) ? "image" : accepted.length === 1 ? "pdf" : "any";
   const sending = state?.status === "sending";
   const problem = state?.status === "error" ? state.problem : null;
   const shown: FileStatus | null =
@@ -68,7 +70,7 @@ export function FileSlot({
   const disabled = sending && !replaceable;
 
   let error = problem && t(`problems.${problem}`);
-  if (problem === "wrongType") error = t(isImage ? "imageOnly" : "anyOnly");
+  if (problem === "wrongType") error = t(`${format}Only`);
   const StatusIcon = shown?.tone === "open" ? Info : Check;
 
   return (
@@ -89,7 +91,7 @@ export function FileSlot({
       </div>
       <p id={`${id}-hint`} className="text-[13px] text-muted-foreground">
         {note && `${note} `}
-        {t(isImage ? "imageHint" : "anyHint", { max: maxMegabytes(type) })}
+        {t(`${format}Hint`, { max: maxMegabytes(type) })}
       </p>
       {/* Always there: a live region added together with its text is not read. */}
       <p
@@ -127,7 +129,7 @@ export function FileSlot({
             id={id}
             type="file"
             className="sr-only"
-            accept={acceptedTypes(type).join(",")}
+            accept={accepted.join(",")}
             disabled={disabled}
             aria-invalid={problem ? true : undefined}
             aria-describedby={cn(`${id}-hint ${id}-status`, problem && `${id}-error`)}

@@ -452,6 +452,7 @@
       "files": {
         "imageHint": "JPG or PNG, up to {max} MB.",
         "anyHint": "PDF, JPG or PNG, up to {max} MB.",
+        "pdfHint": "PDF only, up to {max} MB.",
         "send": "Send file",
         "replace": "Replace file",
         "sending": "Sending…",
@@ -461,6 +462,7 @@
         "retryOf": "Try again: {file}",
         "imageOnly": "Send a JPG or PNG file.",
         "anyOnly": "Send a PDF, JPG or PNG file.",
+        "pdfOnly": "Send a PDF file. Other formats are not accepted.",
         "problems": {
           "tooLarge": "The file is too large to send. Try a smaller file.",
           "wrongType": "Send a file in another format.",

@@ -267,7 +267,7 @@ describe("cards", () => {
     expect(seen(BALANCE)).toContain("Usado para dólar e euro");
     expect(seen(REVENUE)).toContain("Usado para dólar e euro");
     expect(seen(CHART)).toContain("Usado para pagamentos internacionais");
-    expect(seen(CNPJ)).toContain("PDF, JPG ou PNG, até 20 MB.");
+    expect(seen(CNPJ)).toContain("Só PDF, até 20 MB.");
     expect(text()).toContain("0 de 6 prontos");
     expect(text()).not.toContain("Esta etapa ainda não está disponível.");
   });
@@ -397,11 +397,28 @@ describe("sending", () => {
     expect(seen(CNPJ)).toContain(TOO_LARGE);
     send("CARTAO_CNPJ", pdf("a.txt", 10, "text/plain"));
     await settle();
-    expect(seen(CNPJ)).toContain("Envie um arquivo PDF, JPG ou PNG.");
+    expect(seen(CNPJ)).toContain("Envie um arquivo PDF. Outros formatos não são aceitos.");
     expect(uploads).toEqual([]);
     send("CARTAO_CNPJ", pdf("a.pdf", COMPANY_FILE_MAX_BYTES));
     await settle();
     expect(uploads).toHaveLength(1);
+  });
+
+  it.each([
+    ["pt", "Só PDF, até 20 MB.", "Envie um arquivo PDF. Outros formatos não são aceitos."],
+    ["en", "PDF only, up to 20 MB.", "Send a PDF file. Other formats are not accepted."],
+    ["es", "Solo PDF, hasta 20 MB.", "Envía un archivo PDF. No se aceptan otros formatos."],
+  ] as const)("asks for a PDF alone and refuses an image (%s)", async (locale, hint, error) => {
+    await show([], { locale });
+    const input = document.querySelector<HTMLInputElement>(
+      '[data-slot-type="CARTAO_CNPJ"] input[type="file"]',
+    )!;
+    expect(input.accept).toBe("application/pdf");
+    expect(slot("CARTAO_CNPJ")).toContain(hint);
+    send("CARTAO_CNPJ", pdf("a.png", 10, "image/png"));
+    await settle();
+    expect(slot("CARTAO_CNPJ")).toContain(error);
+    expect(uploads).toEqual([]);
   });
 
   it("tells a 413 of the server, and that the file sent before is kept", async () => {
