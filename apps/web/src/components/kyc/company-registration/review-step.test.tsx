@@ -845,4 +845,35 @@ describe("other languages", () => {
       other.unmount();
     }
   });
+
+  it.each([
+    ["en", "Talk to the Help Center."],
+    ["es", "Habla con el Centro de ayuda."],
+  ] as const)("says the situation in %s without the message of the API", async (locale, help) => {
+    const { title } = LOCALES[locale].companyRegistration.situation;
+    for (const situacao of ["enviando", "em_analise", "precisa_suporte", "aprovado"] as const) {
+      situation = submissionBody(situacao);
+      const view = await show("empresa", locale);
+      expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(title[situacao]);
+      expect(text()).not.toContain("Mensagem da API");
+      view.unmount();
+    }
+    for (const situacao of ["precisa_corrigir", "recusado", "expirado"] as const) {
+      for (const podeReenviar of [false, true]) {
+        situation = submissionBody(situacao, { podeReenviar });
+        const view = await show("empresa", locale);
+        expect(screen.getByRole("heading", { level: 2, name: title[situacao] })).toBeTruthy();
+        expect(text()).not.toContain("Mensagem da API");
+        expect(text().includes(help)).toBe(!podeReenviar);
+        view.unmount();
+      }
+    }
+  });
+
+  it("keeps the message and the help center in pt when it cannot be sent again", async () => {
+    situation = submissionBody("recusado");
+    await show("empresa");
+    expect(text()).toContain("Mensagem da API: recusado");
+    expect(text()).toContain("Fale com a Central de ajuda.");
+  });
 });

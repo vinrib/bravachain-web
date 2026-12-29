@@ -43,7 +43,14 @@
       "pending": "A verificação de identidade dos responsáveis ainda não foi concluída.",
       "under_review": "A Avenia está analisando a verificação de identidade dos responsáveis.",
       "rejected": "A Avenia recusou a verificação de identidade dos responsáveis.",
-      "approved": "A Avenia aprovou a identidade dos responsáveis."
+      "approved": "A Avenia aprovou a identidade dos responsáveis.",
+      "badge": {
+        "not_started": "Não iniciado",
+        "pending": "Pendente",
+        "under_review": "Em análise",
+        "rejected": "Rejeitado",
+        "approved": "Aprovado"
+      }
     },
     "company": {
       "title": "Verificação da empresa",

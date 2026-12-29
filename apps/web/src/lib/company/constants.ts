@@ -48,14 +48,15 @@ export const COMPANY_DOCUMENT_META: Record<
   },
 };
 
-/** Upload constraints matching `bravachain-api` (`OnboardingService`). */
-export const COMPANY_DOC_ALLOWED_MIMES = new Set<string>([
-  "application/pdf",
-  "image/jpeg",
-  "image/png",
-]);
+/**
+ * Upload constraints matching `bravachain-api` (`OnboardingService`): the
+ * documents of the company only as a PDF, the ones of the partners also as an
+ * image.
+ */
+export const isPdfOnly = (type: BackendKybDocumentType) => type !== "DOCUMENTO_SOCIO";
 
-export const COMPANY_DOC_ACCEPT = "application/pdf,image/jpeg,image/png";
+export const companyDocMimes = (type: BackendKybDocumentType): readonly string[] =>
+  isPdfOnly(type) ? ["application/pdf"] : ["application/pdf", "image/jpeg", "image/png"];
 export const COMPANY_DOC_MAX_BYTES = 10 * 1024 * 1024; // 10 MB
 
 /** Canonical row order for the Avenia limits table. */

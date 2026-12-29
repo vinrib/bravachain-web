@@ -9,7 +9,11 @@ import { Card } from "@/components/ui/card";
 import { formatDate } from "@/lib/onboarding/format-date";
 import { helpCenterUrl } from "@/lib/onboarding/public-links";
 import { VERIFICATION_PATH } from "@/lib/onboarding/registration-steps";
-import type { LockedSituation, Submission } from "@/lib/onboarding/submission";
+import {
+  submissionWords,
+  type LockedSituation,
+  type Submission,
+} from "@/lib/onboarding/submission";
 
 export const externalLinkClass =
   "rounded font-semibold text-[#0b6b4f] underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-primary";
@@ -45,7 +49,7 @@ const ICONS: Record<LockedSituation, React.ComponentType<{ className?: string }>
 
 /** In place of the registration, while nothing of it can be changed. */
 export function SituationCard({
-  submission: { situacao, mensagem, atualizadoEm },
+  submission,
   notSaved = false,
   focus = false,
 }: {
@@ -58,6 +62,8 @@ export function SituationCard({
   const t = useTranslations("companyRegistration");
   const locale = useLocale();
   const heading = useRef<HTMLHeadingElement>(null);
+  const { situacao, atualizadoEm } = submission;
+  const { message } = submissionWords(submission, locale);
   const date = formatDate(atualizadoEm, locale);
   const Icon = ICONS[situacao];
 
@@ -78,7 +84,7 @@ export function SituationCard({
           >
             {t(`situation.title.${situacao}`)}
           </h1>
-          {mensagem && <p className="break-words text-[15px] text-foreground">{mensagem}</p>}
+          {message && <p className="break-words text-[15px] text-foreground">{message}</p>}
           {date && (
             <p className="text-sm text-muted-foreground">{t("situation.updatedOn", { date })}</p>
           )}
@@ -102,11 +108,12 @@ export function SituationCard({
 
 /** Above the steps, after Avenia gave the registration back. */
 export function SituationBanner({
-  submission: { situacao, mensagem, podeReenviar },
+  submission,
 }: {
   submission: Submission & { situacao: "precisa_corrigir" | "recusado" | "expirado" };
 }) {
   const t = useTranslations("companyRegistration.situation");
+  const { message } = submissionWords(submission, useLocale());
   return (
     <section
       role="status"
@@ -114,9 +121,9 @@ export function SituationBanner({
     >
       <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
       <div className="flex min-w-0 flex-col gap-1">
-        <h2 className="font-bold">{t(`title.${situacao}`)}</h2>
-        {mensagem && <p className="break-words">{mensagem}</p>}
-        {!podeReenviar && <HelpCenter />}
+        <h2 className="font-bold">{t(`title.${submission.situacao}`)}</h2>
+        {message && <p className="break-words">{message}</p>}
+        {!submission.podeReenviar && <HelpCenter />}
       </div>
     </section>
   );

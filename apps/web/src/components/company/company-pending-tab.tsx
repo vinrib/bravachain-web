@@ -5,9 +5,9 @@ import { CheckCircle2, Upload } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { COMPANY_DOC_ACCEPT } from "@/lib/company/constants";
 import { COMPANY_COPY } from "@/lib/company/copy";
 import type { CompanyDocument } from "@/lib/company/types";
+import { companyDocAccept, companyDocHint } from "@/lib/company/validate";
 
 interface CompanyPendingTabProps {
   pendingDocuments: CompanyDocument[];
@@ -45,9 +45,6 @@ export function CompanyPendingTab({
                 {COMPANY_COPY.pending.subtitle}
               </p>
             </div>
-            <span className="font-mono text-[11px] text-muted-foreground">
-              {COMPANY_COPY.documents.acceptedHint}
-            </span>
           </div>
 
           {error ? (
@@ -87,7 +84,7 @@ export function CompanyPendingTab({
                 <div className="space-y-3">
                   {pendingDocuments.map((doc) => {
                     const isUploading = uploadingDocId === doc.id;
-                    const canUpload = doc.apiType !== null;
+                    const hintId = `company-pending-hint-${doc.id}`;
                     return (
                       <div
                         key={doc.id}
@@ -100,16 +97,22 @@ export function CompanyPendingTab({
                           <div className="mt-0.5 font-mono text-xs text-muted-foreground">
                             {doc.category} • {doc.statusLabel}
                           </div>
+                          {doc.apiType && (
+                            <div id={hintId} className="mt-0.5 text-xs text-muted-foreground">
+                              {companyDocHint(doc.apiType)}
+                            </div>
+                          )}
                         </div>
 
-                        {canUpload && (
+                        {doc.apiType && (
                           <div className="shrink-0">
                             <input
                               ref={(el) => {
                                 inputRefs.current[doc.id] = el;
                               }}
                               type="file"
-                              accept={COMPANY_DOC_ACCEPT}
+                              accept={companyDocAccept(doc.apiType)}
+                              aria-describedby={hintId}
                               aria-label={`${COMPANY_COPY.pending.uploadAction} — ${doc.name}`}
                               className="sr-only"
                               onChange={(e) => {

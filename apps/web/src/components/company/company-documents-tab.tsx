@@ -5,9 +5,9 @@ import { CheckCircle2, FileText, Upload } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { COMPANY_DOC_ACCEPT } from "@/lib/company/constants";
 import { COMPANY_COPY } from "@/lib/company/copy";
 import type { CompanyDocument } from "@/lib/company/types";
+import { companyDocAccept, companyDocHint } from "@/lib/company/validate";
 
 interface CompanyDocumentsTabProps {
   documents: CompanyDocument[];
@@ -44,9 +44,6 @@ export function CompanyDocumentsTab({
               {COMPANY_COPY.documents.subtitle}
             </p>
           </div>
-          <span className="font-mono text-[11px] text-muted-foreground">
-            {COMPANY_COPY.documents.acceptedHint}
-          </span>
         </div>
 
         {error ? (
@@ -80,7 +77,8 @@ export function CompanyDocumentsTab({
                 {documents.map((doc) => {
                   const isUploading = uploadingDocId === doc.id;
                   const isPending = doc.kind === "pending";
-                  const canUpload = isPending && doc.apiType !== null;
+                  const uploadType = isPending ? doc.apiType : null;
+                  const hintId = `company-doc-hint-${doc.id}`;
 
                   return (
                     <div
@@ -101,6 +99,11 @@ export function CompanyDocumentsTab({
                               ? ` • ${doc.fileName}${doc.uploadedAtLabel ? ` (${doc.uploadedAtLabel})` : ""}`
                               : ` • ${COMPANY_COPY.documents.awaitingUpload}`}
                           </div>
+                          {uploadType && (
+                            <div id={hintId} className="mt-0.5 text-xs text-muted-foreground">
+                              {companyDocHint(uploadType)}
+                            </div>
+                          )}
                         </div>
                       </div>
 
@@ -119,14 +122,15 @@ export function CompanyDocumentsTab({
                               {doc.statusLabel}
                             </span>
 
-                            {canUpload && (
+                            {uploadType && (
                               <>
                                 <input
                                   ref={(el) => {
                                     inputRefs.current[doc.id] = el;
                                   }}
                                   type="file"
-                                  accept={COMPANY_DOC_ACCEPT}
+                                  accept={companyDocAccept(uploadType)}
+                                  aria-describedby={hintId}
                                   aria-label={`${COMPANY_COPY.documents.uploadAction} — ${doc.name}`}
                                   className="sr-only"
                                   onChange={(e) => {

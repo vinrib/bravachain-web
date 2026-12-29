@@ -283,6 +283,133 @@ describe("notice of the first page", () => {
   });
 });
 
+describe("identity along with the registration", () => {
+  const identityIs = (localKycStatus: string) => {
+    bodies["/kyc/status"] = { localKycStatus, accountType: "COMPANY" };
+  };
+
+  it.each([
+    ["em_analise", "NOT_SUBMITTED", "Em análise", "A Avenia está analisando a verificação", "analysis"],
+    ["em_analise", "PENDING", "Em análise", "A Avenia está analisando a verificação", "analysis"],
+    ["em_analise", "REJECTED", "Rejeitado", "A Avenia recusou a verificação", "analysis"],
+    ["em_analise", "APPROVED", "Aprovado", "A Avenia aprovou a identidade", "analysis"],
+    ["enviando", "NOT_SUBMITTED", "Pendente", "ainda não foi concluída", "analysis"],
+    ["enviando", "PENDING_REVIEW", "Em análise", "A Avenia está analisando a verificação", "analysis"],
+    ["precisa_corrigir", "NOT_SUBMITTED", "Não iniciado", "Falta a verificação", "action"],
+    ["nao_enviado", "NOT_SUBMITTED", "Não iniciado", "Falta a verificação", "action"],
+  ])("%s with %s: the card says %s and the notice agrees", async (situacao, status, badge, words, tone) => {
+    identityIs(status);
+    bodies[SUBMISSION] = submissionBody(situacao);
+    const { unmount } = show(<VerificacaoPage />);
+    const card = await identityStep();
+    expect(card.getByText(badge)).toBeTruthy();
+    expect(card.getByText(new RegExp(words))).toBeTruthy();
+    expect(text()).not.toContain("Conta liberada");
+    unmount();
+
+    show(<DashboardPage />);
+    const notice = await screen.findByRole("status");
+    expect(notice.getAttribute("data-tone")).toBe(tone);
+    if (situacao !== "nao_enviado") expect(notice.textContent).not.toMatch(/Faltam? a/);
+  });
+
+  it.each([
+    ["em_analise", "analysis"],
+    ["aprovado", "action"],
+  ])("company approved, %s: the notice takes the status of the card", async (situacao, tone) => {
+    identityIs("NOT_SUBMITTED");
+    bodies["/v1/onboarding/status"] = onboarding("APPROVED");
+    bodies[SUBMISSION] = submissionBody(situacao);
+    const { unmount } = show(<VerificacaoPage />);
+    const card = await identityStep();
+    expect(card.getByText(tone === "analysis" ? "Em análise" : "Não iniciado")).toBeTruthy();
+    expect(text()).not.toContain("Conta liberada");
+    unmount();
+    show(<DashboardPage />);
+    expect((await screen.findByRole("status")).getAttribute("data-tone")).toBe(tone);
+  });
+
+  it("stays as it came with the flag off", async () => {
+    flags.cadastroEmpresa = false;
+    bodies[SUBMISSION] = submissionBody("em_analise");
+    show(<VerificacaoPage />);
+    expect((await identityStep()).getByText("Não iniciado")).toBeTruthy();
+  });
+});
+
+describe("one language at a time", () => {
+  const SENT = ["enviando", "em_analise", "precisa_suporte", "precisa_corrigir", "recusado", "expirado"] as const;
+  const RETURNED = ["precisa_corrigir", "recusado", "expirado"] as const;
+  const TALK = { pt: "Fale com a Central de ajuda.", en: "Talk to the Help Center.", es: "Habla con el Centro de ayuda." };
+  const cardIn = (locale: keyof typeof LOCALES) =>
+    step(LOCALES[locale].companyVerification.company.title);
+
+  it.each(["en", "es"] as const)("%s: nothing of the API, but its own words", async (locale) => {
+    for (const situacao of SENT) {
+      bodies[SUBMISSION] = submissionBody(situacao);
+      const title = LOCALES[locale].companyRegistration.situation.title[situacao];
+      const page = show(<VerificacaoPage />, locale);
+      const heading = LOCALES[locale].companyVerification.company.title;
+      const card = (await screen.findByRole("heading", { level: 2, name: heading })).closest("section");
+      // Once, not twice; the badge may have the same words.
+      const lines = [...card!.querySelectorAll("p")].map((line) => line.textContent ?? "");
+      expect(lines.filter((line) => line.includes(title))).toHaveLength(1);
+      expect(text()).not.toContain("Mensagem da API");
+      page.unmount();
+      const home = show(<DashboardPage />, locale);
+      const notice = await screen.findByRole("status");
+      expect(notice.textContent).toContain(title);
+      expect(notice.textContent).not.toContain("Mensagem da API");
+      home.unmount();
+    }
+  });
+
+  it.each(["en", "es"] as const)("%s: leads to the help center when it cannot be sent again", async (locale) => {
+    for (const situacao of RETURNED) {
+      for (const podeReenviar of [false, true]) {
+        bodies[SUBMISSION] = submissionBody(situacao, { podeReenviar });
+        const page = show(<VerificacaoPage />, locale);
+        const link = (await cardIn(locale)).queryByRole("link", {
+          name: LOCALES[locale].companyRegistration.help.link,
+        });
+        expect(link?.getAttribute("href")).toBe(podeReenviar ? undefined : HELP);
+        page.unmount();
+        const home = show(<DashboardPage />, locale);
+        const notice = await screen.findByRole("status");
+        expect(notice.textContent?.includes(TALK[locale])).toBe(!podeReenviar);
+        home.unmount();
+      }
+    }
+  });
+
+  it("pt: the message of the API already says it", async () => {
+    bodies[SUBMISSION] = submissionBody("recusado");
+    const page = show(<VerificacaoPage />);
+    expect((await companyStep()).getByText("Mensagem da API: recusado")).toBeTruthy();
+    expect(text()).not.toContain(TALK.pt);
+    page.unmount();
+    show(<DashboardPage />);
+    const notice = await screen.findByRole("status");
+    expect(notice.textContent).toContain("Mensagem da API: recusado");
+    expect(notice.textContent).not.toContain(TALK.pt);
+  });
+
+  it.each([
+    ["pt", ["Não iniciado", "Pendente", "Em análise", "Rejeitado", "Aprovado"]],
+    ["en", ["Not started", "Pending", "Under review", "Declined", "Approved"]],
+    ["es", ["No iniciado", "Pendiente", "En análisis", "Rechazado", "Aprobado"]],
+  ] as const)("%s: the badge of the identity", async (locale, badges) => {
+    const statuses = ["NOT_SUBMITTED", "PENDING", "PENDING_REVIEW", "REJECTED", "APPROVED"];
+    for (const [index, localKycStatus] of statuses.entries()) {
+      bodies["/kyc/status"] = { localKycStatus, accountType: "COMPANY" };
+      const page = show(<VerificacaoPage />, locale);
+      const card = await step(LOCALES[locale].companyVerification.identity.title);
+      expect(card.getByText(badges[index]!)).toBeTruthy();
+      page.unmount();
+    }
+  });
+});
+
 describe("identity of a company", () => {
   it.each(["NOT_SUBMITTED", "REJECTED", "PENDING", "PENDING_REVIEW", "APPROVED"])(
     "%s: offers no other way to start it",

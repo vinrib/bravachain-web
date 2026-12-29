@@ -220,6 +220,50 @@ describe("CompanyView (/empresa)", () => {
     ).toBeTruthy();
   });
 
+  it.each([
+    ["Documentos", "Enviar arquivo"],
+    ["Pendências", "Enviar documento"],
+  ])("%s: takes only a PDF of the company, and also an image of the partners", async (tab, action) => {
+    const answer = vi.mocked(clientApi.apiFetch).getMockImplementation()!;
+    vi.mocked(clientApi.apiFetch).mockImplementation(async (path, init) =>
+      path === "/v1/onboarding/status"
+        ? {
+            kybStatus: "PENDING",
+            kybSubmittedAt: null,
+            kybApprovedAt: null,
+            kybRejectedReason: null,
+            documents: [],
+            missingDocuments: ["CONTRATO_SOCIAL", "DOCUMENTO_SOCIO"],
+          }
+        : answer(path, init),
+    );
+    renderView(false);
+    await waitFor(() => {
+      expect(screen.getByTestId("company-pending-counter").textContent).toBe("2");
+    });
+    fireEvent.click(screen.getByRole("tab", { name: new RegExp(tab) }));
+
+    const articles = screen.getByLabelText(`${action} — Contrato Social Consolidado`);
+    const partner = screen.getByLabelText(`${action} — Documento de Identidade dos Sócios`);
+    const hintOf = (input: HTMLElement) =>
+      document.getElementById(input.getAttribute("aria-describedby") ?? "")?.textContent;
+    expect(articles.getAttribute("accept")).toBe("application/pdf");
+    expect(hintOf(articles)).toBe("Só PDF (máx. 10 MB)");
+    expect(partner.getAttribute("accept")).toBe("application/pdf,image/jpeg,image/png");
+    expect(hintOf(partner)).toBe("PDF, JPEG ou PNG (máx. 10 MB)");
+
+    const png = new File(["png"], "foto.png", { type: "image/png" });
+    fireEvent.change(articles, { target: { files: [png] } });
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Envie um arquivo PDF. Outros formatos não são aceitos.",
+    );
+    expect(companyApi.uploadCompanyDocument).not.toHaveBeenCalled();
+
+    fireEvent.change(partner, { target: { files: [png] } });
+    await waitFor(() => expect(companyApi.uploadCompanyDocument).toHaveBeenCalledTimes(1));
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it("renders Limites table only with real currencies returned by API, Entrada/Saída columns, backend usedPct, Taupe progress bar, and informative modal", async () => {
     renderView(false);
 
