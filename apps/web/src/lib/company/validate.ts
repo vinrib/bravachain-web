@@ -1,10 +1,11 @@
 import {
   BACKEND_KYB_DOCUMENT_TYPES,
   BACKEND_KYB_DOCUMENT_TYPE_SET,
-  COMPANY_DOC_ALLOWED_MIMES,
   COMPANY_DOC_MAX_BYTES,
   COMPANY_DOCUMENT_META,
   COMPANY_LIMIT_SCOPES,
+  companyDocMimes,
+  isPdfOnly,
   type BackendKybDocumentType,
 } from "./constants";
 import { COMPANY_COPY } from "./copy";
@@ -217,18 +218,26 @@ export function parseMeResponse(raw: unknown): RawMeResponse | null {
   };
 }
 
+/** The `accept` of the file input of this type of document. */
+export const companyDocAccept = (type: BackendKybDocumentType) => companyDocMimes(type).join(",");
+
+export const companyDocHint = (type: BackendKybDocumentType) =>
+  isPdfOnly(type) ? COMPANY_COPY.documents.pdfOnlyHint : COMPANY_COPY.documents.acceptedHint;
+
 /**
  * Validates a file chosen for upload before sending to `POST /v1/onboarding/documents/:type`.
  * Returns a safe pt-BR error message, or `null` when valid.
  */
 export function validateCompanyDocumentFile(
+  type: BackendKybDocumentType,
   file: Pick<File, "type" | "size" | "name">,
 ): string | null {
   if (file.size <= 0) {
     return COMPANY_COPY.documents.errors.emptyFile;
   }
-  if (!COMPANY_DOC_ALLOWED_MIMES.has(file.type)) {
-    return COMPANY_COPY.documents.errors.invalidType;
+  if (!companyDocMimes(type).includes(file.type)) {
+    const { pdfOnly, invalidType } = COMPANY_COPY.documents.errors;
+    return isPdfOnly(type) ? pdfOnly : invalidType;
   }
   if (file.size > COMPANY_DOC_MAX_BYTES) {
     return COMPANY_COPY.documents.errors.fileTooLarge;

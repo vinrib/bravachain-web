@@ -16,6 +16,7 @@ import { featureFlags } from "@/lib/feature-flags";
 import type { AsyncState } from "@/lib/hooks";
 import type { KycState } from "@/lib/models";
 import {
+  identityToShow,
   sentSubmission,
   SITUATION_TONE,
   useCompanySituation,
@@ -32,7 +33,7 @@ import {
 } from "@/lib/onboarding/company-verification";
 import { formatDate } from "@/lib/onboarding/format-date";
 import { VERIFICATION_PATH } from "@/lib/onboarding/registration-steps";
-import { isLocked } from "@/lib/onboarding/submission";
+import { isLocked, submissionWords } from "@/lib/onboarding/submission";
 import { HelpCenter } from "@/components/kyc/company-registration/situation";
 import { kycStatusMeta } from "@/components/kyc/status-meta";
 import {
@@ -190,8 +191,12 @@ function CompanyVerificationContent({
   const { step, approvedAt, rejectedReason } = company.data;
   const identityStatus = identity.state?.status ?? "not_started";
   const identityApproved = identityStatus === "approved";
-  const identityMeta = kycStatusMeta[identityStatus];
-  const notice = verificationNotice(identityStatus, step);
+  const shownIdentity = identityToShow(
+    identityStatus,
+    situation.submission?.situacao ?? null,
+    featureFlags.cadastroEmpresa,
+  );
+  const notice = verificationNotice(shownIdentity, step);
   const approvedOn = step === "approved" ? formatDate(approvedAt, locale) : null;
   const sent = sentSubmission(situation.submission, step);
   // Nothing of it can be filled in now: the registration only shows where it stands.
@@ -202,6 +207,10 @@ function CompanyVerificationContent({
     featureFlags.cadastroEmpresa &&
     (step === "notStarted" || step === "documentsPending" || step === "awaitingSubmission");
   const sentTitle = sent && tRegistration(`situation.title.${sent.situacao}`);
+  const words = sent && submissionWords(sent, locale);
+  const toHelpCenter = sent?.situacao === "precisa_suporte" || words?.needsHelp;
+  // Its title only says to talk to the help center, as the line below does.
+  const onlyHelpCenter = sent?.situacao === "precisa_suporte" && !words?.message;
 
   const subtitle = !notice
     ? t("released.subtitle")
@@ -230,11 +239,11 @@ function CompanyVerificationContent({
       <StepCard
         title={t("identity.title")}
         subtitle={t("identity.subtitle")}
-        badge={identityMeta.label}
-        tone={identityTone(identityStatus)}
-        Icon={identityMeta.Icon}
+        badge={t(`identity.badge.${shownIdentity}`)}
+        tone={identityTone(shownIdentity)}
+        Icon={kycStatusMeta[shownIdentity].Icon}
       >
-        <p className="text-sm text-muted-foreground">{t(`identity.${identityStatus}`)}</p>
+        <p className="text-sm text-muted-foreground">{t(`identity.${shownIdentity}`)}</p>
         {/* The link card's audience chip is 11px; this screen's minimum is 12px. */}
         <div className="space-y-4 empty:hidden [&_span.rounded-full]:text-xs">
           {/* Another attempt at Avenia could take the place of the registration. */}
@@ -249,10 +258,12 @@ function CompanyVerificationContent({
         tone={sent ? SITUATION_TONE[sent.situacao] : companyTone(step)}
         Icon={sent ? SITUATION_ICON[sent.situacao] : COMPANY_ICON[step]}
       >
-        <p className="text-sm text-muted-foreground">
-          {sent ? (sent.mensagem ?? sentTitle) : t(`company.${step}.body`)}
-        </p>
-        {sent?.situacao === "precisa_suporte" && <HelpCenter />}
+        {!onlyHelpCenter && (
+          <p className="text-sm text-muted-foreground">
+            {words ? (words.message ?? sentTitle) : t(`company.${step}.body`)}
+          </p>
+        )}
+        {toHelpCenter && <HelpCenter />}
 
         {approvedOn && (
           <p className="text-sm text-muted-foreground">

@@ -43,7 +43,14 @@
       "pending": "The identity verification of the people responsible has not been completed yet.",
       "under_review": "Avenia is reviewing the identity verification of the people responsible.",
       "rejected": "Avenia declined the identity verification of the people responsible.",
-      "approved": "Avenia approved the identity of the people responsible."
+      "approved": "Avenia approved the identity of the people responsible.",
+      "badge": {
+        "not_started": "Not started",
+        "pending": "Pending",
+        "under_review": "Under review",
+        "rejected": "Declined",
+        "approved": "Approved"
+      }
     },
     "company": {
       "title": "Company verification",

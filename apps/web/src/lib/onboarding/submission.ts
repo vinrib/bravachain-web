@@ -74,6 +74,20 @@ export const isReturned = <S extends { situacao: Situation }>(
 ): submission is S & { situacao: Exclude<Situation, LockedSituation | "nao_enviado"> } =>
   submission.situacao !== "nao_enviado" && !isLocked(submission);
 
+/**
+ * What to say of a submission. The API only writes in Portuguese, so in any
+ * other language `message` is `null` and the screen uses its own text. Without
+ * the message, `needsHelp` tells that it has to send to the help center, because
+ * the registration can be changed but not sent again.
+ */
+export function submissionWords(
+  submission: Submission,
+  locale: string,
+): { message: string | null; needsHelp: boolean } {
+  const message = locale === "pt" ? submission.mensagem : null;
+  return { message, needsHelp: !message && isReturned(submission) && !submission.podeReenviar };
+}
+
 function moment(value: unknown): string {
   const result = text(value);
   if (!/^\d{4}-\d{2}-\d{2}T/.test(result) || Number.isNaN(Date.parse(result))) throw new Mismatch();

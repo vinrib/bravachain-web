@@ -1,5 +1,6 @@
 "use client";
 
+import type { KycStatus } from "@bravachain/shared";
 import { featureFlags } from "@/lib/feature-flags";
 import type { CompanyStep, VerificationTone } from "./company-verification";
 import { isDossierDisabled } from "./dossier";
@@ -42,6 +43,25 @@ export function useCompanySituation(): CompanySituation {
       if (enabled) void read();
     },
   };
+}
+
+/**
+ * The status of the identity as it is shown. With the registration on, the
+ * identity of the people responsible goes along with it, and the API may not
+ * have a verification of its own yet. Only for display: what an approval
+ * releases reads the status of the API.
+ */
+export function identityToShow(
+  status: KycStatus,
+  situacao: Situation | null,
+  registrationOn: boolean,
+): KycStatus {
+  if (!registrationOn) return status;
+  if (situacao === "em_analise" && (status === "not_started" || status === "pending")) {
+    return "under_review";
+  }
+  if (situacao === "enviando" && status === "not_started") return "pending";
+  return status;
 }
 
 /**

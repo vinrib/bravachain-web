@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { AlertCircle, ArrowRight, Clock, XCircle } from "lucide-react";
 import type { KycStatus } from "@bravachain/shared";
+import { featureFlags } from "@/lib/feature-flags";
 import {
+  identityToShow,
   sentSubmission,
   SITUATION_TONE,
   useCompanySituation,
@@ -13,6 +15,7 @@ import {
   verificationNotice,
   type CompanyVerificationState,
 } from "@/lib/onboarding/company-verification";
+import { submissionWords } from "@/lib/onboarding/submission";
 import { cn } from "@/lib/utils";
 
 const TONES = {
@@ -51,15 +54,22 @@ export function CompanyVerificationNotice({
   company: CompanyVerificationState;
 }) {
   const t = useTranslations("companyVerification");
-  const tSituation = useTranslations("companyRegistration.situation.title");
+  const tRegistration = useTranslations("companyRegistration");
+  const locale = useLocale();
   const situation = useCompanySituation();
 
   if (!company.error && !company.data) return null;
-  const notice = company.data ? verificationNotice(identity, company.data.step) : null;
+  const shownIdentity = identityToShow(
+    identity,
+    situation.submission?.situacao ?? null,
+    featureFlags.cadastroEmpresa,
+  );
+  const notice = company.data ? verificationNotice(shownIdentity, company.data.step) : null;
   if (company.data && !notice) return null;
   if (notice && situation.loading) return null;
 
   const sent = company.data && sentSubmission(situation.submission, company.data.step);
+  const words = sent && submissionWords(sent, locale);
   const noticeTone = sent ? SITUATION_TONE[sent.situacao] : notice?.tone;
   const tone = noticeTone && noticeTone !== "approved" ? noticeTone : "unavailable";
   const { Icon, className } = TONES[tone];
@@ -80,8 +90,12 @@ export function CompanyVerificationNotice({
             <>
               <strong className="font-semibold">{t("notice.prefix")}</strong>{" "}
               {sent
-                ? (sent.mensagem ?? tSituation(sent.situacao))
+                ? (words?.message ?? `${tRegistration(`situation.title.${sent.situacao}`)}.`)
                 : t(`notice.${notice.variant}`)}
+              {/* Plain text: the notice has its own link, to the page that has this one. */}
+              {words?.needsHelp && (
+                <> {tRegistration.rich("help.talk", { help: (chunks) => chunks })}</>
+              )}
             </>
           ) : (
             t("error")

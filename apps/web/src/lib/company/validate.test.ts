@@ -11,6 +11,8 @@ import {
   parseOnboardingCompany,
   parseOnboardingStatus,
   resolveAveniaStatus,
+  companyDocAccept,
+  companyDocHint,
   validateCompanyDocumentFile,
 } from "./validate";
 
@@ -335,41 +337,41 @@ describe("company parsers, mappers & upload validation", () => {
     expect(uploaded.statusLabel).toBe("Enviado em 14/10");
   });
 
-  it("validates upload MIME type and 10MB max size", () => {
-    expect(
-      validateCompanyDocumentFile({
-        name: "dre.pdf",
-        type: "application/pdf",
-        size: 1024,
-      }),
-    ).toBeNull();
-    expect(
-      validateCompanyDocumentFile({
-        name: "rg.png",
-        type: "image/png",
-        size: 2048,
-      }),
-    ).toBeNull();
-    expect(
-      validateCompanyDocumentFile({
-        name: "planilha.xlsx",
-        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        size: 1024,
-      }),
-    ).toBe(COMPANY_COPY.documents.errors.invalidType);
-    expect(
-      validateCompanyDocumentFile({
-        name: "grande.pdf",
-        type: "application/pdf",
-        size: COMPANY_DOC_MAX_BYTES + 1,
-      }),
-    ).toBe(COMPANY_COPY.documents.errors.fileTooLarge);
-    expect(
-      validateCompanyDocumentFile({
-        name: "vazio.pdf",
-        type: "application/pdf",
-        size: 0,
-      }),
-    ).toBe(COMPANY_COPY.documents.errors.emptyFile);
+  const PDF_ONLY = [
+    "CONTRATO_SOCIAL",
+    "CARTAO_CNPJ",
+    "COMPROVANTE_ENDERECO",
+    "FATURAMENTO",
+  ] as const;
+  const file = (type: string, size = 1024) => ({ name: "arquivo", type, size });
+
+  it.each(PDF_ONLY)("%s: only as a PDF", (type) => {
+    expect(validateCompanyDocumentFile(type, file("application/pdf"))).toBeNull();
+    for (const mime of ["image/png", "image/jpeg", "text/plain", ""]) {
+      expect(validateCompanyDocumentFile(type, file(mime))).toBe(
+        "Envie um arquivo PDF. Outros formatos não são aceitos.",
+      );
+    }
+    expect(companyDocAccept(type)).toBe("application/pdf");
+    expect(companyDocHint(type)).toBe("Só PDF (máx. 10 MB)");
+  });
+
+  it("DOCUMENTO_SOCIO: PDF, JPEG or PNG", () => {
+    for (const mime of ["application/pdf", "image/jpeg", "image/png"]) {
+      expect(validateCompanyDocumentFile("DOCUMENTO_SOCIO", file(mime))).toBeNull();
+    }
+    expect(validateCompanyDocumentFile("DOCUMENTO_SOCIO", file("text/plain"))).toBe(
+      "Formato não suportado. Envie um arquivo PDF, JPEG ou PNG.",
+    );
+    expect(companyDocAccept("DOCUMENTO_SOCIO")).toBe("application/pdf,image/jpeg,image/png");
+    expect(companyDocHint("DOCUMENTO_SOCIO")).toBe("PDF, JPEG ou PNG (máx. 10 MB)");
+  });
+
+  it.each([...PDF_ONLY, "DOCUMENTO_SOCIO"] as const)("%s: up to 10 MB, and not empty", (type) => {
+    const { errors } = COMPANY_COPY.documents;
+    const pdf = (size: number) => validateCompanyDocumentFile(type, file("application/pdf", size));
+    expect(pdf(COMPANY_DOC_MAX_BYTES)).toBeNull();
+    expect(pdf(COMPANY_DOC_MAX_BYTES + 1)).toBe(errors.fileTooLarge);
+    expect(pdf(0)).toBe(errors.emptyFile);
   });
 });

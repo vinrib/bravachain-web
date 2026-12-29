@@ -256,7 +256,7 @@ export function useCompanyData(): UseCompanyDataResult {
         return false;
       }
 
-      const validationError = validateCompanyDocumentFile(file);
+      const validationError = validateCompanyDocumentFile(doc.apiType, file);
       if (validationError) {
         setUploadError(validationError);
         return false;

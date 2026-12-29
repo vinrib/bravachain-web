@@ -67,6 +67,7 @@ export const COMPANY_COPY = {
     uploadAction: "Enviar arquivo",
     uploadingAction: "Enviando…",
     acceptedHint: "PDF, JPEG ou PNG (máx. 10 MB)",
+    pdfOnlyHint: "Só PDF (máx. 10 MB)",
     status: {
       uploadedPrefix: "Enviado em",
       uploadedFallback: "Enviado",
@@ -77,6 +78,7 @@ export const COMPANY_COPY = {
     toastUploaded: "Documento enviado. A análise é feita pela Avenia.",
     errors: {
       invalidType: "Formato não suportado. Envie um arquivo PDF, JPEG ou PNG.",
+      pdfOnly: "Envie um arquivo PDF. Outros formatos não são aceitos.",
       fileTooLarge: "Arquivo excede o limite máximo de 10 MB.",
       emptyFile: "O arquivo selecionado está vazio.",
       uploadFailed: "Não foi possível enviar o documento. Tente novamente.",
