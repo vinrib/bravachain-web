@@ -84,6 +84,18 @@
         "subtitle": "Avenia approved the identity of the people responsible and the company verification."
       }
     },
+    "situation": {
+      "badge": {
+        "enviando": "Sending in progress",
+        "em_analise": "Under review by Avenia",
+        "precisa_suporte": "Support needed",
+        "precisa_corrigir": "Correction requested",
+        "recusado": "Declined",
+        "expirado": "Expired"
+      },
+      "view": "See where it stands",
+      "open": "Open the company registration"
+    },
     "howItWorks": {
       "title": "How it works",
       "step1": "Avenia reviews the identity of the people responsible.",

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { guardedNavigation } from "@/lib/leave-guard";
 import { mobileNavLinks, isActive, type MobileNavLink } from "./nav-items";
 import { QuickActionsSheet } from "@/components/dashboard/quick-actions-sheet";
 
@@ -30,6 +31,7 @@ export function BottomNav() {
     return (
       <Link
         href={href}
+        onNavigate={guardedNavigation(href)}
         aria-current={active ? "page" : undefined}
         className={cn(
           "flex min-h-[44px] flex-1 flex-col items-center justify-center gap-1 py-2 text-muted-foreground transition-colors active:text-foreground",

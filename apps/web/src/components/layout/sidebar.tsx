@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { LogOut, ShieldCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { guardedNavigation, holdsLeaving } from "@/lib/leave-guard";
 import { navItems, isActive } from "./nav-items";
 import { SettingsIcon } from "@/components/icons/nav-icons";
 import { Logo } from "@/components/ui/logo";
@@ -51,6 +52,7 @@ export function Sidebar() {
               <Link
                 key={href}
                 href={href}
+                onNavigate={guardedNavigation(href)}
                 className={cn(
                   "flex min-h-[44px] items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
                   active
@@ -88,6 +90,7 @@ export function Sidebar() {
         {isAdmin && (
           <Link
             href={ADMIN_HOME}
+            onNavigate={guardedNavigation(ADMIN_HOME)}
             className={cn(
               "flex min-h-[44px] items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
               isActive(pathname, ADMIN_HOME)
@@ -103,6 +106,7 @@ export function Sidebar() {
         {/* Configurações in the footer, per the canvas. */}
         <Link
           href="/configuracoes"
+          onNavigate={guardedNavigation("/configuracoes")}
           className={cn(
             "flex min-h-[44px] items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
             isActive(pathname, "/configuracoes")
@@ -116,7 +120,9 @@ export function Sidebar() {
 
         <button
           type="button"
-          onClick={handleLogout}
+          onClick={() => {
+            if (!holdsLeaving(() => void handleLogout())) void handleLogout();
+          }}
           disabled={signingOut}
           className="flex min-h-[44px] w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-60"
         >

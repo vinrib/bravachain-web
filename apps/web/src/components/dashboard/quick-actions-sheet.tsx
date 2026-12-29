@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { ArrowDownToLine, Send, X } from "lucide-react";
 import { PixIcon } from "@/components/icons/pix-icon";
 import { featureFlags } from "@/lib/feature-flags";
+import { guardedNavigation } from "@/lib/leave-guard";
 
 interface Action {
   key: string;
@@ -74,6 +75,7 @@ export function QuickActionsSheet({
               key={key}
               href={href}
               onClick={onClose}
+              onNavigate={guardedNavigation(href)}
               className="flex min-h-[44px] items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-muted"
             >
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-muted text-foreground">

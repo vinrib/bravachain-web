@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useKycState } from "@/lib/hooks";
+import { useLeaveGuard, type Destination } from "@/lib/leave-guard";
 import { parseOnboardingStatus } from "@/lib/company/validate";
 import {
   useAutosave,
@@ -229,6 +230,16 @@ const STEP_OF: Record<Section, RegistrationStep> = {
   declarations: "atividade",
 };
 
+interface Stop {
+  to: Destination;
+  /** By a menu, which has no other way out when the saving fails. */
+  byMenu: boolean;
+}
+
+/** Another step keeps what was typed; any other place loses it. */
+const leavesRegistration = (to: Destination) =>
+  typeof to !== "string" || !to.startsWith(`${VERIFICATION_PATH}/empresa`);
+
 /** Stands for the open person among the fields to focus. */
 const PERSON = "person";
 
@@ -331,7 +342,8 @@ function Registration({
   const [today] = useState(() => todayInSaoPaulo());
   const [leaving, setLeaving] = useState(false);
   /** Where the person was going when some field could not be saved. */
-  const [stoppedAt, setStoppedAt] = useState<string | null>(null);
+  const [stoppedAt, setStoppedAt] = useState<Stop | null>(null);
+  const warningBox = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const shownStep = useRef(step);
   const fieldToFocus = useRef<string | null>(null);
@@ -388,12 +400,13 @@ function Registration({
     reading.edited();
   }
 
-  function push(href: string) {
+  function push(to: Destination) {
     setStoppedAt(null);
-    router.push(href);
+    if (typeof to === "string") router.push(to);
+    else to();
   }
 
-  function stay(at: string | null) {
+  function stay(at: Stop | null) {
     setStoppedAt(at);
     reading.stopWaiting();
     // What was saved on the way is not going to be read by a change of step.
@@ -401,27 +414,43 @@ function Registration({
   }
 
   /** Leaves only once everything is saved; otherwise stays, with the reason shown. */
-  async function goTo(href: string) {
+  async function goTo(to: Destination, byMenu = false) {
     setStoppedAt(null);
     setLeaving(true);
     reading.wait();
     const [saved, personSaved] = await Promise.all([flush(), actions.finish({ leaving: true })]);
     setLeaving(false);
-    if (saved && personSaved) return push(href);
+    if (saved && personSaved) return push(to);
+    const stop: Stop = { to, byMenu };
     const now = autosave.current();
-    if (!saved && now.status !== "invalid") return stay(null);
+    if (!saved && now.status !== "invalid") return stay(byMenu ? stop : null);
     // Another step keeps the fields of this one, but its warning would be late there.
-    const leavesAll = href === VERIFICATION_PATH;
+    const leavesAll = leavesRegistration(to);
     const lost = unsavedFields(now.problems).filter(
       (item) => leavesAll || item.section === section,
     );
     const person = actions.current().draft;
     const keepsPerson = !personSaved && (leavesAll || step === "socios");
-    if (lost.length > 0) return stay(href);
-    if (!keepsPerson) return push(href);
+    if (lost.length > 0) return stay(stop);
+    if (!keepsPerson) return push(to);
     // In this step, a failed request is already told in the form itself.
-    stay(step !== "socios" || (person && fieldToCorrect(person)) ? href : null);
+    stay(byMenu || step !== "socios" || (person && fieldToCorrect(person)) ? stop : null);
   }
+
+  // What is only on its way arrives without this screen. The rest is saved
+  // first, and what cannot be is told, as in "Salvar e continuar depois".
+  useLeaveGuard((to) => {
+    if (locked || !(autosave.unsaved || draft?.dirty || draft?.saving)) return false;
+    void goTo(to, true);
+    return true;
+  });
+
+  useEffect(() => {
+    // The menu that was used may be far from the warning.
+    if (!stoppedAt?.byMenu) return;
+    warningBox.current?.scrollIntoView?.({ block: "center" });
+    warningBox.current?.focus({ preventScroll: true });
+  }, [stoppedAt]);
 
   /** Before sending: waits for all that is on its way, and tells what did not arrive. */
   async function settle(): Promise<Unsettled> {
@@ -487,11 +516,16 @@ function Registration({
 
   const unsaved = unsavedFields(problems);
   const elsewhere = unsaved.every((item) => item.section !== section) ? unsaved[0] : undefined;
-  const lost = unsaved.filter((item) => stoppedAt === VERIFICATION_PATH || item.section === section);
+  const lost = unsaved.filter(
+    (item) => (stoppedAt && leavesRegistration(stoppedAt.to)) || item.section === section,
+  );
 
   const personLost =
-    stoppedAt !== null && draft !== null && (step !== "socios" || fieldToCorrect(draft) !== null);
+    stoppedAt !== null &&
+    draft !== null &&
+    (stoppedAt.byMenu || step !== "socios" || fieldToCorrect(draft) !== null);
   const fieldsLost = stoppedAt !== null && lost.length > 0 && status === "invalid";
+  const saveFailed = stoppedAt !== null && stoppedAt.byMenu && status === "error";
 
   // Not older than the answers.
   const isFresh =
@@ -545,12 +579,17 @@ function Registration({
   const back = () => void goTo(stepHref(previousStep(step)));
   const saveForLater = () => void goTo(VERIFICATION_PATH);
 
-  const warning = stoppedAt && (fieldsLost || personLost) && (
+  const warning = stoppedAt && (fieldsLost || personLost || saveFailed) && (
     <div
+      ref={warningBox}
       role="alert"
-      className="flex flex-wrap items-center gap-3 rounded-xl bg-amber-50 px-3.5 py-3 text-sm font-medium text-amber-900 ring-1 ring-inset ring-amber-300 dark:bg-amber-500/10 dark:text-amber-200 dark:ring-amber-500/40"
+      tabIndex={-1}
+      className="flex flex-wrap items-center gap-3 rounded-xl bg-amber-50 px-3.5 py-3 text-sm font-medium text-amber-900 ring-1 ring-inset ring-amber-300 focus:outline-none dark:bg-amber-500/10 dark:text-amber-200 dark:ring-amber-500/40"
     >
       <div className="min-w-[200px] flex-1">
+        {saveFailed && (
+          <p>{t(autosave.failure === "unauthorized" ? "save.expired" : "save.error")}</p>
+        )}
         {fieldsLost && (
           <p>
             {t(lost.every((item) => item.incomplete) ? "leave.incomplete" : "leave.notSaved", {
@@ -561,10 +600,14 @@ function Registration({
         {personLost && <p>{t("leave.person")}</p>}
       </div>
       <div className="flex flex-wrap gap-2">
-        <Button onClick={() => (personLost ? correctPerson() : correct(lost[0]!))}>
-          {t("leave.fix")}
-        </Button>
-        <Button variant="secondary" onClick={() => push(stoppedAt)}>
+        {fieldsLost || personLost ? (
+          <Button onClick={() => (personLost ? correctPerson() : correct(lost[0]!))}>
+            {t("leave.fix")}
+          </Button>
+        ) : (
+          <Button onClick={() => void goTo(stoppedAt.to, true)}>{t("retry")}</Button>
+        )}
+        <Button variant="secondary" onClick={() => push(stoppedAt.to)}>
           {t("leave.anyway")}
         </Button>
       </div>

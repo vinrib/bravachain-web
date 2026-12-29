@@ -9,6 +9,7 @@ import { endpoints } from "@bravachain/api-client";
 import type { KycState } from "@/lib/models";
 import { kycStateFromSubmit, normalizeKycState } from "@/lib/models";
 import { apiFetch, ApiError } from "@/lib/client-api";
+import { featureFlags } from "@/lib/feature-flags";
 import { consumeKybLinksHandoff } from "@/lib/kyb-handoff";
 import type { AsyncState } from "@/lib/hooks";
 import { approvedVariant } from "@/lib/onboarding/company-verification";
@@ -149,13 +150,26 @@ export function VerificationPanel({ kyc }: { kyc: AsyncState<KycState> }) {
         </Button>
       )}
 
-      <IdentityActions identity={identity} />
+      {/* The type is `null` when the API could not read it: it may be a company. */}
+      <IdentityActions
+        identity={identity}
+        canStart={!featureFlags.cadastroEmpresa || kyc.data?.accountKind === "INDIVIDUAL"}
+      />
     </div>
   );
 }
 
-/** What the client can do about the identity step: start it, or open its links. */
-export function IdentityActions({ identity }: { identity: IdentityVerification }) {
+/**
+ * What the client can do about the identity step: start it, or open its links.
+ * Without `canStart`, only the links Avenia already gave.
+ */
+export function IdentityActions({
+  identity,
+  canStart = true,
+}: {
+  identity: IdentityVerification;
+  canStart?: boolean;
+}) {
   const { state, starting, startError, handleStart } = identity;
   const status = state?.status ?? "not_started";
   const hasPjLinks = Boolean(state?.basicCompanyDataUrl || state?.authorizedRepresentativeUrl);
@@ -164,7 +178,7 @@ export function IdentityActions({ identity }: { identity: IdentityVerification }
 
   return (
     <>
-      {(status === "not_started" || status === "rejected") && (
+      {canStart && (status === "not_started" || status === "rejected") && (
         <div className="space-y-3">
           {startError && (
             <div role="alert" className="rounded-lg bg-destructive/10 px-3 py-2">

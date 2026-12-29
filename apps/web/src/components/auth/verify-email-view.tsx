@@ -6,8 +6,11 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { CheckCircle2, AlertTriangle, ArrowRight } from "lucide-react";
 import { endpoints } from "@bravachain/api-client";
 import { apiFetch, ApiError, verifyEmail } from "@/lib/client-api";
+import { featureFlags } from "@/lib/feature-flags";
 import { KYB_LINKS_STORAGE_KEY } from "@/lib/kyb-handoff";
+import { normalizeKycState } from "@/lib/models";
 import { clearPendingVerificationEmail } from "@/lib/auth/email-verification";
+import { VERIFICATION_PATH } from "@/lib/onboarding/registration-steps";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 
@@ -102,6 +105,15 @@ export function VerifyEmailView() {
     setKybError(null);
     setNeedsLoginForKyb(false);
     try {
+      // A company only starts by its registration, which opens from that page.
+      if (featureFlags.cadastroEmpresa) {
+        const { accountKind } = normalizeKycState(await apiFetch(endpoints.kyc.status));
+        if (accountKind !== "INDIVIDUAL") {
+          router.replace(VERIFICATION_PATH);
+          router.refresh();
+          return;
+        }
+      }
       const res = await apiFetch<Record<string, unknown>>(endpoints.kyc.submit, {
         method: "POST",
         body: JSON.stringify({}),
