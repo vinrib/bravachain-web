@@ -1,6 +1,7 @@
 import { LineChart, CircleArrowDown, Building2, FileCheck2 } from "lucide-react";
 import { featureFlags } from "@/lib/feature-flags";
 import { RECEIVE_PURPOSE_COPY } from "@/lib/receive/purpose-copy";
+import { sendHref } from "@/lib/send-abroad/entry-point";
 import { PixIcon } from "@/components/icons/pix-icon";
 import {
   HomeIcon,
@@ -18,6 +19,8 @@ export interface NavItem {
   label: string;
   icon: React.ComponentType<{ className?: string }>;
 }
+
+const send = sendHref();
 
 /**
  * Single source of truth for the dashboard navigation.
@@ -57,11 +60,10 @@ export const navItems: NavItem[] = [
           : []),
       ]
     : []),
-  // Behind NEXT_PUBLIC_FEATURE_ENVIAR (default off). "Enviar" (seta para cima)
-  // vai logo abaixo de "Instruções de recebimento" e acima de "Saque PIX".
-  ...(featureFlags.enviar
-    ? [{ href: "/enviar", label: "Enviar", icon: SendIcon }]
-    : []),
+  // Behind NEXT_PUBLIC_FEATURE_ENVIAR and NEXT_PUBLIC_FEATURE_ENVIAR_EXTERIOR
+  // (default off); one item only. "Enviar" (seta para cima) vai logo abaixo de
+  // "Instruções de recebimento" e acima de "Saque PIX".
+  ...(send ? [{ href: send, label: "Enviar", icon: SendIcon }] : []),
   { href: "/saque", label: "Saque PIX", icon: PixIcon },
   { href: "/extrato", label: "Extrato", icon: StatementIcon },
   // Behind NEXT_PUBLIC_FEATURE_COTACOES (default off).

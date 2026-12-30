@@ -14,6 +14,12 @@ export interface StatementRow {
   type: StatementRowType;
   /** NEW (PR #56): DEPOSIT|WITHDRAWAL|REVERSAL|ADJUSTMENT. null until it ships. */
   category: StatementCategory | null;
+  /** Finer than `type`, e.g. PIX_WITHDRAWAL or SWIFT_PAYOUT. */
+  kind: string | null;
+  /** The API's own (Portuguese) name for `kind`. */
+  label: string | null;
+  /** Id of the withdrawal or SWIFT payout this row belongs to. */
+  linkedWithdrawalId: string | null;
   rail: string | null;
   description: string;
   amountBrl: number;

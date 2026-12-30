@@ -107,6 +107,21 @@ describe.each([
     ).toEqual([]);
   });
 
+  it("has no forbidden term, nor any time promised, in the sending abroad", () => {
+    const strings: Array<{ path: string; text: string }> = [];
+    collectLeafStrings((messages as Record<string, unknown>).sendAbroad, "sendAbroad", strings);
+    expect(strings.length).toBeGreaterThan(100);
+    const forbidden = [
+      COMPANY_VERIFICATION_FORBIDDEN,
+      /cambia(l|is|ri[ao]s?)\b|\bforeign currency\b|\bdivisas?\b/i,
+      /bravachain (n[ãa]o )?(aprova|rejeita|limita|analisa|approves|rejects|limits|reviews|aprueba|rechaza)/i,
+      // `\b` does not know accents: it finds "dia" in "custódia".
+      /(?<!\p{L})(dias?|days?|días?|horas?|hours?|minutos?|minutes?|instantes?|instantâneo|instantly)(?!\p{L})/iu,
+      /e-?mail|correo/i,
+    ];
+    expect(strings.filter(({ text }) => forbidden.some((term) => term.test(text)))).toEqual([]);
+  });
+
   it("ties the approval to Pix withdrawals only, never to sending", () => {
     const { blockedTitle, rule, released, howItWorks, notice } = messages.companyVerification;
     const texts = [

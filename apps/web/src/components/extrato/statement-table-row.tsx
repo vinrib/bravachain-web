@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { ArrowDownLeft, ArrowUpRight, FileText, RefreshCw, SlidersHorizontal } from "lucide-react";
 import { formatMoney } from "@bravachain/shared";
 import { cn } from "@/lib/utils";
@@ -11,9 +12,20 @@ import {
   formatForeign,
   formatRowDate,
   initials,
+  isSwiftPayout,
   rowTitle,
 } from "@/lib/statement/display";
 import type { StatementRow } from "@/lib/statement/types";
+import { featureFlags } from "@/lib/feature-flags";
+import en from "@/locales/en.json";
+import es from "@/locales/es.json";
+import pt from "@/locales/pt.json";
+
+const OPEN_SEND = {
+  pt: pt.sendAbroad.openSend,
+  en: en.sendAbroad.openSend,
+  es: es.sendAbroad.openSend,
+};
 
 export function StatementTableRow({
   row,
@@ -33,7 +45,8 @@ export function StatementTableRow({
   const neutralRow = direction === "neutral";
   const { title, sub } = neutralRow
     ? { title: catLabel ?? "Lançamento", sub: row.counterparty }
-    : rowTitle(row);
+    : rowTitle(row, locale);
+  const swift = isSwiftPayout(row);
   const { date, time } = formatRowDate(row.createdAt);
   // Incoming amounts are an estimate until the status is final (FX not settled).
   const isEstimate = direction === "in" && !status.final;
@@ -68,7 +81,7 @@ export function StatementTableRow({
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold text-foreground">{title}</p>
           {sub && (
-            <p className="truncate text-xs text-muted-foreground">{sub}</p>
+            <p className={cn("text-xs text-muted-foreground", !swift && "truncate")}>{sub}</p>
           )}
           {row.internalId && (
             <p className="truncate font-mono text-[11px] uppercase tracking-wide text-muted-foreground">
@@ -116,9 +129,17 @@ export function StatementTableRow({
         <StatusBadge label={status.label} tone={status.tone} />
       </div>
 
-      {/* Comprovante shortcut (withdrawals only) */}
+      {/* Comprovante shortcut (withdrawals only); a SWIFT payout has its own page. */}
       <div className="flex justify-end">
-        {direction === "out" && onViewReceipts ? (
+        {swift && featureFlags.enviarExterior && row.linkedWithdrawalId ? (
+          <Link
+            href={`/enviar-exterior/${encodeURIComponent(row.linkedWithdrawalId)}`}
+            aria-label={OPEN_SEND[locale]}
+            className="flex h-8 w-8 items-center justify-center rounded-lg border border-border text-muted-foreground hover:bg-muted hover:text-foreground"
+          >
+            <ArrowUpRight className="h-4 w-4" />
+          </Link>
+        ) : direction === "out" && !swift && onViewReceipts ? (
           <button
             type="button"
             onClick={onViewReceipts}
