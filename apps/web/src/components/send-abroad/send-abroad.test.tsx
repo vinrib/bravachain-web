@@ -12,6 +12,9 @@ vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
 import { SendAbroadEntry } from "./send-abroad-entry";
 
+// Each of these walks through the whole flow, with two lists of every country.
+vi.setConfig({ testTimeout: 20_000 });
+
 const t = pt.sendAbroad;
 const IBAN = "DE89370400440532013000";
 const T0 = new Date("2026-12-30T12:00:00Z").getTime();
@@ -153,6 +156,14 @@ describe("amount", () => {
     expect(api.to(QUOTES).at(-1)!.body).toEqual({ outputCurrency: "USD", outputAmount: 1000 });
   });
 
+  it("leaves out the fees of zero", async () => {
+    const fees = [...QUOTE.fees, { label: "Tarifa zerada", amount: 0, currency: "BRL" }];
+    start({ [QUOTES]: () => json({ ...QUOTE, fees }) });
+    await fillAmount();
+    expect(await screen.findByText("Tarifa Avenia")).toBeTruthy();
+    expect(screen.queryByText("Tarifa zerada")).toBeNull();
+  });
+
   it("warns that the balance is low, without blocking", async () => {
     start({ "GET /v1/wallet": () => json({ accounts: [{ currency: "BRL", balance: "10" }] }) });
     await fillAmount();
@@ -211,8 +222,9 @@ describe("beneficiary", () => {
     expect(sent).toHaveLength(1);
     expect(sent[0]!.body).toEqual({
       beneficiaryName: "Acme GmbH",
-      beneficiaryType: "BUSINESS",
-      accountStandard: "IBAN",
+      beneficiaryType: "company",
+      accountStandard: "iban",
+      currency: "USD",
       accountValue: IBAN,
       bic: "COBADEFF",
       bankName: "Commerzbank",
@@ -221,6 +233,53 @@ describe("beneficiary", () => {
       city: "Berlin",
       country: "DE",
     });
+  });
+
+  it("registers a person with an account number", async () => {
+    const api = start();
+    await fillAmount();
+    await next();
+    await fillBeneficiary();
+    type(t.beneficiary.type, "individual");
+    type(t.beneficiary.accountType, "account_number");
+    type(t.beneficiary.accountNumber, "000123456789");
+    await next();
+    await screen.findByRole("radio", { name: /Consultoria/ });
+    expect(api.to("POST /v1/withdraw/swift/beneficiaries")[0]!.body).toMatchObject({
+      beneficiaryType: "individual",
+      accountStandard: "account_number",
+      accountValue: "000123456789",
+    });
+  });
+
+  it("registers again when the currency changes, and sends with the new one", async () => {
+    let made = 0;
+    const api = start({
+      "POST /v1/withdraw/swift/beneficiaries": () => json({ beneficiaryId: `ben_${++made}` }, 201),
+      [QUOTES]: ({ body }) =>
+        json({ ...QUOTE, outputCurrency: (body as { outputCurrency: string }).outputCurrency }),
+    });
+    await fillAmount();
+    await next();
+    await fillBeneficiary();
+    await next();
+    await pickPurpose();
+    fireEvent.click(button(t.back));
+    fireEvent.click(button(t.back));
+    type(t.amount.currency, "EUR");
+    await next();
+    await next();
+    await screen.findByRole("radio", { name: /Consultoria/ });
+    const sent = api.to("POST /v1/withdraw/swift/beneficiaries");
+    expect(sent.map(({ body }) => (body as { currency: string }).currency)).toEqual(["USD", "EUR"]);
+    expect(sent[1]!.key).not.toBe(sent[0]!.key);
+
+    await next();
+    await attach();
+    await next();
+    await next(t.review.confirm);
+    await waitFor(() => expect(push).toHaveBeenCalled());
+    expect(api.to(SEND)[0]!.body).toMatchObject({ outputCurrency: "EUR", beneficiaryId: "ben_2" });
   });
 
   it("asks for what is missing and refuses accents in the reference", async () => {

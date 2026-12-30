@@ -21,21 +21,18 @@ import type { BeneficiaryBody } from "@/lib/send-abroad/types";
 import { cn } from "@/lib/utils";
 import { Notice, StepActions } from "./parts";
 
-/**
- * Values of `beneficiaryType` and `accountStandard`. The API passes them on to
- * Avenia and only gives BUSINESS and IBAN as examples: the second value of each
- * is NOT confirmed. This is the only place to correct them.
- */
+/** The values that the API takes in `beneficiaryType` and `accountStandard`. */
 const BENEFICIARY_TYPES = [
-  { value: "BUSINESS", label: "typeCompany" },
-  { value: "INDIVIDUAL", label: "typePerson" },
+  { value: "company", label: "typeCompany" },
+  { value: "individual", label: "typePerson" },
 ] as const;
 const ACCOUNT_STANDARDS = [
-  { value: "IBAN", label: "accountIban" },
-  { value: "ACCOUNT_NUMBER", label: "accountNumber" },
+  { value: "iban", label: "accountIban" },
+  { value: "account_number", label: "accountNumber" },
 ] as const;
 
-type Form = Required<BeneficiaryBody>;
+/** What is typed here; the currency comes from the first step. */
+type Form = Required<Omit<BeneficiaryBody, "currency">>;
 
 export interface Beneficiary {
   form: Form;
@@ -47,8 +44,8 @@ export interface Beneficiary {
 export const emptyBeneficiary: Beneficiary = {
   form: {
     beneficiaryName: "",
-    beneficiaryType: "BUSINESS",
-    accountStandard: "IBAN",
+    beneficiaryType: "company",
+    accountStandard: "iban",
     accountValue: "",
     bic: "",
     bankName: "",
@@ -65,14 +62,15 @@ export const emptyBeneficiary: Beneficiary = {
 
 const compact = (text: string) => text.replace(/\s/g, "").toUpperCase();
 
-function toBody(form: Form): BeneficiaryBody {
+function toBody(form: Form, currency: string): BeneficiaryBody {
   const trimmed = Object.fromEntries(
     Object.entries(form).map(([name, value]) => [name, value.trim()]),
   ) as unknown as Form;
   const { state, postalCode, ...rest } = trimmed;
   return {
     ...rest,
-    accountValue: form.accountStandard === "IBAN" ? compact(form.accountValue) : rest.accountValue,
+    currency,
+    accountValue: form.accountStandard === "iban" ? compact(form.accountValue) : rest.accountValue,
     bic: compact(form.bic),
     ...(state && { state }),
     ...(postalCode && { postalCode }),
@@ -81,11 +79,13 @@ function toBody(form: Form): BeneficiaryBody {
 
 /** Who receives. The bank data lives only in the memory of the page. */
 export function BeneficiaryStep({
+  currency,
   value,
   onChange,
   onBack,
   onNext,
 }: {
+  currency: string;
   value: Beneficiary;
   onChange: (value: Beneficiary) => void;
   onBack: () => void;
@@ -122,7 +122,7 @@ export function BeneficiaryStep({
       ) && [8, 11].includes(compact(form.bic).length);
     if (!complete || referenceError) return;
 
-    const data = toBody(form);
+    const data = toBody(form, currency);
     const body = JSON.stringify(data);
     if (value.registered?.body === body) return onNext();
     if (lastTry.current?.body !== body) lastTry.current = { key: crypto.randomUUID(), body };
@@ -239,7 +239,7 @@ export function BeneficiaryStep({
         {choice("accountStandard", t("beneficiary.accountType"), ACCOUNT_STANDARDS)}
         {input(
           "accountValue",
-          t(form.accountStandard === "IBAN" ? "beneficiary.accountIban" : "beneficiary.accountNumber"),
+          t(form.accountStandard === "iban" ? "beneficiary.accountIban" : "beneficiary.accountNumber"),
           64,
         )}
         {input("bic", t("beneficiary.bic"), 16, { hint: t("beneficiary.bicHint") })}

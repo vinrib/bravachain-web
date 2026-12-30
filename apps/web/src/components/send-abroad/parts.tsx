@@ -57,10 +57,13 @@ export function Loading() {
 export function Row({
   label,
   strong = false,
+  wrap = false,
   children,
 }: {
   label: string;
   strong?: boolean;
+  /** For text. An amount stays in one line, together with its symbol. */
+  wrap?: boolean;
   children: React.ReactNode;
 }) {
   return (
@@ -68,7 +71,8 @@ export function Row({
       <dt className="text-muted-foreground">{label}</dt>
       <dd
         className={cn(
-          "min-w-0 break-words text-right tabular-nums text-foreground",
+          "text-right tabular-nums text-foreground",
+          wrap ? "min-w-0 break-words" : "shrink-0 whitespace-nowrap",
           strong ? "text-base font-bold" : "font-medium",
         )}
       >

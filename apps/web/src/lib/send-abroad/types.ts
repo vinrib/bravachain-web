@@ -42,8 +42,12 @@ export interface PurposeCode {
 
 export interface BeneficiaryBody {
   beneficiaryName: string;
+  /** `company` or `individual`. */
   beneficiaryType: string;
+  /** `iban` or `account_number`. */
   accountStandard: string;
+  /** The one of the payment: with another one, the beneficiary is registered again. */
+  currency: string;
   accountValue: string;
   bic: string;
   bankName: string;

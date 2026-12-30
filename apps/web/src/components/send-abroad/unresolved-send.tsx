@@ -79,7 +79,11 @@ export function UnresolvedSend({
       <dl className="space-y-2 rounded-xl bg-muted/40 p-4">
         <Row label={t("summary.receives")}>{formatAmount(body.outputAmount, body.outputCurrency)}</Row>
         <Row label={t("unresolved.maxTotal")}>{formatAmount(body.maxDebitAmountBrl, "BRL")}</Row>
-        {body.paymentReference && <Row label={t("review.reference")}>{body.paymentReference}</Row>}
+        {body.paymentReference && (
+          <Row label={t("review.reference")} wrap>
+            {body.paymentReference}
+          </Row>
+        )}
       </dl>
 
       {reason && (

@@ -117,7 +117,7 @@ export function SendAbroadFlow({
             onUnresolved={onUnresolved}
           />
         ) : (
-          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
             <Card className="p-5 sm:p-6">
               {step === "amount" && (
                 <AmountStep
@@ -134,6 +134,7 @@ export function SendAbroadFlow({
               )}
               {step === "beneficiary" && (
                 <BeneficiaryStep
+                  currency={currency}
                   value={beneficiary}
                   onChange={setBeneficiary}
                   onBack={back}

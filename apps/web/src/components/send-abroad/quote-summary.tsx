@@ -8,13 +8,15 @@ import type { FeeLine, Quote, QuoteInput } from "@/lib/send-abroad/types";
 import { Loading, Notice, Row } from "./parts";
 import type { RequestState } from "./use-request";
 
-/** Fee lines with the names and amounts that the API gives, never added up here. */
+/** Fee lines as the API gives them, never added up here. The ones of zero are left out. */
 export function FeeRows({ fees }: { fees: FeeLine[] }) {
-  return fees.map((fee, index) => (
-    <Row key={`${index}:${fee.label}`} label={fee.label}>
-      {formatAmount(fee.amount, fee.currency)}
-    </Row>
-  ));
+  return fees
+    .filter((fee) => fee.amount !== 0)
+    .map((fee, index) => (
+      <Row key={`${index}:${fee.label}`} label={fee.label}>
+        {formatAmount(fee.amount, fee.currency)}
+      </Row>
+    ));
 }
 
 export function QuoteSummary({

@@ -144,7 +144,7 @@ export function ReviewStep({
 
   const { form } = beneficiary;
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+    <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
       <Card className="p-5 sm:p-6">
         <dl className="space-y-5">
           <Item label={t("review.from")}>{t("review.balanceAccount")}</Item>

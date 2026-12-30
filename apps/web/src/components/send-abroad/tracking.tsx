@@ -155,10 +155,12 @@ function Details({ payout, stale }: { payout: Payout; stale: boolean }) {
           </Row>
           {payout.purposeCode && <Row label={t("tracking.purpose")}>{payout.purposeCode}</Row>}
           {payout.paymentReference && (
-            <Row label={t("review.reference")}>{payout.paymentReference}</Row>
+            <Row label={t("review.reference")} wrap>
+              {payout.paymentReference}
+            </Row>
           )}
           <Row label={t("tracking.requested")}>{formatWhen(payout.createdAt, locale)}</Row>
-          <Row label={t("tracking.identifier")}>
+          <Row label={t("tracking.identifier")} wrap>
             <span className="break-all font-mono text-[13px]">{payout.id}</span>
           </Row>
         </dl>
