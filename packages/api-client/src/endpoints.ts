@@ -134,6 +134,30 @@ export const endpoints = {
     list: "/v1/withdraw/pix",
   },
   /**
+   * "Enviar ao exterior" (SWIFT). All require Bearer + approved KYB, and answer
+   * 404 `{ code: "feature_disabled" }` while the API has them turned off.
+   */
+  swiftPayout: {
+    /** GET -> { brlUnlocked?, usdUnlocked?, eurUnlocked?, swiftUsdUnlocked? } */
+    availability: "/v1/withdraw/swift/availability",
+    /** POST { outputCurrency, outputAmount, purposeCode? } -> quote. Moves nothing. */
+    quote: "/v1/withdraw/swift/quote",
+    /** GET ?band= -> { purposeCodes: [{ code, group, description, bands }] } */
+    purposeCodes: (band: string | null) =>
+      `/v1/withdraw/swift/purpose-codes${band ? `?band=${encodeURIComponent(band)}` : ""}`,
+    /** POST (Idempotency-Key) -> { beneficiaryId } */
+    beneficiaries: "/v1/withdraw/swift/beneficiaries",
+    /** POST multipart (`file`, PDF) -> { documentId, ready } */
+    documents: "/v1/withdraw/swift/documents",
+    /** POST (Idempotency-Key): MOVES MONEY -> 201 | 202 PENDING | 200 repeated;
+     *  GET ?page&limit -> { items, pagination } */
+    root: "/v1/withdraw/swift",
+    /** GET -> one send */
+    detail: (id: string) => `/v1/withdraw/swift/${encodeURIComponent(id)}`,
+    /** GET -> application/pdf, only when COMPLETED */
+    receipt: (id: string) => `/v1/withdraw/swift/${encodeURIComponent(id)}/receipt`,
+  },
+  /**
    * Inbound remittance (Wire-In). All require Bearer + approved KYB except
    * `pay`/`payPdf`, which are public (share link for the importer).
    *
