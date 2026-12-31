@@ -66,13 +66,12 @@ function toBody(form: Form, currency: string): BeneficiaryBody {
   const trimmed = Object.fromEntries(
     Object.entries(form).map(([name, value]) => [name, value.trim()]),
   ) as unknown as Form;
-  const { state, postalCode, ...rest } = trimmed;
+  const { postalCode, ...rest } = trimmed;
   return {
     ...rest,
     currency,
     accountValue: form.accountStandard === "iban" ? compact(form.accountValue) : rest.accountValue,
     bic: compact(form.bic),
-    ...(state && { state }),
     ...(postalCode && { postalCode }),
   };
 }
@@ -105,7 +104,7 @@ export function BeneficiaryStep({
   const referenceError = isReferenceValid(reference) ? null : t("beneficiary.referenceInvalid");
 
   function errorOf(name: keyof Form): string | null {
-    if (!checked || name === "state" || name === "postalCode") return null;
+    if (!checked || name === "postalCode") return null;
     if (!form[name].trim()) return t("beneficiary.missing");
     if (name === "bic" && ![8, 11].includes(compact(form.bic).length)) {
       return t("beneficiary.bicInvalid");
@@ -117,9 +116,8 @@ export function BeneficiaryStep({
     if (busy.current) return;
     setChecked(true);
     const complete =
-      Object.entries(form).every(
-        ([name, text]) => name === "state" || name === "postalCode" || text.trim(),
-      ) && [8, 11].includes(compact(form.bic).length);
+      Object.entries(form).every(([name, text]) => name === "postalCode" || text.trim()) &&
+      [8, 11].includes(compact(form.bic).length);
     if (!complete || referenceError) return;
 
     const data = toBody(form, currency);
@@ -248,7 +246,7 @@ export function BeneficiaryStep({
         {country("country", t("beneficiary.country"))}
         {input("street", t("beneficiary.street"), 200)}
         {input("city", t("beneficiary.city"), 100)}
-        {input("state", t("beneficiary.state"), 100, { optional: true })}
+        {input("state", t("beneficiary.state"), 100)}
         {input("postalCode", t("beneficiary.postalCode"), 20, { optional: true })}
       </div>
 

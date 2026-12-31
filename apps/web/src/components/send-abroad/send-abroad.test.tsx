@@ -50,6 +50,7 @@ async function fillBeneficiary() {
   type(t.beneficiary.country, "DE");
   type(t.beneficiary.street, "Hauptstrasse 1");
   type(t.beneficiary.city, "Berlin");
+  type(t.beneficiary.state, "Berlin");
   type(new RegExp(`^${t.beneficiary.reference}`), "INV 2026-1");
 }
 async function pickPurpose() {
@@ -231,8 +232,33 @@ describe("beneficiary", () => {
       bankCountry: "DE",
       street: "Hauptstrasse 1",
       city: "Berlin",
+      state: "Berlin",
       country: "DE",
     });
+  });
+
+  it.each([
+    ["empty", ""],
+    ["only spaces", "   "],
+  ])("does not register while the state is %s", async (_name, state) => {
+    const api = start();
+    await fillAmount();
+    await next();
+    await fillBeneficiary();
+    type(t.beneficiary.state, state);
+    await next();
+    expect(screen.getByText(t.beneficiary.missing)).toBeTruthy();
+    expect(api.to("POST /v1/withdraw/swift/beneficiaries")).toHaveLength(0);
+  });
+
+  it("marks the postal code as optional, and not the state", async () => {
+    start();
+    await fillAmount();
+    await next();
+    await screen.findByLabelText(t.beneficiary.name);
+    const label = (id: string) => document.querySelector(`label[for="beneficiary-${id}"]`)!;
+    expect(label("state").textContent).not.toContain(t.optional);
+    expect(label("postalCode").textContent).toContain(t.optional);
   });
 
   it("registers a person with an account number", async () => {

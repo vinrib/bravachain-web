@@ -54,7 +54,7 @@ export interface BeneficiaryBody {
   bankCountry: string;
   street: string;
   city: string;
-  state?: string;
+  state: string;
   postalCode?: string;
   country: string;
 }
