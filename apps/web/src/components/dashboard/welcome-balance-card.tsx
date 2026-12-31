@@ -6,6 +6,7 @@ import { Banknote, Eye, EyeOff, Receipt } from "lucide-react";
 import { formatMoney } from "@bravachain/shared";
 import { useBalance, useMe } from "@/lib/hooks";
 import { featureFlags } from "@/lib/feature-flags";
+import { sendHref } from "@/lib/send-abroad/entry-point";
 import { ReceiveIcon, SendIcon } from "@/components/icons/nav-icons";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/ui/state";
@@ -21,6 +22,7 @@ export function WelcomeBalanceCard() {
   const me = useMe();
   const [hidden, setHidden] = useState(false);
   const name = me.data?.name?.trim() || null;
+  const send = sendHref();
 
   return (
     <div className="relative overflow-hidden rounded-2xl bg-[#011a0f] p-6 text-white shadow-sm">
@@ -89,9 +91,9 @@ export function WelcomeBalanceCard() {
               Receber
             </Link>
           )}
-          {featureFlags.enviar && (
+          {send && (
             <Link
-              href="/enviar"
+              href={send}
               className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-white/20 px-5 text-sm font-medium text-white hover:bg-white/10"
             >
               <SendIcon className="h-4 w-4" />

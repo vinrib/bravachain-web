@@ -70,4 +70,11 @@ export const featureFlags = {
    * and the whole /enviar/* route tree (404 when off).
    */
   enviar: process.env.NEXT_PUBLIC_FEATURE_ENVIAR === "true",
+  /**
+   * "Enviar ao exterior" (SWIFT payment processed by Avenia). Default OFF: the
+   * `/enviar-exterior/*` tree is 404 and the menus do not change. When on, every
+   * "Enviar" entry leads there, even if `enviar` is on too. The API has its own
+   * flags; while they are off it answers 404 and the screen says "indisponível".
+   */
+  enviarExterior: process.env.NEXT_PUBLIC_FEATURE_ENVIAR_EXTERIOR === "true",
 } as const;

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowDownLeft, ArrowUpRight, Receipt } from "lucide-react";
 import { formatMoney } from "@bravachain/shared";
 import { cn } from "@/lib/utils";
+import { useLocale } from "@/components/i18n-provider";
 import { Card } from "@/components/ui/card";
 import { TransactionRowSkeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/state";
@@ -31,6 +32,7 @@ function toneTextClass(tone: StatusTone): string {
 
 /** "Pagamentos recentes" on Início — latest rows from /v1/statement (real data). */
 export function RecentPayments() {
+  const { locale } = useLocale();
   const [rows, setRows] = useState<StatementRow[] | null>(null);
   const [error, setError] = useState(false);
   const [nonce, setNonce] = useState(0);
@@ -102,7 +104,7 @@ export function RecentPayments() {
           rows!.map((row) => {
             const inbound = row.type === "INBOUND";
             const status = statementStatusView(row.status);
-            const { title } = rowTitle(row);
+            const { title } = rowTitle(row, locale);
             const { date } = formatRowDate(row.createdAt);
             // Mobile status line (mockup): inbound funds that settled read
             // "Disponível · <data>" in green; everything else uses the real

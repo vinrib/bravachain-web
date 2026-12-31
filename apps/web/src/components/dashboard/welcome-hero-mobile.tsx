@@ -8,6 +8,7 @@ import { formatMoney } from "@bravachain/shared";
 import { cn } from "@/lib/utils";
 import { useBalance, useMe } from "@/lib/hooks";
 import { featureFlags } from "@/lib/feature-flags";
+import { sendHref } from "@/lib/send-abroad/entry-point";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/ui/state";
 import { AccountMenuSheet } from "@/components/dashboard/account-menu-sheet";
@@ -72,6 +73,7 @@ export function WelcomeHeroMobile() {
   const [hidden, setHidden] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const name = me.data?.name?.trim() || null;
+  const send = sendHref();
 
   return (
     <div
@@ -151,8 +153,8 @@ export function WelcomeHeroMobile() {
           />
           <HeroAction
             label={t("transfer")}
-            href="/enviar"
-            enabled={featureFlags.enviar}
+            href={send ?? "/enviar"}
+            enabled={send !== null}
             icon={ArrowLeftRight}
           />
           <HeroAction

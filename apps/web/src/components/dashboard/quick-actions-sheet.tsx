@@ -5,8 +5,8 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { ArrowDownToLine, Send, X } from "lucide-react";
 import { PixIcon } from "@/components/icons/pix-icon";
-import { featureFlags } from "@/lib/feature-flags";
 import { guardedNavigation } from "@/lib/leave-guard";
+import { sendHref } from "@/lib/send-abroad/entry-point";
 
 interface Action {
   key: string;
@@ -18,8 +18,8 @@ interface Action {
 /**
  * Bottom sheet opened by the central "+" of the mobile bottom bar (Web 14).
  * Lists only actions whose route exists: Receber and Saque PIX always; Enviar
- * only when `NEXT_PUBLIC_FEATURE_ENVIAR` is on (its `/enviar` route ships with
- * PR #37, not on this branch) — no phantom/disabled entry otherwise.
+ * only when one of its flags is on (`sendHref`) — no phantom/disabled entry
+ * otherwise.
  */
 export function QuickActionsSheet({
   open,
@@ -41,12 +41,11 @@ export function QuickActionsSheet({
 
   if (!open) return null;
 
+  const send = sendHref();
   const actions: Action[] = [
     { key: "receive", href: "/instrucoes-de-recebimento", label: t("receive"), icon: ArrowDownToLine },
     { key: "saque", href: "/saque", label: t("saquePix"), icon: PixIcon },
-    ...(featureFlags.enviar
-      ? [{ key: "enviar", href: "/enviar", label: t("enviar"), icon: Send }]
-      : []),
+    ...(send ? [{ key: "enviar", href: send, label: t("enviar"), icon: Send }] : []),
   ];
 
   return (
