@@ -1,6 +1,7 @@
 import en from "@/locales/en.json";
 import es from "@/locales/es.json";
 import pt from "@/locales/pt.json";
+import { isOnHold } from "./status";
 import type { StatementRow } from "./types";
 
 const SWIFT_TITLE: Record<string, string> = {
@@ -62,12 +63,58 @@ export function rowTitle(
   return { title, sub: null };
 }
 
-/** pt-BR date + time (comma decimals handled elsewhere). */
-export function formatRowDate(iso: string): { date: string; time: string } {
+const INBOUND_TEXT: Record<string, typeof pt.inboundReceipt> = {
+  pt: pt.inboundReceipt,
+  en: en.inboundReceipt,
+  es: es.inboundReceipt,
+};
+
+export function isWireIn(row: StatementRow): boolean {
+  return row.kind === "WIRE_IN";
+}
+
+/**
+ * Title + secondary line of a payment received from abroad, in the Extrato. The
+ * counterparty is never used. A payment on hold (EM_ANALISE) has no amount yet,
+ * so the API's explanation takes the place of the method.
+ */
+export function wireInTitle(
+  row: StatementRow,
+  locale = "pt",
+): { title: string; sub: string } {
+  const text = INBOUND_TEXT[locale] ?? pt.inboundReceipt;
+  const said = isOnHold(row.status) ? row.description : "";
+  return {
+    title: text.statementTitle,
+    sub: said || text.methods[row.inbound?.method ?? "OTHER"],
+  };
+}
+
+/** Amount as the API gave it: "US$ 10.000,00", or 4 decimals for a quote. */
+export function formatInboundMoney(value: number, currency: string, decimals = 2): string {
+  const symbol = currency === "BRL" ? "R$" : (SYMBOL[currency] ?? currency);
+  return `${symbol} ${value.toLocaleString("pt-BR", {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  })}`;
+}
+
+/** 0.025 → "2,5%". Up to 4 decimals, as in the PDF. */
+export function formatFraction(fraction: number): string {
+  return fraction.toLocaleString("pt-BR", { style: "percent", maximumFractionDigits: 4 });
+}
+
+export const BRASILIA_TIME_ZONE = "America/Sao_Paulo";
+
+/** pt-BR date + time (comma decimals handled elsewhere). Without `timeZone`, the browser's. */
+export function formatRowDate(
+  iso: string,
+  timeZone?: string,
+): { date: string; time: string } {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return { date: iso, time: "" };
   return {
-    date: d.toLocaleDateString("pt-BR"),
-    time: d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
+    date: d.toLocaleDateString("pt-BR", { timeZone }),
+    time: d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone }),
   };
 }

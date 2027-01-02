@@ -104,6 +104,9 @@ export const endpoints = {
     export: "/v1/statement/export",
     /** GET (Bearer) type=inbound|withdrawal -> detail */
     detail: (type: string, id: string) => `/v1/statement/${type}/${id}`,
+    /** GET (Bearer) -> application/pdf (attachment); 404 when the row has no `inbound` */
+    inboundReceipt: (id: string) =>
+      `/v1/statement/inbound/${encodeURIComponent(id)}/receipt`,
   },
   receipts: {
     /** GET (Bearer + KYB) ?page&limit -> { summary, receipts[], pagination } (só saques PIX concluídos) */

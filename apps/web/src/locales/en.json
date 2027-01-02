@@ -1177,6 +1177,38 @@
       "disclaimer": "Informational document. Not a tax receipt."
     }
   },
+  "inboundReceipt": {
+    "statementTitle": "Payment received from abroad",
+    "toggle": "Details of the {amount} payment",
+    "methods": {
+      "WIRE": "Wire / SWIFT",
+      "ACH": "ACH",
+      "SEPA": "SEPA",
+      "OTHER": "International transfer"
+    },
+    "method": "Payment method",
+    "foreignAmount": "Amount received",
+    "rate": "Rate applied",
+    "gross": "Total in reais",
+    "commission": "Bravachain commission",
+    "net": "You receive",
+    "credited": "Amount credited",
+    "open": "View receipt",
+    "back": "Back to statement",
+    "title": "Payment receipt",
+    "when": "{date} at {time} (Brasília time)",
+    "completed": "Completed",
+    "receiver": "Recipient",
+    "legalName": "Legal name",
+    "cnpj": "CNPJ",
+    "companyError": "We could not load the company details.",
+    "identifier": "Identifier: {id}",
+    "download": "Download PDF",
+    "loading": "Loading",
+    "notFound": "Receipt not found",
+    "loadError": "We could not load the receipt.",
+    "retry": "Try again"
+  },
   "sendAbroad": {
     "title": "Send abroad",
     "subtitle": "SWIFT payment to suppliers and service providers abroad.",

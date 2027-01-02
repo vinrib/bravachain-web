@@ -23,24 +23,41 @@ describe("statementStatusView — exact PR #56 enum", () => {
   });
 });
 
-describe("statementStatusView — only PROCESSING/PENDING stay in andamento", () => {
-  it("everything that is not PROCESSING/PENDING is final (Histórico)", () => {
-    for (const s of ["COMPLETED", "FAILED", "", "WHATEVER"]) {
-      expect(statementStatusView(s).final).toBe(true);
-    }
-    for (const s of ["PROCESSING", "PENDING"]) {
-      expect(statementStatusView(s).final).toBe(false);
-    }
+describe("statementStatusView — payment on hold", () => {
+  it("EM_ANALISE → Em andamento (Em análise)", () => {
+    expect(statementStatusView("EM_ANALISE")).toEqual({
+      label: "Em análise",
+      tone: "review",
+      final: false,
+    });
   });
 });
 
-describe("statementStatusView — concluded never shows an empty status", () => {
-  it("empty/unknown status falls back to the generic 'Concluído', never '—'", () => {
-    expect(statementStatusView("").label).toBe("Concluído");
-    expect(statementStatusView("").final).toBe(true);
-    expect(statementStatusView("SOMETHING_NEW").label).toBe("Concluído");
-    expect(statementStatusView("SOMETHING_NEW").label).not.toBe("—");
+describe("statementStatusView — what it does not know is never concluded", () => {
+  it.each([
+    "",
+    "SOMETHING_NEW",
+    "RETURNED",
+    // These only look like a concluded status.
+    "INCOMPLETE",
+    "NOT_COMPLETED",
+    "UNPAID",
+    "UNSETTLED",
+    "UNSUCCESSFUL",
+  ])("%j stays in Em andamento", (raw) => {
+    expect(statementStatusView(raw)).toEqual({
+      label: "Em processamento",
+      tone: "neutral",
+      final: false,
+    });
   });
+
+  it.each(["COMPLETED", "CONCLUIDO", "SETTLED", "DONE", "PAID", "SUCCESS"])(
+    "%s is concluded",
+    (raw) => {
+      expect(statementStatusView(raw)).toEqual({ label: "Concluído", tone: "success", final: true });
+    },
+  );
 });
 
 describe("statementStatusView — backward compatible (pre-PR#56 strings)", () => {

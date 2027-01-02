@@ -91,3 +91,51 @@ describe("normalizeStatement", () => {
     expect(present.averageRate).toBe(5.1234);
   });
 });
+
+describe("the `inbound` block of a row", () => {
+  const INBOUND = {
+    foreignAmount: 10000,
+    foreignCurrency: "USD",
+    grossBrl: 57200,
+    rate: 5.72,
+    commissionBrl: 1487.2,
+    commissionPercent: 0.025,
+    commissionFixed: { amount: 10, currency: "USD" },
+    netBrl: 55712.8,
+    method: "WIRE",
+  };
+  const inboundOf = (inbound: unknown, kind = "WIRE_IN") =>
+    normalizeStatement({ transactions: [{ id: "a", type: "INBOUND", kind, inbound }] })
+      .transactions[0]!.inbound;
+
+  it("is kept when complete, also with decimals as text and no method", () => {
+    expect(inboundOf(INBOUND)).toEqual(INBOUND);
+    expect(inboundOf({ ...INBOUND, netBrl: "55712.80", method: null })).toEqual({
+      ...INBOUND,
+      method: null,
+    });
+    expect(inboundOf({ ...INBOUND, commissionFixed: { amount: 0, currency: "USD" } })).not.toBeNull();
+  });
+
+  it("is null when absent, or in a row of another kind", () => {
+    expect(inboundOf(null)).toBeNull();
+    expect(inboundOf(undefined)).toBeNull();
+    expect(inboundOf("nope")).toBeNull();
+    expect(inboundOf(INBOUND, "PIX_DEPOSIT")).toBeNull();
+  });
+
+  it.each(Object.keys(INBOUND))("is null as a whole without %s", (field) => {
+    expect(inboundOf({ ...INBOUND, [field]: undefined })).toBeNull();
+  });
+
+  it.each([
+    ["an amount that is not a number", { netBrl: "abc" }],
+    ["a zero where there cannot be one", { grossBrl: 0 }],
+    ["a negative commission", { commissionBrl: -1 }],
+    ["a fixed part with no amount", { commissionFixed: { currency: "USD" } }],
+    ["a fixed part with no currency", { commissionFixed: { amount: 10 } }],
+    ["an unknown method", { method: "PIGEON" }],
+  ])("is null as a whole with %s", (_name, over) => {
+    expect(inboundOf({ ...INBOUND, ...over })).toBeNull();
+  });
+});

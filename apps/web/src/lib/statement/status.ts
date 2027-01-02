@@ -1,12 +1,11 @@
 /**
  * Maps a statement row's raw `status` to a label + tone, and decides which tab
- * it belongs to. PR #56 defines an exact enum (COMPLETED | PROCESSING | PENDING
- * | FAILED): only PROCESSING/PENDING stay in "Em andamento"; everything else
- * (incl. COMPLETED/FAILED) goes to "Histórico". We still accept the older,
- * pre-PR#56 status strings by substring so nothing breaks before it ships.
+ * it belongs to. The API sends COMPLETED | FAILED (→ "Histórico") and PROCESSING
+ * | PENDING | EM_ANALISE (→ "Em andamento"). We still accept the older, pre-PR#56
+ * status strings, by substring except for the concluded ones.
  *
- * A concluded row must never show an empty status ("—"): an empty/unknown
- * status falls back to the generic "Concluído" label in Histórico.
+ * Only a status that is known to be concluded says "Concluído". An empty or
+ * unknown one is taken as not over yet.
  */
 export type StatusTone = "processing" | "success" | "error" | "review" | "neutral";
 
@@ -17,11 +16,18 @@ export interface StatusView {
   final: boolean;
 }
 
+/** A payment held until its amount is confirmed: the API sends 0, which is not an amount. */
+export function isOnHold(raw: string): boolean {
+  return raw === "EM_ANALISE";
+}
+
 export function statementStatusView(raw: string): StatusView {
   const s = (raw || "").toUpperCase();
 
-  // Exact enum (PR #56).
+  // Exact enum.
   switch (s) {
+    case "EM_ANALISE":
+      return { label: "Em análise", tone: "review", final: false };
     case "COMPLETED":
       return { label: "Concluído", tone: "success", final: true };
     case "FAILED":
@@ -36,7 +42,8 @@ export function statementStatusView(raw: string): StatusView {
   if (/FAIL|EXPIR|CANCEL|REJECT|ERROR/.test(s)) {
     return { label: "Falhou", tone: "error", final: true };
   }
-  if (/COMPLET|CONCLU|SETTLED|DONE|PAID|SUCCESS/.test(s)) {
+  // The whole word: INCOMPLETE or UNPAID must not get here.
+  if (/^(COMPLETE|CONCLU[IÍ]DO|CONCLUDED|SETTLED|DONE|PAID|SUCCESS|SUCCEEDED)$/.test(s)) {
     return { label: "Concluído", tone: "success", final: true };
   }
   if (/HOLD|VERIF|REVIEW|HELD|ANALYS/.test(s)) {
@@ -46,8 +53,8 @@ export function statementStatusView(raw: string): StatusView {
     return { label: "Em processamento", tone: "processing", final: false };
   }
 
-  // Empty/unknown → generic concluded label, never "—"; keep it in Histórico.
-  return { label: "Concluído", tone: "neutral", final: true };
+  // Empty/unknown → not over yet, never "—" nor "Concluído".
+  return { label: "Em processamento", tone: "neutral", final: false };
 }
 
 const TONE_CLASS: Record<StatusTone, string> = {

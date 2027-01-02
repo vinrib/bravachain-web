@@ -48,6 +48,27 @@ describe("RecentPayments (Web 14 — mobile title/action differ from desktop, sa
     expect(await screen.findAllByText("Saque PIX")).toHaveLength(1);
   });
 
+  it("shows a payment on hold as 'Em análise' and without an amount", async () => {
+    getStatement.mockResolvedValue({
+      transactions: [
+        {
+          id: "held:1",
+          type: "INBOUND",
+          status: "EM_ANALISE",
+          amountBrl: 0,
+          createdAt: new Date().toISOString(),
+          counterparty: null,
+          description: "Aguardando a confirmação do valor",
+          amountForeign: null,
+          foreignCurrency: null,
+        },
+      ],
+    });
+    render(<RecentPayments />);
+    expect((await screen.findAllByText("Em análise")).length).toBeGreaterThan(0);
+    expect(document.body.textContent).not.toMatch(/Concluído|Disponível|R\$|\+/);
+  });
+
   // Overflow-safety invariants (the v2 defect: value/badge pushed past the
   // viewport). The money value must not wrap and its column must not shrink;
   // the title column must be allowed to shrink and truncate instead.

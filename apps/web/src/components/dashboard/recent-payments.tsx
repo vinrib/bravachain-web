@@ -11,7 +11,7 @@ import { TransactionRowSkeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/state";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { getStatement } from "@/lib/statement/api";
-import { statementStatusView, type StatusTone } from "@/lib/statement/status";
+import { isOnHold, statementStatusView, type StatusTone } from "@/lib/statement/status";
 import { formatForeign, initials, rowTitle, formatRowDate } from "@/lib/statement/display";
 import type { StatementRow } from "@/lib/statement/types";
 
@@ -143,8 +143,14 @@ export function RecentPayments() {
                       inbound ? "md:text-[#0b6b4f] md:dark:text-[#7be0b0]" : "md:text-foreground",
                     )}
                   >
-                    <span className="hidden md:inline">{inbound ? "+ " : "− "}</span>
-                    {formatMoney(Math.abs(row.amountBrl))}
+                    {isOnHold(row.status) ? (
+                      "—"
+                    ) : (
+                      <>
+                        <span className="hidden md:inline">{inbound ? "+ " : "− "}</span>
+                        {formatMoney(Math.abs(row.amountBrl))}
+                      </>
+                    )}
                   </p>
                   {/* Desktop: status pill under the value — unchanged. */}
                   <div className="mt-0.5 hidden justify-end md:flex">
