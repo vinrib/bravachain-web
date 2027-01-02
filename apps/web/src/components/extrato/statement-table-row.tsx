@@ -9,14 +9,18 @@ import { categoryDirection, categoryLabel } from "@/lib/statement/category";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { useLocale } from "@/components/i18n-provider";
 import {
+  BRASILIA_TIME_ZONE,
   formatForeign,
   formatRowDate,
   initials,
   isSwiftPayout,
+  isWireIn,
   rowTitle,
+  wireInTitle,
 } from "@/lib/statement/display";
 import type { StatementRow } from "@/lib/statement/types";
 import { featureFlags } from "@/lib/feature-flags";
+import { WireInRow } from "./wire-in-row";
 import en from "@/locales/en.json";
 import es from "@/locales/es.json";
 import pt from "@/locales/pt.json";
@@ -43,16 +47,30 @@ export function StatementTableRow({
 
   // REVERSAL/ADJUSTMENT have no counterparty — title is the category label.
   const neutralRow = direction === "neutral";
-  const { title, sub } = neutralRow
-    ? { title: catLabel ?? "Lançamento", sub: row.counterparty }
-    : rowTitle(row, locale);
+  const wireIn = isWireIn(row);
+  const { title, sub } = wireIn
+    ? wireInTitle(row, locale)
+    : neutralRow
+      ? { title: catLabel ?? "Lançamento", sub: row.counterparty }
+      : rowTitle(row, locale);
   const swift = isSwiftPayout(row);
-  const { date, time } = formatRowDate(row.createdAt);
+  // The receipt of a payment from abroad shows Brasília time, and so does its row.
+  const { date, time } = formatRowDate(row.createdAt, wireIn ? BRASILIA_TIME_ZONE : undefined);
   // Incoming amounts are an estimate until the status is final (FX not settled).
   const isEstimate = direction === "in" && !status.final;
+  const signedAmount = `${isEstimate ? "≈ " : ""}${
+    // REVERSAL/ADJUSTMENT are neutral — no entrada/saída sign.
+    direction === "in" ? "+ " : direction === "out" ? "− " : ""
+  }${formatMoney(Math.abs(row.amountBrl))}`;
+  const badge = <StatusBadge label={status.label} tone={status.tone} solid />;
 
-  return (
-    <div className="grid grid-cols-[1.6fr_0.9fr_1fr_1.1fr_1fr_auto] items-center gap-3 px-4 py-3.5 sm:px-5">
+  const columns = (
+    <div
+      className={cn(
+        "grid-cols-[1.6fr_0.9fr_1fr_1.1fr_1fr_auto] items-center gap-3 px-4 py-3.5 sm:px-5",
+        wireIn ? "hidden sm:grid" : "grid",
+      )}
+    >
       {/* Contraparte */}
       <div className="flex min-w-0 items-center gap-3">
         <span className="relative shrink-0">
@@ -81,7 +99,9 @@ export function StatementTableRow({
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold text-foreground">{title}</p>
           {sub && (
-            <p className={cn("text-xs text-muted-foreground", !swift && "truncate")}>{sub}</p>
+            <p className={cn("text-xs text-muted-foreground", !swift && !wireIn && "truncate")}>
+              {sub}
+            </p>
           )}
           {row.internalId && (
             <p className="truncate font-mono text-[11px] uppercase tracking-wide text-muted-foreground">
@@ -114,10 +134,7 @@ export function StatementTableRow({
                 : "text-foreground",
           )}
         >
-          {isEstimate ? "≈ " : ""}
-          {/* REVERSAL/ADJUSTMENT are neutral — no entrada/saída sign. */}
-          {direction === "in" ? "+ " : direction === "out" ? "− " : ""}
-          {formatMoney(Math.abs(row.amountBrl))}
+          {signedAmount}
         </p>
         {isEstimate && (
           <p className="text-[11px] text-muted-foreground">estimativa</p>
@@ -126,7 +143,7 @@ export function StatementTableRow({
 
       {/* Status */}
       <div className="flex justify-start">
-        <StatusBadge label={status.label} tone={status.tone} />
+        {badge}
       </div>
 
       {/* Comprovante shortcut (withdrawals only); a SWIFT payout has its own page. */}
@@ -153,5 +170,27 @@ export function StatementTableRow({
         )}
       </div>
     </div>
+  );
+  if (!wireIn) return columns;
+
+  return (
+    <WireInRow row={row}>
+      {columns}
+      {/* Mobile card. The space on the right is for the arrow that opens it. */}
+      <div className={cn("space-y-1.5 py-3.5 pl-4 sm:hidden", row.inbound ? "pr-10" : "pr-4")}>
+        <div className="flex items-baseline justify-between gap-3">
+          <p className="min-w-0 text-sm font-semibold text-foreground">{title}</p>
+          <p className="shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums text-[#0b6b4f] dark:text-[#7be0b0]">
+            {signedAmount}
+          </p>
+        </div>
+        <div className="flex items-center justify-between gap-3">
+          <p className="min-w-0 text-xs text-muted-foreground">
+            {sub} · {date.slice(0, 5)}
+          </p>
+          {badge}
+        </div>
+      </div>
+    </WireInRow>
   );
 }

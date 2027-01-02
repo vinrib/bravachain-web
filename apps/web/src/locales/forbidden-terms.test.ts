@@ -122,6 +122,19 @@ describe.each([
     expect(strings.filter(({ text }) => forbidden.some((term) => term.test(text)))).toEqual([]);
   });
 
+  it("has no forbidden term, nor any time promised, in the payment received from abroad", () => {
+    const strings: Array<{ path: string; text: string }> = [];
+    collectLeafStrings(messages.inboundReceipt, "inboundReceipt", strings);
+    expect(strings.length).toBeGreaterThan(20);
+    expect(
+      strings.filter(
+        ({ text }) =>
+          COMPANY_VERIFICATION_FORBIDDEN.test(text) ||
+          /(?<!\p{L})(dias?|days?|días?|horas|hours?|minut[oe]s?|instant)(?!\p{L})/iu.test(text),
+      ),
+    ).toEqual([]);
+  });
+
   it("ties the approval to Pix withdrawals only, never to sending", () => {
     const { blockedTitle, rule, released, howItWorks, notice } = messages.companyVerification;
     const texts = [

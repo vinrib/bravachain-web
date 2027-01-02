@@ -1177,6 +1177,38 @@
       "disclaimer": "Documento informativo. Não constitui comprovante fiscal."
     }
   },
+  "inboundReceipt": {
+    "statementTitle": "Recebimento do exterior",
+    "toggle": "Detalhes do recebimento de {amount}",
+    "methods": {
+      "WIRE": "Wire / SWIFT",
+      "ACH": "ACH",
+      "SEPA": "SEPA",
+      "OTHER": "Transferência internacional"
+    },
+    "method": "Método de recebimento",
+    "foreignAmount": "Valor recebido",
+    "rate": "Cotação aplicada",
+    "gross": "Total em reais",
+    "commission": "Comissão Bravachain",
+    "net": "Você recebe",
+    "credited": "Valor creditado",
+    "open": "Ver comprovante",
+    "back": "Voltar ao extrato",
+    "title": "Comprovante de recebimento",
+    "when": "{date} às {time} (horário de Brasília)",
+    "completed": "Concluído",
+    "receiver": "Quem recebeu",
+    "legalName": "Razão social",
+    "cnpj": "CNPJ",
+    "companyError": "Não foi possível carregar os dados da empresa.",
+    "identifier": "Identificador: {id}",
+    "download": "Baixar PDF",
+    "loading": "Carregando",
+    "notFound": "Comprovante não encontrado",
+    "loadError": "Não foi possível carregar o comprovante.",
+    "retry": "Tentar novamente"
+  },
   "sendAbroad": {
     "title": "Enviar ao exterior",
     "subtitle": "Pagamento SWIFT para fornecedores e prestadores no exterior.",

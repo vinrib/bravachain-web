@@ -1,4 +1,6 @@
 import type {
+  InboundMethod,
+  StatementInbound,
   StatementResponse,
   StatementRow,
   StatementRowType,
@@ -28,7 +30,55 @@ function strN(value: unknown): string | null {
   return typeof value === "string" && value.length > 0 ? value : null;
 }
 
-function normalizeRow(raw: unknown): StatementRow {
+const INBOUND_METHODS: readonly unknown[] = ["WIRE", "ACH", "SEPA", null];
+
+/** All or nothing: one missing or invalid field drops the block, never a zero in its place. */
+export function normalizeInbound(raw: unknown): StatementInbound | null {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw as Record<string, unknown>;
+  const fixed = (r.commissionFixed ?? {}) as Record<string, unknown>;
+
+  const foreignAmount = numN(r.foreignAmount);
+  const foreignCurrency = strN(r.foreignCurrency);
+  const grossBrl = numN(r.grossBrl);
+  const rate = numN(r.rate);
+  const commissionBrl = numN(r.commissionBrl);
+  const commissionPercent = numN(r.commissionPercent);
+  const fixedAmount = numN(fixed.amount);
+  const fixedCurrency = strN(fixed.currency);
+  const netBrl = numN(r.netBrl);
+
+  if (
+    foreignAmount === null ||
+    foreignCurrency === null ||
+    grossBrl === null ||
+    rate === null ||
+    commissionBrl === null ||
+    commissionPercent === null ||
+    fixedAmount === null ||
+    fixedCurrency === null ||
+    netBrl === null ||
+    Math.min(foreignAmount, grossBrl, rate, netBrl) <= 0 ||
+    Math.min(commissionBrl, commissionPercent, fixedAmount) < 0 ||
+    !INBOUND_METHODS.includes(r.method)
+  ) {
+    return null;
+  }
+  return {
+    foreignAmount,
+    foreignCurrency,
+    grossBrl,
+    rate,
+    commissionBrl,
+    commissionPercent,
+    commissionFixed: { amount: fixedAmount, currency: fixedCurrency },
+    netBrl,
+    method: r.method as InboundMethod | null,
+  };
+}
+
+/** One row of the list; the detail of a row has the same fields. */
+export function normalizeRow(raw: unknown): StatementRow {
   const r = (raw ?? {}) as Record<string, unknown>;
   const type: StatementRowType = r.type === "WITHDRAWAL" ? "WITHDRAWAL" : "INBOUND";
   return {
@@ -36,6 +86,7 @@ function normalizeRow(raw: unknown): StatementRow {
     type,
     category: parseCategory(r.category),
     kind: strN(r.kind),
+    inbound: r.kind === "WIRE_IN" ? normalizeInbound(r.inbound) : null,
     label: strN(r.label),
     linkedWithdrawalId: strN(r.linkedWithdrawalId),
     rail: strN(r.rail),

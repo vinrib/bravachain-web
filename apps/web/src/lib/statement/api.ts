@@ -2,8 +2,8 @@
 
 import { endpoints } from "@bravachain/api-client";
 import { apiFetch } from "@/lib/client-api";
-import { normalizeStatement } from "./normalize";
-import type { StatementQuery, StatementResponse } from "./types";
+import { normalizeRow, normalizeStatement } from "./normalize";
+import type { StatementQuery, StatementResponse, StatementRow } from "./types";
 
 function qs(query: StatementQuery): string {
   const p = new URLSearchParams();
@@ -20,6 +20,17 @@ export function getStatement(query: StatementQuery): Promise<StatementResponse> 
   return apiFetch<unknown>(`${endpoints.statement.list}${qs(query)}`).then(
     normalizeStatement,
   );
+}
+
+/** One credit of the statement. Rejects with a 404 `ApiError` when it is not the person's. */
+export async function getInboundRow(id: string, signal?: AbortSignal): Promise<StatementRow> {
+  const path = endpoints.statement.detail("inbound", encodeURIComponent(id));
+  return normalizeRow(await apiFetch<unknown>(path, { signal }));
+}
+
+/** PDF receipt of a payment received from abroad. Only exists when the row has `inbound`. */
+export function inboundReceiptPdfUrl(id: string): string {
+  return `/api/backend${endpoints.statement.inboundReceipt(id)}`;
 }
 
 /**
