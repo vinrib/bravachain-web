@@ -120,13 +120,14 @@ for (const [width, height] of [
       await toggle.click();
       await expect(toggle).toHaveAttribute("aria-expanded", "true");
       await expect(page.getByText("− R$ 1.487,20")).toBeVisible();
-      await page.getByText("Saque PIX").last().scrollIntoViewIfNeeded();
+      await page.getByText("Saque PIX").filter({ visible: true }).last().scrollIntoViewIfNeeded();
       await page.screenshot({ path: info.outputPath("extrato.png") });
       await expectNoSideScroll(page);
       expect(await cutOff(page, "div:has(> div > button[aria-expanded=true])")).toEqual([]);
 
       await page.getByRole("link", { name: "Ver comprovante" }).click();
-      await expect(page).toHaveURL(`/extrato/comprovante/${WIRE.id}`);
+      // `next dev` compiles the route on the first visit.
+      await expect(page).toHaveURL(`/extrato/comprovante/${WIRE.id}`, { timeout: 30_000 });
       await expect(page.getByText("12.345.678/0001-90")).toBeVisible();
       await page.screenshot({ path: info.outputPath("comprovante.png") });
       await expectNoSideScroll(page);

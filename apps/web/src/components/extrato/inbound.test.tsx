@@ -123,11 +123,16 @@ describe("payment received from abroad in the Extrato", () => {
     expect(screen.queryByRole("link")).toBeNull();
   });
 
-  it("keeps the explanation of the API while the payment is on hold", () => {
+  it("is on hold with the explanation of the API and no amount", () => {
     const waiting = "Estamos aguardando a confirmação do valor recebido.";
     showRow({ inbound: null, status: "EM_ANALISE", amountBrl: 0, description: waiting });
     expect(screen.getByText(waiting)).toBeTruthy();
     expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.getAllByText("—")).toHaveLength(2); // desktop + mobile
+    expect(document.body.textContent).not.toMatch(/R\$|≈|estimativa|Concluído/);
+    for (const pill of screen.getAllByText("Em análise")) {
+      expect(pill.className).not.toContain("bg-[#0b6b4f]");
+    }
   });
 
   it("fills the pill only when it is completed", () => {
@@ -148,15 +153,47 @@ describe("the other rows of the Extrato", () => {
   it("leaves the Pix withdrawal as it was", () => {
     const pix = { type: "WITHDRAWAL", category: "WITHDRAWAL", counterparty: "a@b.com" };
     showRow({ ...pix, kind: "PIX_WITHDRAWAL", inbound: null });
-    expect(screen.getByText("Saque PIX")).toBeTruthy();
+    expect(screen.getAllByText("Saque PIX").length).toBeGreaterThan(0);
     expect(screen.getByText("a@b.com")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Ver comprovante" })).toBeTruthy();
     expect(screen.getAllByRole("button")).toHaveLength(1);
   });
 
+  const out = { type: "WITHDRAWAL", category: "WITHDRAWAL", inbound: null };
+  it.each([
+    [
+      "Pix withdrawal",
+      { ...out, kind: "PIX_WITHDRAWAL", counterparty: "a@b.com", amountForeign: null },
+      ["Saque PIX", "a@b.com · 07/01", "− R$ 55.712,80"],
+    ],
+    [
+      "international transfer",
+      { ...out, kind: "SWIFT_PAYOUT", label: "x", description: "x" },
+      ["Envio internacional", "07/01", "− R$ 55.712,80", "US$ 10.000,00"],
+    ],
+    [
+      "reversal",
+      { kind: "REFUND", category: "REVERSAL", counterparty: null, inbound: null },
+      ["Estorno", "07/01", "R$ 55.712,80"],
+    ],
+    [
+      "adjustment",
+      { kind: "ADJUSTMENT", category: "ADJUSTMENT", counterparty: null, inbound: null },
+      ["Ajuste de conciliação", "07/01", "R$ 55.712,80"],
+    ],
+  ])("has a mobile card with the same content: %s", (_name, over, texts) => {
+    showRow({ ...over, createdAt: "2027-01-07T15:00:00.000Z" });
+    const card = document.querySelector<HTMLElement>('[class~="sm:hidden"]');
+    expect(card).not.toBeNull();
+    const text = card!.textContent!.replace(/\s/g, " ");
+    for (const expected of [...texts, "Concluído", "BRV-20270107-0001"]) {
+      expect(text).toContain(expected);
+    }
+  });
+
   it("leaves the Pix deposit as it was, even if a block came with it", () => {
     showRow({ kind: "PIX_DEPOSIT", counterparty: null, description: "Depósito PIX" });
-    expect(screen.getByText("Depósito PIX")).toBeTruthy();
+    expect(screen.getAllByText("Depósito PIX").length).toBeGreaterThan(0);
     expect(screen.queryByText(/Wire/)).toBeNull();
     expect(screen.queryByRole("button")).toBeNull();
   });

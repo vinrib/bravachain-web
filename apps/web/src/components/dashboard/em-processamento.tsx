@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { formatMoney } from "@bravachain/shared";
 import { getStatement } from "@/lib/statement/api";
-import { statementStatusView } from "@/lib/statement/status";
+import { isOnHold, statementStatusView } from "@/lib/statement/status";
 
 /**
  * "Em processamento" amber summary card (artboard 4a): total of in-progress
@@ -31,7 +31,8 @@ export function EmProcessamento() {
       .then((r) => {
         if (!active) return;
         const processing = r.transactions.filter(
-          (t) => !statementStatusView(t.status).final,
+          // A payment on hold has no amount to add yet.
+          (t) => !statementStatusView(t.status).final && !isOnHold(t.status),
         );
         setTotal(processing.reduce((acc, t) => acc + t.amountBrl, 0));
         setCount(processing.length);

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ArrowDownLeft, ArrowUpRight, FileText, RefreshCw, SlidersHorizontal } from "lucide-react";
 import { formatMoney } from "@bravachain/shared";
 import { cn } from "@/lib/utils";
-import { statementStatusView } from "@/lib/statement/status";
+import { isOnHold, statementStatusView } from "@/lib/statement/status";
 import { categoryDirection, categoryLabel } from "@/lib/statement/category";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { useLocale } from "@/components/i18n-provider";
@@ -57,20 +57,47 @@ export function StatementTableRow({
   // The receipt of a payment from abroad shows Brasília time, and so does its row.
   const { date, time } = formatRowDate(row.createdAt, wireIn ? BRASILIA_TIME_ZONE : undefined);
   // Incoming amounts are an estimate until the status is final (FX not settled).
-  const isEstimate = direction === "in" && !status.final;
-  const signedAmount = `${isEstimate ? "≈ " : ""}${
-    // REVERSAL/ADJUSTMENT are neutral — no entrada/saída sign.
-    direction === "in" ? "+ " : direction === "out" ? "− " : ""
-  }${formatMoney(Math.abs(row.amountBrl))}`;
+  const onHold = isOnHold(row.status);
+  const isEstimate = direction === "in" && !status.final && !onHold;
+  const signedAmount = onHold
+    ? "—"
+    : `${isEstimate ? "≈ " : ""}${
+        // REVERSAL/ADJUSTMENT are neutral — no entrada/saída sign.
+        direction === "in" ? "+ " : direction === "out" ? "− " : ""
+      }${formatMoney(Math.abs(row.amountBrl))}`;
+  const amountColor =
+    direction === "neutral" || onHold
+      ? "text-muted-foreground"
+      : direction === "in"
+        ? "text-[#0b6b4f] dark:text-[#7be0b0]"
+        : "text-foreground";
   const badge = <StatusBadge label={status.label} tone={status.tone} solid />;
 
+  // Withdrawals only; a SWIFT payout has its own page.
+  const shortcutClass =
+    "absolute bottom-3 right-4 flex h-8 w-8 items-center justify-center rounded-lg border border-border text-muted-foreground hover:bg-muted hover:text-foreground sm:bottom-auto sm:right-5 sm:top-1/2 sm:-translate-y-1/2";
+  const shortcut =
+    swift && featureFlags.enviarExterior && row.linkedWithdrawalId ? (
+      <Link
+        href={`/enviar-exterior/${encodeURIComponent(row.linkedWithdrawalId)}`}
+        aria-label={OPEN_SEND[locale]}
+        className={shortcutClass}
+      >
+        <ArrowUpRight className="h-4 w-4" />
+      </Link>
+    ) : direction === "out" && !swift && onViewReceipts ? (
+      <button
+        type="button"
+        onClick={onViewReceipts}
+        aria-label="Ver comprovante"
+        className={shortcutClass}
+      >
+        <FileText className="h-4 w-4" />
+      </button>
+    ) : null;
+
   const columns = (
-    <div
-      className={cn(
-        "grid-cols-[1.6fr_0.9fr_1fr_1.1fr_1fr_auto] items-center gap-3 px-4 py-3.5 sm:px-5",
-        wireIn ? "hidden sm:grid" : "grid",
-      )}
-    >
+    <div className="hidden grid-cols-[1.6fr_0.9fr_1fr_1.1fr_1fr_auto] items-center gap-3 px-4 py-3.5 sm:grid sm:px-5">
       {/* Contraparte */}
       <div className="flex min-w-0 items-center gap-3">
         <span className="relative shrink-0">
@@ -124,18 +151,7 @@ export function StatementTableRow({
 
       {/* Total (R$) */}
       <div className="text-right">
-        <p
-          className={cn(
-            "text-sm font-semibold tabular-nums",
-            direction === "in"
-              ? "text-[#0b6b4f] dark:text-[#7be0b0]"
-              : direction === "neutral"
-                ? "text-muted-foreground"
-                : "text-foreground",
-          )}
-        >
-          {signedAmount}
-        </p>
+        <p className={cn("text-sm font-semibold tabular-nums", amountColor)}>{signedAmount}</p>
         {isEstimate && (
           <p className="text-[11px] text-muted-foreground">estimativa</p>
         )}
@@ -146,51 +162,64 @@ export function StatementTableRow({
         {badge}
       </div>
 
-      {/* Comprovante shortcut (withdrawals only); a SWIFT payout has its own page. */}
-      <div className="flex justify-end">
-        {swift && featureFlags.enviarExterior && row.linkedWithdrawalId ? (
-          <Link
-            href={`/enviar-exterior/${encodeURIComponent(row.linkedWithdrawalId)}`}
-            aria-label={OPEN_SEND[locale]}
-            className="flex h-8 w-8 items-center justify-center rounded-lg border border-border text-muted-foreground hover:bg-muted hover:text-foreground"
-          >
-            <ArrowUpRight className="h-4 w-4" />
-          </Link>
-        ) : direction === "out" && !swift && onViewReceipts ? (
-          <button
-            type="button"
-            onClick={onViewReceipts}
-            aria-label="Ver comprovante"
-            className="flex h-8 w-8 items-center justify-center rounded-lg border border-border text-muted-foreground hover:bg-muted hover:text-foreground"
-          >
-            <FileText className="h-4 w-4" />
-          </button>
-        ) : (
-          <span className="h-8 w-8" />
-        )}
-      </div>
+      {/* Room for the shortcut, or for the arrow that opens the row. */}
+      <span className="h-8 w-8" />
     </div>
   );
-  if (!wireIn) return columns;
 
-  return (
-    <WireInRow row={row}>
-      {columns}
-      {/* Mobile card. The space on the right is for the arrow that opens it. */}
-      <div className={cn("space-y-1.5 py-3.5 pl-4 sm:hidden", row.inbound ? "pr-10" : "pr-4")}>
-        <div className="flex items-baseline justify-between gap-3">
-          <p className="min-w-0 text-sm font-semibold text-foreground">{title}</p>
-          <p className="shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums text-[#0b6b4f] dark:text-[#7be0b0]">
-            {signedAmount}
-          </p>
-        </div>
-        <div className="flex items-center justify-between gap-3">
-          <p className="min-w-0 text-xs text-muted-foreground">
-            {sub} · {date.slice(0, 5)}
-          </p>
-          {badge}
+  const card = (
+    // The space on the right is for the arrow that opens the row.
+    <div className={cn("space-y-1.5 py-3.5 pl-4 sm:hidden", row.inbound ? "pr-10" : "pr-4")}>
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="min-w-0 text-sm font-semibold text-foreground [overflow-wrap:anywhere]">
+          {title}
+        </p>
+        <div className="shrink-0 whitespace-nowrap text-right">
+          <p className={cn("text-sm font-semibold tabular-nums", amountColor)}>{signedAmount}</p>
+          {isEstimate && <p className="text-[11px] text-muted-foreground">estimativa</p>}
         </div>
       </div>
-    </WireInRow>
+      <div className="flex items-center justify-between gap-3">
+        <p className="min-w-0 text-xs text-muted-foreground [overflow-wrap:anywhere]">
+          {[sub, date.slice(0, 5)].filter(Boolean).join(" · ")}
+        </p>
+        {badge}
+      </div>
+      {/* The amounts of a payment from abroad are in its details. */}
+      {!wireIn && (
+        <p
+          className={cn(
+            "font-mono text-[11px] uppercase tracking-wide text-muted-foreground",
+            shortcut && "flex min-h-8 items-center pr-11",
+          )}
+        >
+          {/* No line break between the symbol and its amount. */}
+          {[
+            row.internalId,
+            time,
+            row.amountForeign !== null && formatForeign(row).replaceAll(" ", "\u00a0"),
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
+      )}
+    </div>
+  );
+
+  if (wireIn) {
+    return (
+      <WireInRow row={row}>
+        {columns}
+        {card}
+      </WireInRow>
+    );
+  }
+  // One shortcut for both layouts.
+  return (
+    <div className="relative">
+      {columns}
+      {card}
+      {shortcut}
+    </div>
   );
 }

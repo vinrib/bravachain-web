@@ -1,6 +1,7 @@
 import en from "@/locales/en.json";
 import es from "@/locales/es.json";
 import pt from "@/locales/pt.json";
+import { isOnHold } from "./status";
 import type { StatementRow } from "./types";
 
 const SWIFT_TITLE: Record<string, string> = {
@@ -82,10 +83,10 @@ export function wireInTitle(
   locale = "pt",
 ): { title: string; sub: string } {
   const text = INBOUND_TEXT[locale] ?? pt.inboundReceipt;
-  const onHold = row.status === "EM_ANALISE" && row.description;
+  const said = isOnHold(row.status) ? row.description : "";
   return {
     title: text.statementTitle,
-    sub: onHold ? row.description : text.methods[row.inbound?.method ?? "OTHER"],
+    sub: said || text.methods[row.inbound?.method ?? "OTHER"],
   };
 }
 
