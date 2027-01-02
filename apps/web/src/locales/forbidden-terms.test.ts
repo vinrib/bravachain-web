@@ -24,6 +24,8 @@ const FORBIDDEN = [
   "câmbio",
   "cambio",
   "taxa de conversão",
+  "convertid", // convertido(s), convertida(s), also in Spanish
+  "being converted",
   "estamos analisando",
   "aprovamos",
   "reprovamos",

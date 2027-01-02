@@ -18,5 +18,5 @@ it("does not count a payment on hold, which has no amount yet", async () => {
     ],
   });
   render(<EmProcessamento />);
-  expect(await screen.findByText(/^1 pagamento/)).toBeTruthy();
+  expect(await screen.findByText("1 pagamento em processamento")).toBeTruthy();
 });

@@ -65,7 +65,7 @@ export function EmProcessamento() {
           </p>
           {/* Count sub-line is desktop-only — the mockup band is just label + value. */}
           <p className="hidden text-xs text-[#8a5310]/80 dark:text-[#d79a3a]/80 md:block">
-            {count} {count === 1 ? "pagamento sendo convertido" : "pagamentos sendo convertidos"}
+            {count} {count === 1 ? "pagamento em processamento" : "pagamentos em processamento"}
           </p>
         </div>
       </div>
